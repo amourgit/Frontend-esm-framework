@@ -1,5 +1,11 @@
 # @egen-civitas/esm-styleguide
 
+## 7.3.7
+
+### Patch Changes
+
+- d1a73da: Styleguide : rôles de couleurs alignés sur Tweakcn — plus de `foreground/NN` (→ `muted` / `accent` / `border` / `muted-foreground`), plus d'échelles `neutral-*`, plus de `backdrop-filter` ni de dégradés décoratifs ; surfaces sur `card` / `popover` / `muted` / `accent`, teintes d'état normalisées (`/10`, `/25`).
+
 ## 7.3.6
 
 ### Patch Changes

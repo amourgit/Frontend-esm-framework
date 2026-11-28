@@ -1,5 +1,13 @@
 # @egen-civitas/esm-app-shell
 
+## 4.0.11
+
+### Patch Changes
+
+- d1a73da: Styleguide : rôles de couleurs alignés sur Tweakcn — plus de `foreground/NN` (→ `muted` / `accent` / `border` / `muted-foreground`), plus d'échelles `neutral-*`, plus de `backdrop-filter` ni de dégradés décoratifs ; surfaces sur `card` / `popover` / `muted` / `accent`, teintes d'état normalisées (`/10`, `/25`).
+- Updated dependencies [d1a73da]
+  - @egen-civitas/esm-styleguide@7.3.7
+
 ## 4.0.10
 
 ### Patch Changes

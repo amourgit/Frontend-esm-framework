@@ -339,7 +339,7 @@ const CustomFloatingScrollArea = React.forwardRef<
     >
       <div 
         ref={topFadeRef}
-        className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent pointer-events-none z-20 transition-opacity duration-300 opacity-0"
+        className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-background to-transparent pointer-events-none z-20 transition-opacity duration-300 opacity-0"
       />
 
       <div 
@@ -353,7 +353,7 @@ const CustomFloatingScrollArea = React.forwardRef<
       
       <div 
         ref={bottomFadeRef}
-        className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent pointer-events-none z-20 transition-opacity duration-300 opacity-0"
+        className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-background to-transparent pointer-events-none z-20 transition-opacity duration-300 opacity-0"
       />
 
       {thumbHeight > 0 && (
@@ -385,38 +385,7 @@ CustomFloatingScrollArea.displayName = "CustomFloatingScrollArea";
 const M3AutocompleteStyles = () => (
   <style dangerouslySetInnerHTML={{
       __html: `
-    @keyframes m3-auto-item-cinematic { 
-      0% { opacity: 0; transform: translateY(8px) scale(0.98); filter: blur(4px); } 
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } 
-    }
-    
-    @keyframes m3-chip-enter { 
-      0% { opacity: 0; transform: scale(0.8) translate3d(8px, 0, 0); } 
-      100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } 
-    }
-
-    .m3-chip-animate {
-      animation: m3-chip-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    }
-    
-    .m3-auto-container[data-state="open"] .m3-auto-item { 
-      opacity: 0; 
-      animation: m3-auto-item-cinematic 350ms cubic-bezier(0.1, 0.8, 0.2, 1) forwards; 
-    }
-
-    .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(1) { animation-delay: 50ms; }
-    .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(2) { animation-delay: 100ms; }
-    .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(3) { animation-delay: 150ms; }
-    .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(4) { animation-delay: 200ms; }
-    .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(n+5) { animation-delay: 250ms; }
-
-    .m3-hide-scroll {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .m3-hide-scroll::-webkit-scrollbar {
-      display: none;
-    }
+    @keyframes m3-auto-item-cinematic { 0% { opacity: 0; transform: translateY(8px) scale(0.98); filter: blur(4px); } 100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } } @keyframes m3-chip-enter { 0% { opacity: 0; transform: scale(0.8) translate3d(8px, 0, 0); } 100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } } .m3-chip-animate { animation: m3-chip-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; } .m3-auto-container[data-state="open"] .m3-auto-item { opacity: 0; animation: m3-auto-item-cinematic 350ms cubic-bezier(0.1, 0.8, 0.2, 1) forwards; } .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(1) { animation-delay: 50ms; } .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(2) { animation-delay: 100ms; } .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(3) { animation-delay: 150ms; } .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(4) { animation-delay: 200ms; } .m3-auto-container[data-state="open"] .m3-auto-item:nth-child(n+5) { animation-delay: 250ms; } .m3-hide-scroll { scrollbar-width: none; -ms-overflow-style: none; } .m3-hide-scroll::-webkit-scrollbar { display: none; }
   `}}
   />
 );
@@ -1091,7 +1060,7 @@ export function Autocomplete({
             {/* Left Scroll Gradient Fade */}
             <div 
               ref={leftFadeRef}
-              className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-card to-transparent pointer-events-none z-20 transition-opacity duration-150 opacity-0"
+              className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent pointer-events-none z-20 transition-opacity duration-150 opacity-0"
             />
 
             {/* Scrollable Track */}
@@ -1127,7 +1096,7 @@ export function Autocomplete({
                       {item.label}
                     </span>
                     {/* Floating dismissal X */}
-                    <div className="absolute inset-y-0 right-0 w-8 flex items-center justify-end pr-2 bg-gradient-to-l from-secondary via-secondary/90 to-transparent opacity-0 translate-x-2 group-hover/chip:opacity-100 group-hover/chip:translate-x-0 transition-all duration-150 pointer-events-none">
+                    <div className="absolute inset-y-0 right-0 w-8 flex items-center justify-end pr-2 bg-gradient-to-l from-background via-background/90 to-transparent opacity-0 translate-x-2 group-hover/chip:opacity-100 group-hover/chip:translate-x-0 transition-all duration-150 pointer-events-none">
                       <svg
                         viewBox="0 0 24 24"
                         className="w-3 h-3 stroke-current text-muted-foreground"
@@ -1148,7 +1117,7 @@ export function Autocomplete({
             {/* Right Scroll Gradient Fade */}
             <div 
               ref={rightFadeRef}
-              className="absolute right-[60px] top-0 bottom-0 w-12 bg-gradient-to-l from-card to-transparent pointer-events-none z-20 transition-opacity duration-150 opacity-0"
+              className="absolute right-[60px] top-0 bottom-0 w-12 bg-gradient-to-l from-background to-transparent pointer-events-none z-20 transition-opacity duration-150 opacity-0"
             />
 
             {/* Clear button */}
@@ -1268,7 +1237,7 @@ export function Autocomplete({
                               interactionType.current = "mouse";
                               if (activeIndex !== filteredItems.length) setActiveIndex(filteredItems.length);
                             }}
-                            className={cn("text-primary/90 font-medium border-t border-border/40", classNames?.item)}
+                            className={cn("text-primary font-medium border-t border-border/40", classNames?.item)}
                           >
                             <CustomPlusIcon className="mr-3 flex-shrink-0" />
                             <span>{createLabel(inputValue)}</span>

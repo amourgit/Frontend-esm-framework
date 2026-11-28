@@ -16,7 +16,7 @@ export function SitePanelHeader({ icon, title, description, actions, className }
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-(--muted)/60 border border-(--border) backdrop-blur-md shrink-0',
+        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-(--muted)/60 border border-(--border) shrink-0',
         className,
       )}
     >

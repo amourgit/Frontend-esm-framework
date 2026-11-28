@@ -107,7 +107,7 @@ export function DocumentToolbar({
           </button>
 
           {isSortOpen && (
-            <div className="absolute right-0 mt-2 w-44 py-1 rounded-lg bg-[color-mix(in_oklab,var(--shadow-color)_95%,transparent)] border border-(--dt-fg)/15 shadow-[0_10px_30px_color-mix(in_oklab,var(--shadow-color)_90%,transparent)] backdrop-blur-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 mt-2 w-44 py-1 rounded-lg bg-[color-mix(in_oklab,var(--shadow-color)_95%,transparent)] border border-(--dt-fg)/15 shadow-[0_10px_30px_color-mix(in_oklab,var(--shadow-color)_90%,transparent)] z-50 animate-in fade-in zoom-in-95 duration-150">
               {sortOptions.map((opt) => (
                 <button
                   key={opt.id}
@@ -145,7 +145,7 @@ export function DocumentToolbar({
           </button>
 
           {isTypeOpen && (
-            <div className="absolute right-0 mt-2 w-36 py-1 rounded-lg bg-[color-mix(in_oklab,var(--shadow-color)_95%,transparent)] border border-(--dt-fg)/15 shadow-[0_10px_30px_color-mix(in_oklab,var(--shadow-color)_90%,transparent)] backdrop-blur-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 mt-2 w-36 py-1 rounded-lg bg-[color-mix(in_oklab,var(--shadow-color)_95%,transparent)] border border-(--dt-fg)/15 shadow-[0_10px_30px_color-mix(in_oklab,var(--shadow-color)_90%,transparent)] z-50 animate-in fade-in zoom-in-95 duration-150">
               {typeOptions.map((opt) => (
                 <button
                   key={opt}

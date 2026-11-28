@@ -35,7 +35,7 @@ export function SiteBanner({ title, subtitle, avatar, following, onToggleFollow,
               type="button"
               aria-pressed={following}
               onClick={onToggleFollow}
-              className="flex items-center gap-1.5 px-2.5 py-1 border border-(--border-strong,var(--border)) hover:bg-(--foreground)/10 text-xs font-semibold transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 border border-(--border-strong,var(--border)) hover:bg-accent text-xs font-semibold transition-colors cursor-pointer"
             >
               <Star className={cn('w-3.5 h-3.5', following && 'fill-(--warning) text-(--warning-subtle-foreground,var(--warning))')} />
               <span className="hidden sm:inline">{following ? 'Suivi' : 'Suivre'}</span>

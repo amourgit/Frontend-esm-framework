@@ -163,7 +163,7 @@ export function SectionHeader({
           // Mode collant : piloté par des variables CSS héritées (voir section-sticky.ts).
           '[position:var(--section-header-position,static)] top-(--section-sticky-top,0px) z-(--section-sticky-z,10)',
           'transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none',
-          'data-[stuck=true]:bg-(--section-sticky-bg,color-mix(in_oklab,var(--shadow-color)_72%,transparent)) data-[stuck=true]:backdrop-blur-xl',
+          'data-[stuck=true]:bg-(--section-sticky-bg,color-mix(in_oklab,var(--shadow-color)_72%,transparent))',
           'data-[stuck=true]:shadow-[0_8px_24px_-12px_color-mix(in_oklab,var(--shadow-color)_45%,transparent)]',
           classNames.header,
           className,

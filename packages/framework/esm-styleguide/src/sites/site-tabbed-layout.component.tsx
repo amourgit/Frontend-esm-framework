@@ -89,7 +89,7 @@ export function SiteTabbedLayout<T extends string = string>({
                   className={cn(
                     'shrink-0 flex items-center gap-2 text-left px-3.5 py-2 text-xs sm:text-sm md:text-base font-medium whitespace-nowrap cursor-pointer transition-all border-0 border-l-2',
                     active
-                      ? 'border-(--primary) text-(--primary)/80 bg-(--foreground)/5'
+                      ? 'border-(--primary) text-(--primary)/80 bg-muted'
                       : 'border-transparent text-(--muted-foreground) hover:text-(--foreground)',
                     tab.disabled && 'opacity-40 cursor-not-allowed',
                   )}

@@ -24,15 +24,7 @@ interface ClassificationTagsProps {
  * Works for any domain: product categories, risk labels, audit flags, etc.
  *
  * @example
- * ```tsx
- * import { ClassificationTags } from '@egen-civitas/esm-framework';
- * <ClassificationTags
- *   classifications={[
- *     { display: 'High Priority', rank: 'primary' },
- *     { display: 'Flagged', rank: 'secondary' },
- *   ]}
- * />
- * ```
+ * ```tsx * import { ClassificationTags } from '@egen-civitas/esm-framework'; * <ClassificationTags * classifications={[ * { display: 'High Priority', rank: 'primary' }, * { display: 'Flagged', rank: 'secondary' }, * ]} * /> * ```
  */
 /** Couleurs de tag disponibles (noms stables : ce sont les valeurs de la config `classificationTags`). Classes écrites en entier pour Tailwind. */
 const TAG_COLORS: Record<string, string> = {

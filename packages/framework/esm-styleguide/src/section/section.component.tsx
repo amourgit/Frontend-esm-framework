@@ -34,7 +34,7 @@ const TONE_ON_LIGHT =
 
 const VARIANT: Record<NonNullable<SectionProps['variant']>, string> = {
   plain: '',
-  glass: 'rounded-2xl p-5 backdrop-blur-xl ring-1 ring-inset ring-(--section-line,var(--border-subtle,var(--border)))',
+  glass: 'rounded-2xl p-5 ring-1 ring-inset ring-(--section-line,var(--border-subtle,var(--border)))',
 };
 const GLASS_FILL = { onDark: 'bg-(--shadow-color)/40', onLight: 'bg-(--background)/70' } as const;
 

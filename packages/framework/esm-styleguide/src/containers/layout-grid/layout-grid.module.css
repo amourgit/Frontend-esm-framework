@@ -93,7 +93,7 @@
   z-index: 1;
   height: 100%;
   width: 100%;
-  background: var(--neutral-950);
+  background: var(--card);
 }
 
 .selectedContent {

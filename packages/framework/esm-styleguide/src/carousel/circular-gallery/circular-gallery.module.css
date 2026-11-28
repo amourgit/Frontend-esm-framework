@@ -48,11 +48,11 @@
 .tabCircle {
   cursor: pointer;
   fill: transparent;
-  stroke: color-mix(in srgb, var(--neutral-50) 70%, transparent);
+  stroke: var(--muted-foreground);
   transition: var(--transition-colors);
 }
 .tabCircle:hover {
-  stroke: var(--neutral-50);
+  stroke: var(--card-foreground);
 }
 
 .navButton {
@@ -66,25 +66,25 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  border: 2px solid color-mix(in srgb, var(--neutral-50) 20%, transparent);
-  background: color-mix(in srgb, var(--neutral-50) 95%, transparent);
-  color: var(--neutral-900);
-  box-shadow: 0 8px 32px color-mix(in srgb, var(--neutral-950) 12%, transparent);
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--card);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--card) 12%, transparent);
   cursor: pointer;
   outline: none;
   transition: var(--transition-default);
 }
 .navButton:hover:not(:disabled) {
   transform: translateY(-50%) scale(1.1);
-  background: var(--neutral-50);
-  border-color: color-mix(in srgb, var(--neutral-50) 40%, transparent);
-  box-shadow: 0 12px 48px color-mix(in srgb, var(--neutral-950) 18%, transparent);
+  background: var(--card-foreground);
+  border-color: var(--border);
+  box-shadow: 0 12px 48px color-mix(in srgb, var(--card) 18%, transparent);
 }
 .navButton:active:not(:disabled) {
   transform: translateY(-50%) scale(0.95);
 }
 .navButton:focus-visible {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neutral-50) 50%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--card-foreground) 50%, transparent);
 }
 .navButton:disabled {
   opacity: 0.4;

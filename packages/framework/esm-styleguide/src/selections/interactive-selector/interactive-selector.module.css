@@ -7,7 +7,7 @@
   min-height: 100vh;
   font-family: var(--font-sans);
   color: var(--primary-foreground);
-  background-color: var(--neutral-900);
+  background-color: var(--card);
 }
 
 .header {
@@ -26,7 +26,7 @@
   font-weight: var(--font-weight-extrabold);
   letter-spacing: -0.025em;
   color: var(--primary-foreground);
-  filter: drop-shadow(0 10px 8px color-mix(in srgb, var(--neutral-950) 4%, transparent)) drop-shadow(0 4px 3px color-mix(in srgb, var(--neutral-950) 10%, transparent));
+  filter: drop-shadow(0 10px 8px color-mix(in srgb, var(--card) 4%, transparent)) drop-shadow(0 4px 3px color-mix(in srgb, var(--card) 10%, transparent));
 }
 @media (min-width: 768px) {
   .title {
@@ -40,7 +40,7 @@
   font-size: var(--text-lg);
   line-height: var(--text-lg--line-height);
   font-weight: var(--font-weight-medium);
-  color: var(--neutral-300);
+  color: var(--border);
 }
 @media (min-width: 768px) {
   .subtitle {
@@ -77,7 +77,7 @@
   border-radius: var(--radius-none);
   border-width: 2px;
   border-style: solid;
-  background-color: var(--neutral-900);
+  background-color: var(--card);
   background-position: center;
   backface-visibility: hidden;
   cursor: pointer;
@@ -124,9 +124,9 @@
   flex-shrink: 0;
   flex-grow: 0;
   border-radius: var(--radius-full);
-  border: 2px solid var(--neutral-700);
-  background: color-mix(in srgb, var(--neutral-900) 85%, transparent);
-  box-shadow: 0 1px 4px color-mix(in srgb, var(--neutral-950) 18%, transparent);
+  border: 2px solid var(--muted);
+  background: var(--popover);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--card) 18%, transparent);
   color: var(--primary-foreground);
   transition: all var(--duration-normal) var(--ease-in-out);
 }
@@ -147,7 +147,7 @@
 .optionDescription {
   font-size: var(--text-base);
   line-height: var(--text-base--line-height);
-  color: var(--neutral-300);
+  color: var(--border);
   transition: all var(--duration-slower) var(--ease-in-out);
 }
 

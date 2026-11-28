@@ -147,7 +147,7 @@ export function DefaultPageBackground({
       {showDarkWash && (
         <div
           className={cn(
-            'absolute inset-0 pointer-events-none bg-gradient-to-b from-(--overlay) via-(--scrim) to-(--overlay) transition-opacity duration-700',
+            'absolute inset-0 pointer-events-none transition-opacity duration-700 bg-card',
             overlayClassName,
           )}
         />
@@ -211,49 +211,7 @@ export interface GlobalPageBackgroundProps {
 /**
  * Rendu de l'arrière-plan global unique de l'application. À monter une seule
  * fois — c'est le shell qui le fait (voir `renderPageBackground`). Il lit le
- * store global renseigné par `<PageBackground>`, depuis n'importe quelle app.
- */
-export function GlobalPageBackground({ fallback = 'animated' }: GlobalPageBackgroundProps = {}) {
-  const { config } = usePageBackground();
-
-  if (config?.customComponent) {
-    return (
-      <div className={cn('fixed inset-0 pointer-events-none overflow-hidden z-0 select-none bg-background', config.className)}>
-        {config.customComponent}
-      </div>
-    );
-  }
-
-  if (config?.imageSrc) {
-    return (
-      <DefaultPageBackground
-        imageSrc={config.imageSrc}
-        imageAlt={config.imageAlt}
-        imageFit={config.imageFit}
-        className={config.className}
-        imageClassName={config.imageClassName}
-        overlayClassName={config.overlayClassName}
-        glowClassName={config.glowClassName}
-        showAtmosphere={config.showAtmosphere ?? false}
-        showGlow={config.showGlow ?? true}
-        showDarkWash={config.showDarkWash ?? true}
-        accent={config.accent}
-      >
-        {config.children}
-      </DefaultPageBackground>
-    );
-  }
-
-  if (fallback === 'none') return null;
-
-  return <AnimatedHomeBackground className={config?.className} />;
-}
-
-/**
- * Composant déclaratif d'arrière-plan pour une page : s'enregistre auprès du
- * store global pendant sa durée de vie et restaure le fond par défaut au
- * démontage (sauf si une autre page a repris le fond entre-temps). Ne rend rien lui-même — le rendu effectif se
- * fait via `<GlobalPageBackground>`.
+ * store global renseigné par `<PageBackground>`, depuis n'importe quelle app. */ export function GlobalPageBackground({ fallback = 'animated' }: GlobalPageBackgroundProps = {}) { const { config } = usePageBackground(); if (config?.customComponent) { return ( <div className={cn('fixed inset-0 pointer-events-none overflow-hidden z-0 select-none bg-background', config.className)}> {config.customComponent} </div> ); } if (config?.imageSrc) { return ( <DefaultPageBackground imageSrc={config.imageSrc} imageAlt={config.imageAlt} imageFit={config.imageFit} className={config.className} imageClassName={config.imageClassName} overlayClassName={config.overlayClassName} glowClassName={config.glowClassName} showAtmosphere={config.showAtmosphere ?? false} showGlow={config.showGlow ?? true} showDarkWash={config.showDarkWash ?? true} accent={config.accent} > {config.children} </DefaultPageBackground> ); } if (fallback === 'none') return null; return <AnimatedHomeBackground className={config?.className} />; } /** * Composant déclaratif d'arrière-plan pour une page : s'enregistre auprès du * store global pendant sa durée de vie et restaure le fond par défaut au * démontage (sauf si une autre page a repris le fond entre-temps). Ne rend rien lui-même — le rendu effectif se * fait via `<GlobalPageBackground>`.
  *
  * @example
  * function MaPage() {
@@ -398,19 +356,7 @@ export function PageBackground({
  *  4. SURCHARGER LE FOND (SCSS non-layered) AVEC DES CLASSES TAILWIND
  *  ----------------------------------------------------------------------
  *  Ce dossier est déjà 100% Tailwind : les classes normales suffisent. Le
- *  suffixe `!` (bg-primary!) n'est nécessaire QUE pour surcharger un
- *  composant SCSS existant du framework (Card, Panel...) partageant le même
- *  sélecteur — voir le commentaire en tête de tailwind.tw.css.
- *
- *  5. GRADIENT WAVE SEUL (sans le système PageBackground)
- *  ----------------------------------------------------------------------
- *    import { GradientWave } from '@egen-civitas/esm-styleguide';
- *
- *    <div className="relative h-64 w-full overflow-hidden rounded-xl!">
- *      <GradientWave colors={['#4f46e5', '#0ea5e9', '#064e3b']} />
- *    </div>
- *
- *  Le composant gère un canvas WebGL enfant en `absolute inset-0` — le
+ *  suffixe `!` (bg-primary!) n'est nécessaire QUE pour surcharger un * composant SCSS existant du framework (Card, Panel...) partageant le même * sélecteur — voir le commentaire en tête de tailwind.tw.css. * * 5. GRADIENT WAVE SEUL (sans le système PageBackground) * ---------------------------------------------------------------------- * import { GradientWave } from '@egen-civitas/esm-styleguide'; * * <div className="relative h-64 w-full overflow-hidden rounded-xl!"> * <GradientWave colors={['#4f46e5', '#0ea5e9', '#064e3b']} /> * </div> * * Le composant gère un canvas WebGL enfant en `absolute inset-0` — le
  *  parent doit être positionné (`relative`) et avoir une taille définie.
  *  Les props autres que `isPlaying` ne sont lues qu'AU MONTAGE (perf : le
  *  contexte WebGL n'est jamais reconstruit) — pour changer `colors` ou

@@ -56,7 +56,7 @@ export function SiteActivityPanel({ siteName, activities, onRefresh, className }
               type="button"
               disabled={refreshing}
               onClick={refresh}
-              className="px-3 py-1.5 rounded-lg bg-(--foreground)/5 hover:bg-(--foreground)/10 border border-(--border) text-(--foreground)/80 text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-lg bg-muted hover:bg-accent border border-(--border) text-muted-foreground text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin text-(--primary)')} />
               <span>Actualiser le flux</span>
@@ -65,7 +65,7 @@ export function SiteActivityPanel({ siteName, activities, onRefresh, className }
         }
       />
 
-      <div className="flex items-center gap-1 bg-(--foreground)/5 p-1 rounded-xl border border-(--border) text-xs overflow-x-auto">
+      <div className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-(--border) text-xs overflow-x-auto">
         {FILTERS.map((f) => (
           <button
             key={f.id}
@@ -112,7 +112,7 @@ export function SiteActivityPanel({ siteName, activities, onRefresh, className }
               <div className="mt-1.5 flex items-center gap-2 p-2 rounded-lg bg-(--scrim) border border-(--border)/60">
                 <FileText className="w-3.5 h-3.5 text-(--info) shrink-0" />
                 <span className="text-xs font-semibold text-(--foreground) truncate">{item.targetTitle}</span>
-                <span className="ml-auto text-[9px] px-1.5 rounded bg-(--foreground)/10 text-(--muted-foreground) shrink-0">{item.targetType}</span>
+                <span className="ml-auto text-[9px] px-1.5 rounded bg-muted text-(--muted-foreground) shrink-0">{item.targetType}</span>
               </div>
             </div>
           </li>

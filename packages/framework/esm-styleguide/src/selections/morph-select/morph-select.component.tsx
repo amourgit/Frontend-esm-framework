@@ -299,7 +299,7 @@ export function MorphSelectTrigger({
             className={cn(
               ROW,
               "absolute inset-x-0 top-0 z-10 border border-border bg-background text-foreground outline-none transition-colors",
-              "hover:border-input focus-visible:ring-2 focus-visible:ring-foreground/20",
+              "hover:border-input focus-visible:ring-2 focus-visible:ring-border",
               "disabled:pointer-events-none disabled:opacity-50",
               className,
             )}

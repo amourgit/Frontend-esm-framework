@@ -37,7 +37,7 @@ export function SiteSearchBar({
   return (
     <div
       className={cn(
-        'relative rounded-2xl border border-(--border) backdrop-blur-sm shadow-lg overflow-hidden transition-all',
+        'relative rounded-2xl border border-(--border) shadow-lg overflow-hidden transition-all',
         'focus-within:border-(--primary)/80 focus-within:ring-2 focus-within:ring-(--primary)/20',
         className,
       )}
@@ -64,7 +64,7 @@ export function SiteSearchBar({
                 onChange('');
                 inputRef.current?.focus();
               }}
-              className={cn(iconBtn, 'hover:bg-(--foreground)/10 hover:text-(--foreground)')}
+              className={cn(iconBtn, 'hover:bg-accent hover:text-(--foreground)')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -79,7 +79,7 @@ export function SiteSearchBar({
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer',
                 showPanel
                   ? 'bg-(--primary) text-(--primary-foreground) border-(--primary) shadow-sm'
-                  : 'text-(--muted-foreground) hover:text-(--foreground) hover:bg-(--foreground)/10 border-(--border)',
+                  : 'text-(--muted-foreground) hover:text-(--foreground) hover:bg-accent border-(--border)',
               )}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />

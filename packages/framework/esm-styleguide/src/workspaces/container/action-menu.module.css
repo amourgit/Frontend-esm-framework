@@ -30,7 +30,7 @@
 
 /* Tablet */
 :global(.egen-breakpoint-lt-desktop) .sideRail {
-  border-top: 1px solid var(--neutral-300);
+  border-top: 1px solid var(--border);
   background-color: var(--card);
   position: fixed;
   left: 0;

@@ -1,9 +1,6 @@
 "use client";
 // Combobox — design shadcn/ui (Popover + Command + Button `outline`) reproduit
-// à l'identique en Tailwind pur, SANS Radix ni cmdk (absents du monorepo) :
-// même déclencheur (`w-full max-w-xs justify-between`, chevrons haut/bas à
-// 50 %), même panneau (`p-0`, champ de recherche `h-9`, liste `max-h-[300px]`,
-// item actif `bg-accent`, coche `ml-auto`). Le comportement suit l'exemple
+// à l'identique en Tailwind pur, SANS Radix ni cmdk (absents du monorepo) : // même déclencheur (`w-full max-w-xs justify-between`, chevrons haut/bas à 50 %), panneau (`p-0`, champ de recherche `h-9`, liste `max-h-[300px]`, item actif `bg-accent`, coche `ml-auto`). Le comportement suit l'exemple
 // d'origine : re-sélectionner l'option courante la désélectionne, le panneau
 // se ferme à la sélection.
 //
@@ -116,11 +113,7 @@ const defaultFilter = (item: ComboboxItemData, query: string) => {
 };
 
 const ANIMATION_CSS = `
-@keyframes egen-combobox-in-bottom { from { opacity: 0; transform: var(--egen-combobox-from-bottom) scale(0.95); } to { opacity: 1; transform: var(--egen-combobox-to) scale(1); } }
-@keyframes egen-combobox-in-top { from { opacity: 0; transform: var(--egen-combobox-from-top) scale(0.95); } to { opacity: 1; transform: var(--egen-combobox-to) scale(1); } }
-.egen-combobox-content[data-side="bottom"] { animation: egen-combobox-in-bottom 150ms cubic-bezier(0.16, 1, 0.3, 1); }
-.egen-combobox-content[data-side="top"] { animation: egen-combobox-in-top 150ms cubic-bezier(0.16, 1, 0.3, 1); }
-@media (prefers-reduced-motion: reduce) { .egen-combobox-content { animation: none !important; } }
+@keyframes egen-combobox-in-bottom { from { opacity: 0; transform: var(--egen-combobox-from-bottom) scale(0.95); } to { opacity: 1; transform: var(--egen-combobox-to) scale(1); } } @keyframes egen-combobox-in-top { from { opacity: 0; transform: var(--egen-combobox-from-top) scale(0.95); } to { opacity: 1; transform: var(--egen-combobox-to) scale(1); } } .egen-combobox-content[data-side="bottom"] { animation: egen-combobox-in-bottom 150ms cubic-bezier(0.16, 1, 0.3, 1); } .egen-combobox-content[data-side="top"] { animation: egen-combobox-in-top 150ms cubic-bezier(0.16, 1, 0.3, 1); } @media (prefers-reduced-motion: reduce) { .egen-combobox-content { animation: none !important; } }
 `;
 
 export function Combobox({

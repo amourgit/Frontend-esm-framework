@@ -82,7 +82,7 @@ export function SiteApplicationsPanel({
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className={cn('p-2 rounded-lg bg-gradient-to-br text-(--foreground) shadow-xs', app.gradient ?? 'from-(--primary) to-(--success-active,var(--success))')}>
+                  <div className={cn('p-2 rounded-lg text-(--foreground) shadow-xs bg-card', app.gradient ?? '')}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <span className="text-[10px] font-semibold text-(--muted-foreground)">{app.status}</span>
@@ -96,7 +96,7 @@ export function SiteApplicationsPanel({
                 </div>
                 <p className="text-xs text-(--muted-foreground) line-clamp-2 leading-relaxed">{app.description}</p>
               </div>
-              <div className="pt-2 border-t border-(--border)/60 flex items-center justify-between text-[11px] text-(--muted-foreground) group-hover:text-(--foreground)/80">
+              <div className="pt-2 border-t border-(--border)/60 flex items-center justify-between text-[11px] text-(--muted-foreground) group-hover:text-muted-foreground">
                 <span>Accéder à l'application</span>
                 <span className="text-(--primary) font-semibold group-hover:translate-x-1 transition-transform">→</span>
               </div>

@@ -11,7 +11,7 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive [&>svg]:text-current",
         // Ajouts EGEN : les quatre états d'une notification (liseré coloré à gauche).
         info: "border-l-4 border-l-primary bg-card text-card-foreground [&>svg]:text-primary",
         success: "border-l-4 border-l-(--success) bg-card text-card-foreground [&>svg]:text-(--success)",

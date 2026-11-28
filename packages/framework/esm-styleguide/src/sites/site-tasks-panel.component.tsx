@@ -90,7 +90,7 @@ export function SiteTasksPanel({ siteName, tasks, onToggleStatus, onCreate, clas
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-1 bg-(--foreground)/5 p-1 rounded-xl border border-(--border) text-xs overflow-x-auto">
+        <div className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-(--border) text-xs overflow-x-auto">
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -164,10 +164,10 @@ export function SiteTasksPanel({ siteName, tasks, onToggleStatus, onCreate, clas
                     <span className="text-(--muted-foreground)/50">•</span>
                     <span className="flex items-center gap-1 text-(--muted-foreground)">
                       <User className="w-3 h-3 text-(--primary)" />
-                      Assigné à : <strong className="text-(--foreground)/80">{task.assignedTo}</strong>
+                      Assigné à : <strong className="text-muted-foreground">{task.assignedTo}</strong>
                     </span>
                     {task.tags.map((tag) => (
-                      <span key={tag} className="px-1.5 rounded bg-(--foreground)/5 border border-(--border) text-(--muted-foreground)">
+                      <span key={tag} className="px-1.5 rounded bg-muted border border-(--border) text-(--muted-foreground)">
                         {tag}
                       </span>
                     ))}
@@ -197,7 +197,7 @@ export function SiteTasksPanel({ siteName, tasks, onToggleStatus, onCreate, clas
           role="dialog"
           aria-modal="true"
           aria-label="Nouvelle tâche"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-(--overlay) backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-(--overlay)"
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         >
           <div className="w-full max-w-md rounded-2xl bg-(--muted) border border-(--border-strong,var(--border)) p-5 shadow-2xl">

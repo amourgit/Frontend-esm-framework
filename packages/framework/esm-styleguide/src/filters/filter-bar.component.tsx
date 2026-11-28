@@ -911,28 +911,7 @@ export function FilterBar({
         aucune autre ligne du composant n'a besoin de changer.
       */}
       <style>{`
-:root {
-  --fb-fg: var(--foreground);
-  --fb-fg-muted: var(--muted-foreground);
-  --fb-fg-subtle: color-mix(in oklab, var(--muted-foreground) 65%, var(--popover, var(--card)));
-  --fb-fg-on-accent: var(--primary-foreground);
-  --fb-bg-surface: var(--popover, var(--card));
-  --fb-bg-chip: color-mix(in oklab, var(--foreground) 4%, transparent);
-  --fb-bg-hover: color-mix(in oklab, var(--foreground) 6%, transparent);
-  --fb-bg-active: color-mix(in oklab, var(--foreground) 8%, transparent);
-  --fb-border: color-mix(in oklab, var(--foreground) 9%, transparent);
-  --fb-border-strong: var(--foreground);
-  --fb-accent: var(--primary);
-}
-@keyframes fb-flash {
-  0% { background-color: color-mix(in oklab, var(--fb-accent) 18%, transparent); }
-  100% { background-color: transparent; }
-}
-@media (prefers-reduced-motion: reduce) {
-  @keyframes fb-flash {
-    0%, 100% { background-color: transparent; }
-  }
-}
+:root { --fb-fg: var(--foreground); --fb-fg-muted: var(--muted-foreground); --fb-fg-subtle: color-mix(in oklab, var(--muted-foreground) 65%, var(--popover, var(--card))); --fb-fg-on-accent: var(--primary-foreground); --fb-bg-surface: var(--popover, var(--card)); --fb-bg-chip: color-mix(in oklab, var(--foreground) 4%, transparent); --fb-bg-hover: color-mix(in oklab, var(--foreground) 6%, transparent); --fb-bg-active: color-mix(in oklab, var(--foreground) 8%, transparent); --fb-border: color-mix(in oklab, var(--foreground) 9%, transparent); --fb-border-strong: var(--foreground); --fb-accent: var(--primary); } @keyframes fb-flash { 0% { background-color: color-mix(in oklab, var(--fb-accent) 18%, transparent); } 100% { background-color: transparent; } } @media (prefers-reduced-motion: reduce) { @keyframes fb-flash { 0%, 100% { background-color: transparent; } } }
 `}</style>
       <AnimatePresence initial={false} mode="popLayout">
         {value.map((filter) => {

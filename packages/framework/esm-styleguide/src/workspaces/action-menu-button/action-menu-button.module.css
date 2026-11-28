@@ -6,7 +6,7 @@
   max-width: none;
 }
 .container:hover {
-  background-color: var(--neutral-300);
+  background-color: var(--border);
   color: var(--muted-foreground);
 }
 .container:focus {

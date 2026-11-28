@@ -48,7 +48,7 @@ export function SiteMembersPanel({ siteName, members, teams = [], onSelect, clas
   const pill = (active: boolean) =>
     cn(
       'px-3 py-1 rounded-full border text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
-      active ? 'bg-(--primary) text-(--primary-foreground) border-(--primary) font-bold' : 'border-(--border) text-(--muted-foreground) hover:text-(--foreground) hover:bg-(--foreground)/10',
+      active ? 'bg-(--primary) text-(--primary-foreground) border-(--primary) font-bold' : 'border-(--border) text-(--muted-foreground) hover:text-(--foreground) hover:bg-accent',
     );
 
   return (
@@ -58,7 +58,7 @@ export function SiteMembersPanel({ siteName, members, teams = [], onSelect, clas
         title={`Membres & Équipes — ${siteName}`}
         description={`${visible.length} membre${visible.length > 1 ? 's' : ''} affiché${visible.length > 1 ? 's' : ''} sur ${members.length}`}
         actions={
-          <div className="flex items-center gap-1 bg-(--foreground)/5 p-1 rounded-lg border border-(--border)">
+          <div className="flex items-center gap-1 bg-muted p-1 rounded-lg border border-(--border)">
             {(['grid', 'list'] as const).map((mode) => (
               <button
                 key={mode}
@@ -143,7 +143,7 @@ export function SiteMembersPanel({ siteName, members, teams = [], onSelect, clas
           <ul className="divide-y divide-(--border) rounded-xl border border-(--border) bg-(--muted)/60">
             {visible.map((m) => (
               <li key={m.id}>
-                <button type="button" onClick={() => onSelect?.(m)} className="w-full text-left px-3 py-2 hover:bg-(--foreground)/5 transition-colors cursor-pointer flex items-center gap-3">
+                <button type="button" onClick={() => onSelect?.(m)} className="w-full text-left px-3 py-2 hover:bg-accent transition-colors cursor-pointer flex items-center gap-3">
                   <Avatar member={m} size="w-8 h-8 text-xs" />
                   <span className="flex-1 min-w-0 text-xs font-semibold text-(--foreground) truncate">{m.name}</span>
                   <span className="hidden sm:block text-[11px] text-(--primary)/80 truncate max-w-[40%]">{m.role}</span>

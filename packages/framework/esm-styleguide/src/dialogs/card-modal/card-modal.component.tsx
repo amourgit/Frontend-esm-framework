@@ -54,18 +54,7 @@ const isPresetConfig = (animation: CardModalProps['animation']): animation is Ca
  * ```
  *
  * @example Combinaison libre
- * ```tsx
- * <CardModal
- *   cardVariant="dots"
- *   cardProps={{ title: 'Confirmation', dotsColor: 'var(--warning)' }}
- *   animation={{ preset: 'slide-up', duration: 0.4 }}
- *   draggable
- *   open={isOpen}
- *   onOpenChange={setIsOpen}
- * >
- *   <p>Voulez-vous continuer ?</p>
- * </CardModal>
- * ```
+ * ```tsx * <CardModal * cardVariant="dots" * cardProps={{ title: 'Confirmation', dotsColor: 'var(--warning)' }} * animation={{ preset: 'slide-up', duration: 0.4 }} * draggable * open={isOpen} * onOpenChange={setIsOpen} * > * <p>Voulez-vous continuer ?</p> * </CardModal> * ```
  */
 export const CardModal: React.FC<CardModalProps> = ({
   open,

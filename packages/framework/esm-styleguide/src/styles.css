@@ -706,7 +706,6 @@ nav.breadcrumbs-container ol li {
   justify-content: center;
   overflow: hidden;
   background: transparent;
-  backdrop-filter: blur(8px);
   cursor: wait;
   user-select: none;
 }

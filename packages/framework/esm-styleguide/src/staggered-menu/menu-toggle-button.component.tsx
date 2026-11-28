@@ -201,13 +201,7 @@ export const MenuToggleButton: React.FC<MenuToggleButtonProps> = ({
       </span>
 
       <style>{`
-.sm-toggle { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; background: transparent; border: none; cursor: pointer; font-weight: 500; line-height: 1; overflow: visible; }
-.sm-toggle:focus-visible { outline: 2px solid color-mix(in oklab, var(--primary-foreground) 67%, transparent); outline-offset: 4px; border-radius: 4px; }
-.sm-toggle-textWrap { position: relative; display: inline-block; height: 1em; overflow: hidden; white-space: nowrap; width: var(--sm-toggle-width, auto); min-width: var(--sm-toggle-width, auto); }
-.sm-toggle-textInner { display: flex; flex-direction: column; line-height: 1; }
-.sm-toggle-line { display: block; height: 1em; line-height: 1; }
-.sm-icon { position: relative; width: 14px; height: 14px; flex: 0 0 14px; display: inline-flex; align-items: center; justify-content: center; will-change: transform; }
-.sm-icon-line { position: absolute; left: 50%; top: 50%; width: 100%; height: 2px; background: currentColor; border-radius: 2px; transform: translate(-50%, -50%); will-change: transform; }
+.sm-toggle { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; background: transparent; border: none; cursor: pointer; font-weight: 500; line-height: 1; overflow: visible; } .sm-toggle:focus-visible { outline: 2px solid color-mix(in oklab, var(--primary-foreground) 67%, transparent); outline-offset: 4px; border-radius: 4px; } .sm-toggle-textWrap { position: relative; display: inline-block; height: 1em; overflow: hidden; white-space: nowrap; width: var(--sm-toggle-width, auto); min-width: var(--sm-toggle-width, auto); } .sm-toggle-textInner { display: flex; flex-direction: column; line-height: 1; } .sm-toggle-line { display: block; height: 1em; line-height: 1; } .sm-icon { position: relative; width: 14px; height: 14px; flex: 0 0 14px; display: inline-flex; align-items: center; justify-content: center; will-change: transform; } .sm-icon-line { position: absolute; left: 50%; top: 50%; width: 100%; height: 2px; background: currentColor; border-radius: 2px; transform: translate(-50%, -50%); will-change: transform; }
       `}</style>
     </button>
   );

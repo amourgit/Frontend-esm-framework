@@ -27,8 +27,8 @@ export interface SiteResourcesPanelProps {
 }
 
 const TONES = {
-  teal: { card: 'from-(--primary)/50 to-(--muted) border-(--primary)/30 hover:border-(--primary)', text: 'text-(--primary)/80', icon: 'text-(--primary)' },
-  cyan: { card: 'from-(--info)/50 to-(--muted) border-(--info)/30 hover:border-(--info)', text: 'text-(--info)', icon: 'text-(--info)' },
+  teal: { card: 'border-(--primary)/30 hover:border-(--primary)', text: 'text-(--primary)/80', icon: 'text-(--primary)' },
+  cyan: { card: 'border-(--info)/30 hover:border-(--info)', text: 'text-(--info)', icon: 'text-(--info)' },
 } as const;
 
 /** Raccourcis d'accès rapide + liste des documents officiels d'un site. */
@@ -62,7 +62,7 @@ export function SiteResourcesPanel({
                 key={s.id}
                 type="button"
                 onClick={() => onShortcut?.(s)}
-                className={cn('text-left p-4 rounded-xl bg-gradient-to-r border transition-all cursor-pointer flex items-center justify-between', tone.card)}
+                className={cn('text-left p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between bg-card', tone.card)}
               >
                 <span className="space-y-1">
                   <span className={cn('block text-[10px] font-bold uppercase tracking-wider', tone.text)}>{s.eyebrow}</span>
@@ -85,7 +85,7 @@ export function SiteResourcesPanel({
               className="p-3 rounded-lg bg-(--muted)/60 border border-(--border) hover:border-(--primary)/40 flex items-center justify-between transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-lg bg-(--foreground)/5 text-(--primary)/80 shrink-0">
+                <div className="p-2 rounded-lg bg-muted text-(--primary)/80 shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -107,7 +107,7 @@ export function SiteResourcesPanel({
                   title="Télécharger"
                   aria-label={`Télécharger ${res.title}`}
                   onClick={() => onDownload(res)}
-                  className="p-2 rounded-lg hover:bg-(--foreground)/10 text-(--muted-foreground) hover:text-(--foreground) transition-colors cursor-pointer shrink-0 ml-2"
+                  className="p-2 rounded-lg hover:bg-accent text-(--muted-foreground) hover:text-(--foreground) transition-colors cursor-pointer shrink-0 ml-2"
                 >
                   <Download className="w-4 h-4" />
                 </button>

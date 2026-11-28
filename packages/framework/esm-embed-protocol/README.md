@@ -7,7 +7,7 @@ Spécification : `docs/integration-apps/17-sdk-embed-protocole-v2.md` du dépôt
 | --- | --- |
 | `constants` | version, limites par défaut, champs de session |
 | `guards` | validation de la poignée de main (`hello`/`connect`/`port`) et des messages RPC, estimation de taille bornée |
-| `capabilities` | catalogue des 12 capacités v1 (`REMOVED_CAPABILITIES` : identité, droits, thème, api, volontairement absentes) et validateurs d'arguments (`validateCall`) |
+| `capabilities` | catalogue des 11 capacités v1 (`REMOVED_CAPABILITIES` : identité, droits, thème, api, volontairement absentes) et validateurs d'arguments (`validateCall`) |
 | `iframe` | droits d'iframe négociés : listes blanches `IFRAME_SANDBOX_TOKENS` / `IFRAME_ALLOW_TOKENS`, `validateIframeRights`, `effectiveIframe` (demande ∩ plafond), `sanitizeIframeRights` |
 | `manifest` | `validateManifest` (déclaration `egen-config.json` : capacités, extensions, `iframe`, `config`), `validateConfig`, `effectiveGrants` (demandé ∩ approuvé), contributions d'extension (`validateExtensionDecls`, `allowedContributions`) |
 | `negotiate` | `negotiateProtocol` (protocole 2 seul), `negotiateCapabilities` |

@@ -142,7 +142,7 @@ export function SiteTasksPanel({ siteName, tasks, onToggleStatus, onCreate, clas
                   className={cn(
                     'mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-colors cursor-pointer shrink-0',
                     task.status === 'done'
-                      ? 'bg-(--success) border-(--success) text-(--primary-foreground)'
+                      ? 'bg-(--success) border-(--success) text-(--success-foreground,var(--primary-foreground))'
                       : task.status === 'in_progress'
                         ? 'bg-(--warning)/20 border-(--warning) text-(--warning-subtle-foreground,var(--warning))'
                         : 'border-(--border-strong,var(--border)) hover:border-(--primary)',

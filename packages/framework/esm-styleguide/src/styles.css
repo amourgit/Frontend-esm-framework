@@ -4,91 +4,20 @@
    --shadow-*, --font-sans…) viennent du thème, écrit par @egen-civitas/esm-theme ; ici n'est déclaré que ce qui en
    est DÉRIVÉ (échelles par color-mix, donc sensibles au mode clair/sombre) ou CONSTANT (identique dans tous les thèmes). */
 :root {
-  /* Échelles dérivées du thème */
-  --primary-50: color-mix(in oklab, var(--primary) 8%, white);
-  --primary-100: color-mix(in oklab, var(--primary) 16%, white);
-  --primary-200: color-mix(in oklab, var(--primary) 32%, white);
-  --primary-300: color-mix(in oklab, var(--primary) 52%, white);
-  --primary-400: color-mix(in oklab, var(--primary) 76%, white);
-  --primary-600: color-mix(in oklab, var(--primary) 88%, black);
-  --primary-700: color-mix(in oklab, var(--primary) 74%, black);
-  --primary-800: color-mix(in oklab, var(--primary) 60%, black);
-  --primary-900: color-mix(in oklab, var(--primary) 46%, black);
-  --primary-950: color-mix(in oklab, var(--primary) 30%, black);
-  --destructive-50: color-mix(in oklab, var(--destructive) 8%, white);
-  --destructive-100: color-mix(in oklab, var(--destructive) 16%, white);
-  --destructive-200: color-mix(in oklab, var(--destructive) 32%, white);
-  --destructive-300: color-mix(in oklab, var(--destructive) 52%, white);
-  --destructive-400: color-mix(in oklab, var(--destructive) 76%, white);
-  --destructive-600: color-mix(in oklab, var(--destructive) 88%, black);
-  --destructive-700: color-mix(in oklab, var(--destructive) 74%, black);
-  --destructive-800: color-mix(in oklab, var(--destructive) 60%, black);
-  --destructive-900: color-mix(in oklab, var(--destructive) 46%, black);
-  --destructive-950: color-mix(in oklab, var(--destructive) 30%, black);
+  /* Jetons dérivés du thème (les échelles 50–950 ont été supprimées : utiliser les tokens directs) */
   /* neutral : de l'arrière-plan (50) vers le premier plan (950) ; suit le mode clair/sombre */
-  --neutral-50: color-mix(in oklab, var(--foreground) 4%, var(--background));
-  --neutral-100: color-mix(in oklab, var(--foreground) 8%, var(--background));
-  --neutral-200: color-mix(in oklab, var(--foreground) 15%, var(--background));
-  --neutral-300: color-mix(in oklab, var(--foreground) 25%, var(--background));
-  --neutral-400: color-mix(in oklab, var(--foreground) 40%, var(--background));
-  --neutral-500: color-mix(in oklab, var(--foreground) 55%, var(--background));
-  --neutral-600: color-mix(in oklab, var(--foreground) 70%, var(--background));
-  --neutral-700: color-mix(in oklab, var(--foreground) 82%, var(--background));
-  --neutral-800: color-mix(in oklab, var(--foreground) 90%, var(--background));
-  --neutral-900: color-mix(in oklab, var(--foreground) 95%, var(--background));
-  --neutral-950: color-mix(in oklab, var(--foreground) 98%, var(--background));
   /* Repli des couleurs étendues pour les thèmes sans ces clés (contrat 44 clés) */
   --success: #22c55e;
   --warning: #f59e0b;
   --info: #3b82f6;
   /* success : échelle dérivée de la clé thème --success */
-  --success-50: color-mix(in oklab, var(--success) 8%, white);
-  --success-100: color-mix(in oklab, var(--success) 16%, white);
-  --success-200: color-mix(in oklab, var(--success) 32%, white);
-  --success-300: color-mix(in oklab, var(--success) 52%, white);
-  --success-400: color-mix(in oklab, var(--success) 76%, white);
   --success-500: var(--success);
-  --success-600: color-mix(in oklab, var(--success) 88%, black);
-  --success-700: color-mix(in oklab, var(--success) 74%, black);
-  --success-800: color-mix(in oklab, var(--success) 60%, black);
-  --success-900: color-mix(in oklab, var(--success) 46%, black);
-  --success-950: color-mix(in oklab, var(--success) 30%, black);
   /* warning : échelle dérivée de la clé thème --warning */
-  --warning-50: color-mix(in oklab, var(--warning) 8%, white);
-  --warning-100: color-mix(in oklab, var(--warning) 16%, white);
-  --warning-200: color-mix(in oklab, var(--warning) 32%, white);
-  --warning-300: color-mix(in oklab, var(--warning) 52%, white);
-  --warning-400: color-mix(in oklab, var(--warning) 76%, white);
   --warning-500: var(--warning);
-  --warning-600: color-mix(in oklab, var(--warning) 88%, black);
-  --warning-700: color-mix(in oklab, var(--warning) 74%, black);
-  --warning-800: color-mix(in oklab, var(--warning) 60%, black);
-  --warning-900: color-mix(in oklab, var(--warning) 46%, black);
-  --warning-950: color-mix(in oklab, var(--warning) 30%, black);
   /* info : échelle dérivée de la clé thème --info */
-  --info-50: color-mix(in oklab, var(--info) 8%, white);
-  --info-100: color-mix(in oklab, var(--info) 16%, white);
-  --info-200: color-mix(in oklab, var(--info) 32%, white);
-  --info-300: color-mix(in oklab, var(--info) 52%, white);
-  --info-400: color-mix(in oklab, var(--info) 76%, white);
   --info-500: var(--info);
-  --info-600: color-mix(in oklab, var(--info) 88%, black);
-  --info-700: color-mix(in oklab, var(--info) 74%, black);
-  --info-800: color-mix(in oklab, var(--info) 60%, black);
-  --info-900: color-mix(in oklab, var(--info) 46%, black);
-  --info-950: color-mix(in oklab, var(--info) 30%, black);
   /* secondary : échelle dérivée de la clé thème --secondary */
-  --secondary-50: color-mix(in oklab, var(--secondary) 8%, white);
-  --secondary-100: color-mix(in oklab, var(--secondary) 16%, white);
-  --secondary-200: color-mix(in oklab, var(--secondary) 32%, white);
-  --secondary-300: color-mix(in oklab, var(--secondary) 52%, white);
-  --secondary-400: color-mix(in oklab, var(--secondary) 76%, white);
   --secondary-500: var(--secondary);
-  --secondary-600: color-mix(in oklab, var(--secondary) 88%, black);
-  --secondary-700: color-mix(in oklab, var(--secondary) 74%, black);
-  --secondary-800: color-mix(in oklab, var(--secondary) 60%, black);
-  --secondary-900: color-mix(in oklab, var(--secondary) 46%, black);
-  --secondary-950: color-mix(in oklab, var(--secondary) 30%, black);
   /* Voile derrière les modales et panneaux (repli ; la clé --overlay du thème prime) */
   --overlay: rgb(15 23 42 / 0.45);
   /* Clés étendues EGEN — replis dérivés du contrat de base ; le thème les écrase par cascade */
@@ -313,7 +242,7 @@
   --ui-focus-inverse: var(--primary-foreground);
   --ui-highlight: var(--highlight, var(--primary));
   --ui-highlight-foreground: var(--highlight-foreground, var(--foreground));
-  --ui-toggle-off: var(--disabled, var(--neutral-400));
+  --ui-toggle-off: var(--disabled, var(--muted-foreground));
   --ui-overlay: var(--overlay);
   --ui-shadow: color-mix(in oklab, var(--foreground) 30%, transparent);
   --ui-support-error: var(--destructive);

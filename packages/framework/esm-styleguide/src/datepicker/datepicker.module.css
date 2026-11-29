@@ -223,7 +223,7 @@
 }
 
 .dialog {
-  box-shadow: 0 2px 6px var(--ui-shadow, color-mix(in oklab, var(--foreground) 30%, transparent));
+  box-shadow: var(--shadow-md);
   background-color: var(--ui-layer-01, var(--popover, var(--card)));
   overflow: hidden;
   padding: 0.25rem 0.25rem 0.5rem 0.25rem;

@@ -73,7 +73,7 @@ export function SiteActivityPanel({ siteName, activities, onRefresh, className }
             onClick={() => setFilter(f.id)}
             className={cn(
               'px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer',
-              filter === f.id ? 'bg-(--info) text-(--primary-foreground) font-bold' : 'text-(--muted-foreground) hover:text-(--foreground)',
+              filter === f.id ? 'bg-(--info) text-(--info-foreground,var(--primary-foreground)) font-bold' : 'text-(--muted-foreground) hover:text-(--foreground)',
             )}
           >
             {f.label}

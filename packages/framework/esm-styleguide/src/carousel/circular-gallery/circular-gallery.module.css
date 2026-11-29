@@ -11,7 +11,7 @@
   max-width: 600px;
   overflow: hidden;
   border-radius: var(--radius-2xl, 20px);
-  box-shadow: 0 2.8px 2.2px color-mix(in srgb, var(--foreground) 2%, transparent), 0 6.7px 5.3px color-mix(in srgb, var(--foreground) 2.8%, transparent), 0 12.5px 10px color-mix(in srgb, var(--foreground) 3.5%, transparent), 0 22.3px 17.9px color-mix(in srgb, var(--foreground) 4.2%, transparent), 0 41.8px 33.4px color-mix(in srgb, var(--foreground) 5%, transparent), 0 100px 80px color-mix(in srgb, var(--foreground) 7%, transparent);
+  box-shadow: var(--shadow-sm);
 }
 
 .imageLayer {
@@ -69,7 +69,7 @@
   border: 2px solid var(--border);
   background: var(--card);
   color: var(--card);
-  box-shadow: 0 8px 32px color-mix(in srgb, var(--card) 12%, transparent);
+  box-shadow: var(--shadow-lg);
   cursor: pointer;
   outline: none;
   transition: var(--transition-default);
@@ -78,13 +78,13 @@
   transform: translateY(-50%) scale(1.1);
   background: var(--card-foreground);
   border-color: var(--border);
-  box-shadow: 0 12px 48px color-mix(in srgb, var(--card) 18%, transparent);
+  box-shadow: var(--shadow-xl);
 }
 .navButton:active:not(:disabled) {
   transform: translateY(-50%) scale(0.95);
 }
 .navButton:focus-visible {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--card-foreground) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
 }
 .navButton:disabled {
   opacity: 0.4;

@@ -149,7 +149,7 @@
 
 .actionButton--danger {
   background: var(--destructive);
-  color: var(--primary-foreground);
+  color: var(--destructive-foreground);
 }
 .actionButton--danger:hover {
   background: var(--destructive);

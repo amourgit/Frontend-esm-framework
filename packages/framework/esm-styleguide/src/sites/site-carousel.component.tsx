@@ -67,7 +67,7 @@ export function SiteCarousel({ sites, onSelect, height = 500, className }: SiteC
   };
 
   const arrowClass =
-    'flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center border-2 border-(--border-strong,var(--border)) bg-(--popover)/80 text-(--foreground) transition-colors hover:bg-(--primary) hover:text-(--primary-foreground) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)';
+    'flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center border-2 border-(--border-strong,var(--border)) bg-(--popover) text-(--popover-foreground) transition-colors hover:bg-(--primary) hover:text-(--primary-foreground) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)';
 
   return (
     <div

@@ -6,7 +6,7 @@
   justify-content: center;
   min-height: 100vh;
   font-family: var(--font-sans);
-  color: var(--primary-foreground);
+  color: var(--card-foreground);
   background-color: var(--card);
 }
 
@@ -25,7 +25,7 @@
   line-height: var(--text-4xl--line-height);
   font-weight: var(--font-weight-extrabold);
   letter-spacing: -0.025em;
-  color: var(--primary-foreground);
+  color: var(--card-foreground);
   filter: drop-shadow(0 10px 8px color-mix(in srgb, var(--card) 4%, transparent)) drop-shadow(0 4px 3px color-mix(in srgb, var(--card) 10%, transparent));
 }
 @media (min-width: 768px) {
@@ -126,14 +126,14 @@
   border-radius: var(--radius-full);
   border: 2px solid var(--muted);
   background: var(--popover);
-  box-shadow: 0 1px 4px color-mix(in srgb, var(--card) 18%, transparent);
-  color: var(--primary-foreground);
+  box-shadow: var(--shadow-xs);
+  color: var(--popover-foreground);
   transition: all var(--duration-normal) var(--ease-in-out);
 }
 
 .info {
   position: relative;
-  color: var(--primary-foreground);
+  color: var(--card-foreground);
   white-space: pre;
 }
 

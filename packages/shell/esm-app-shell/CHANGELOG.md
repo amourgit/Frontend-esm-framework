@@ -1,5 +1,13 @@
 # @egen-civitas/esm-app-shell
 
+## 4.0.14
+
+### Patch Changes
+
+- f5635c1: Suppression des échelles de couleurs dérivées (`primary-50…950`, `secondary-*`, `destructive-*`/`error-*`, `success|warning|info-*` sauf `-500`, `neutral-*`) du styleguide et du preset Tailwind : utiliser les tokens directs du thème (`primary`, `muted`, `accent`, `card`, `border`…). Ombres alignées sur `--shadow-*`, textes sur surfaces `card`/`popover`/`destructive` avec leur `-foreground`, anneaux de focus sur `--ring`.
+- Updated dependencies [f5635c1]
+  - @egen-civitas/esm-styleguide@7.4.0
+
 ## 4.0.13
 
 ### Patch Changes

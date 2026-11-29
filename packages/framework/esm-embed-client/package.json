@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-embed-client",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MPL-2.0",
   "description": "SDK côté application embarquée (iframe) : connexion au Shell EGEN, capacités typées (session, thème, événements, notifications, API…), liaison React.",
   "type": "module",

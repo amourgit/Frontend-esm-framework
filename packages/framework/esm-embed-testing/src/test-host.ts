@@ -162,6 +162,7 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
       channel,
       report: (p) => log('navigation', 'report', p),
       navigate: (t) => log('navigation', 'navigate', t),
+      notFound: (p) => log('navigation', 'notFound', p ?? null),
       setTitle: (t) => log('navigation', 'setTitle', t),
       resize: (h) => log('navigation', 'resize', h),
       onReady: () => log('lifecycle', 'ready'),

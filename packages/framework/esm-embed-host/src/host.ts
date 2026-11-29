@@ -26,6 +26,11 @@ export interface EmbedHostOptions {
   navigation?: NavigationOptions;
   /** Navigation demandée par l'app vers le Core (défaut : `singleSpaNavigate`). */
   onNavigate?: (to: string) => void;
+  /**
+   * L'app signale une page introuvable (`navigation.notFound`) : le Shell affiche SA page 404 à la place de l'app.
+   * `path` est le chemin de l'app, normalisé et débarrassé des paramètres sensibles (`null` : la page courante de l'app).
+   */
+  onNotFound?: (info: { path: string | null }) => void;
   limits?: Partial<Limits>;
   hostVersion?: string;
   window?: Window;
@@ -106,6 +111,12 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
     navigate: (to) => {
       if (normalizeAppPath(to) === null) return;
       (opts.onNavigate ?? ((t) => (win as any).singleSpaNavigate?.(spaBase() + t.replace(/^\//, ''))))(to);
+    },
+    notFound: (path) => {
+      if (!opts.onNotFound || !allowLocation()) return;
+      const normalized = path === undefined ? null : normalizeAppPath(path);
+      if (path !== undefined && normalized === null) return;
+      opts.onNotFound({ path: normalized === null ? null : stripSensitive(normalized, nav?.sensitiveParams) });
     },
     setTitle: (t) => void (iframe.title = String(t).slice(0, 200)),
     resize: (h) => {

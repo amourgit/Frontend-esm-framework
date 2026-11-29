@@ -85,6 +85,9 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
         return null;
       }),
       navigate: m((a) => (a.length === 1 && isInternalPath(a[0]) ? null : 'chemin interne attendu')),
+      // Contrat « page introuvable » : l'app signale qu'elle ne connaît pas `path` (omis = la page courante) ; le Shell
+      // affiche SA page 404 à la place de celle de l'app (voir doc 17, « Pages introuvables »).
+      notFound: m((a) => (a.length === 0 || (a.length === 1 && (a[0] === undefined || isInternalPath(a[0]))) ? null : 'chemin interne attendu (ou aucun)')),
       setTitle: m(oneString(300)),
       resize: m((a) => (a.length === 1 && typeof a[0] === 'number' && Number.isFinite(a[0]) && a[0] >= 0 && a[0] <= 100_000 ? null : 'hauteur (0 à 100000) attendue')),
     },

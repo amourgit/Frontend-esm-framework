@@ -139,6 +139,8 @@ export class EgenClient {
   readonly navigation = {
     report: (path: string, opts?: { replace?: boolean; title?: string }) => this.call<void>('navigation', 'report', opts ? [path, opts] : [path]),
     navigate: (to: string) => this.call<void>('navigation', 'navigate', [to]),
+    /** Signale au Core une page introuvable : il affiche SA page 404 (jamais celle de l'app). `path` omis = page courante. */
+    notFound: (path?: string) => this.call<void>('navigation', 'notFound', path === undefined ? [] : [path]),
     setTitle: (title: string) => this.call<void>('navigation', 'setTitle', [title]),
     resize: (height: number) => this.call<void>('navigation', 'resize', [height]),
     /** L'hôte demande d'aller à `path` (retour/avance du navigateur, lien du Core). */

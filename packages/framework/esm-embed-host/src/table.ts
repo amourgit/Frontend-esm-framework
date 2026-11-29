@@ -18,6 +18,8 @@ import type { CallerContext, HostProviders } from './providers.js';
 export interface HostControls {
   report?(path: string, opts?: { replace?: boolean; title?: string }): void;
   navigate?(to: string): void;
+  /** L'app signale une page introuvable (`path` : chemin de l'app, absent = page courante). */
+  notFound?(path?: string): void;
   setTitle?(title: string): void;
   resize?(height: number): void;
   onReady?(): void;
@@ -116,6 +118,7 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     table.navigation = {
       report: (path: string, opts?: { replace?: boolean; title?: string }) => c.report?.(path, opts),
       navigate: (to: string) => c.navigate?.(to),
+      notFound: (path?: string) => c.notFound?.(path),
       setTitle: (t: string) => c.setTitle?.(t),
       resize: (h: number) => c.resize?.(h),
     };

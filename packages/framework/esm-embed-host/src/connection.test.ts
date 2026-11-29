@@ -119,6 +119,19 @@ describe('application des grants', () => {
     await expect(client.navigation.navigate('//evil.com')).rejects.toMatchObject({ code: 'INVALID_ARGS' });
   });
 
+  it('page introuvable : le contrôle du Shell est appelé (chemin ou page courante) ; chemin non interne rejeté', async () => {
+    const notFound = vi.fn();
+    const { client } = await h({ controls: { notFound } });
+    await client.navigation.notFound('/themes/inconnu?x=1');
+    await client.navigation.notFound();
+    expect(notFound).toHaveBeenNthCalledWith(1, '/themes/inconnu?x=1');
+    expect(notFound).toHaveBeenNthCalledWith(2, undefined);
+    for (const bad of ['//evil.com', 'https://evil.com', 'javascript:alert(1)', '/a\\b']) {
+      await expect(client.navigation.notFound(bad)).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+    }
+    expect(notFound).toHaveBeenCalledTimes(2);
+  });
+
   it('une capacité non accordée n’existe pas côté hôte (dispatch fermé)', async () => {
     const providers: HostProviders = { notifications: { show: vi.fn() } };
     const { client, conn } = await h({ providers, requested: ['locale', 'notifications'] });

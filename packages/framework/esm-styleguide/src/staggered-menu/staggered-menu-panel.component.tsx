@@ -458,7 +458,7 @@ export const StaggeredMenuPanel: React.FC<StaggeredMenuPanelProps> = ({
       )}
 
       <style>{`
-.sm-scope .staggered-menu-panel { position: fixed; top: 0; ${position === 'left' ? 'left: 0;' : 'right: 0;'} width: clamp(260px, 38vw, 420px); height: 100%; background: var(--card, var(--background)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; padding: 6em 2em 2em 2em; overflow-y: auto; z-index: 50; }
+.sm-scope .staggered-menu-panel { position: fixed; top: 0; ${position === 'left' ? 'left: 0;' : 'right: 0;'} width: clamp(260px, 38vw, 420px); height: 100%; background: var(--card, var(--background)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; padding: 0; overflow-y: auto; z-index: 50; }
 .sm-scope .sm-prelayers { position: fixed; top: 0; ${position === 'left' ? 'left: 0;' : 'right: 0;'} bottom: 0; width: clamp(260px, 38vw, 420px); pointer-events: none; z-index: 49; }
 .sm-scope .sm-prelayer { position: absolute; top: 0; right: 0; height: 100%; width: 100%; transform: translateX(0); }
 .sm-scope .sm-close-frame { position: fixed; top: 0; ${position === 'left' ? 'left: 0;' : 'right: 0;'} height: 0; width: clamp(260px, 38vw, 420px); z-index: 10000; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
@@ -490,8 +490,10 @@ export const StaggeredMenuPanel: React.FC<StaggeredMenuPanelProps> = ({
 .sm-scope .sm-socials-link:focus-visible { outline: 2px solid var(--sm-accent, var(--primary)); outline-offset: 3px; }
 .sm-scope .sm-socials-link { font-size: 1.2rem; font-weight: 500; color: var(--foreground); text-decoration: none; position: relative; padding: 2px 0; display: inline-block; transition: color 0.3s ease, opacity 0.3s ease; }
 .sm-scope .sm-socials-link:hover { color: var(--sm-accent, var(--primary)); }
-@media (max-width: 1024px) { .sm-scope .staggered-menu-panel { width: 100%; left: 0; right: 0; } .sm-scope .sm-prelayers { width: 100%; left: 0; right: 0; } .sm-scope .sm-close-frame { width: 100%; left: 0; right: 0; } }
-@media (max-width: 640px) { .sm-scope .staggered-menu-panel { width: 100%; left: 0; right: 0; } .sm-scope .sm-prelayers { width: 100%; left: 0; right: 0; } }
+/* Tablette et mobile : jamais 100 % de largeur — le panneau prend le pourcentage
+   établi pour le mobile (80 %), ancré du côté déclaré (position). Le bureau
+   garde la largeur fixe par défaut clamp(260px, 38vw, 420px). */
+@media (max-width: 1024px) { .sm-scope .staggered-menu-panel, .sm-scope .sm-prelayers, .sm-scope .sm-close-frame { width: 80%; } }
       `}</style>
     </div>
   );

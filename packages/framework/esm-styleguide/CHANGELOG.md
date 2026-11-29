@@ -1,5 +1,11 @@
 # @egen-civitas/esm-styleguide
 
+## 7.3.9
+
+### Patch Changes
+
+- fb48e6e: `StaggeredMenuPanel` : les extensions du panneau ne sont plus enveloppées de rien — ni `<section>`, ni titre `sm-ext-title`, ni `aria-label` automatique. Chaque app injecte sa section complète (titre, padding, contenu) comme elle l'entend ; le panneau ne fournit que les zones (`top`/`content`/`bottom`), l'ordre et l'état (`closeMenu`, `position`, `isOpen`).
+
 ## 7.3.8
 
 ### Patch Changes

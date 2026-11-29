@@ -65,13 +65,18 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-const sections = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll<HTMLElement>('.sm-ext')).map((el) => el.dataset.extension);
+/** Une entrée = un slot monté ; on identifie son contenu par le texte rendu dedans. */
+const slotContents = (slot: string) =>
+  screen.queryAllByTestId(`slot-${slot}`).map((el) => el.textContent);
 
 describe('StaggeredMenuPanel — extensions', () => {
   it("n'affiche que les extensions de l'app montée et les globales, rangées par zone et par ordre", () => {
-    const { container } = render(<StaggeredMenuPanel isOpen items={[{ label: 'A', ariaLabel: 'A', link: '#' }]} />);
-    expect(sections(container)).toEqual(['annuaire-recherche', 'annuaire-raccourcis', 'news-pied']);
+    render(<StaggeredMenuPanel isOpen items={[{ label: 'A', ariaLabel: 'A', link: '#' }]} />);
+    expect(slotContents('staggered-menu-slot')).toEqual([
+      'content:annuaire-recherche',
+      'content:annuaire-raccourcis',
+      'content:news-pied',
+    ]);
   });
 
   it('place chaque zone au bon endroit du panneau (haut, après les liens, bas)', () => {
@@ -91,8 +96,8 @@ describe('StaggeredMenuPanel — extensions', () => {
 
   it("n'affiche pas d'entrée quand l'app n'est plus montée, sauf globale", () => {
     mounted.apps = [];
-    const { container } = render(<StaggeredMenuPanel isOpen />);
-    expect(sections(container)).toEqual(['news-pied']);
+    render(<StaggeredMenuPanel isOpen />);
+    expect(slotContents('staggered-menu-slot')).toEqual(['content:news-pied']);
   });
 
   it("ne charge le contenu des extensions qu'à la première ouverture, puis le garde monté", () => {
@@ -107,18 +112,17 @@ describe('StaggeredMenuPanel — extensions', () => {
   });
 
   it('chaque entrée ne rend que sa propre extension (select par nom)', () => {
-    const { container } = render(<StaggeredMenuPanel isOpen />);
-    const section = container.querySelector('[data-extension="annuaire-raccourcis"]') as HTMLElement;
-    expect(within(section).getByText('content:annuaire-raccourcis')).toBeTruthy();
-    expect(within(section).queryByText('content:annuaire-recherche')).toBeNull();
+    render(<StaggeredMenuPanel isOpen />);
+    const slot = screen.getByText('content:annuaire-raccourcis').closest('[data-testid]') as HTMLElement;
+    expect(within(slot).getByText('content:annuaire-raccourcis')).toBeTruthy();
+    expect(within(slot).queryByText('content:annuaire-recherche')).toBeNull();
   });
 
-  it("affiche l'intitulé seulement avec showTitle, sinon le titre est le nom accessible", () => {
+  it("ne rend aucun habillage : ni section, ni titre — l'app fournit tout", () => {
     const { container } = render(<StaggeredMenuPanel isOpen />);
-    expect(screen.getByRole('heading', { name: 'Recherche' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Raccourcis' })).toBeNull();
-    const section = container.querySelector('[data-extension="annuaire-raccourcis"]') as HTMLElement;
-    expect(section.getAttribute('aria-label')).toBe('Raccourcis');
+    expect(container.querySelector('.sm-ext')).toBeNull();
+    expect(container.querySelector('.sm-ext-title')).toBeNull();
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 
   it('respecte maxExtensions en écartant les moins prioritaires', () => {
@@ -128,15 +132,19 @@ describe('StaggeredMenuPanel — extensions', () => {
       extension('c', 'm', { title: 'c', global: true, order: 3, priority: 5 }),
     ];
     const { container } = render(<StaggeredMenuPanel isOpen maxExtensions={2} />);
-    expect(sections(container)).toEqual(['b', 'c']);
+    expect(container.querySelectorAll('[data-testid="slot-staggered-menu-slot"]')).toHaveLength(2);
+    expect(slotContents('staggered-menu-slot')).toEqual(['content:b', 'content:c']);
   });
 
   it('un autre slot isole le panneau ; false désactive les extensions', () => {
-    const { container, rerender } = render(<StaggeredMenuPanel isOpen extensionSlot="autre-slot" />);
-    expect(sections(container)).toEqual(['autre']);
+    render(<StaggeredMenuPanel isOpen extensionSlot="autre-slot" />);
+    expect(slotContents('autre-slot')).toEqual(['content:autre']);
+    expect(slotContents('staggered-menu-slot')).toEqual([]);
 
-    rerender(<StaggeredMenuPanel isOpen extensionSlot={false} />);
-    expect(sections(container)).toEqual([]);
+    cleanup();
+    render(<StaggeredMenuPanel isOpen extensionSlot={false} />);
+    expect(slotContents('autre-slot')).toEqual([]);
+    expect(slotContents('staggered-menu-slot')).toEqual([]);
   });
 
   it("transmet aux extensions l'état du panneau, dont closeMenu", () => {

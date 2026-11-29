@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useMemo } from 'react';
 import { type StaggeredMenuArea } from '@egen-civitas/esm-extensions';
 import { ComponentContext, ExtensionSlot } from '@egen-civitas/esm-react-utils';
-import { staggeredMenuEntryTitle, type StaggeredMenuEntry } from './use-staggered-menu-entries.js';
+import type { StaggeredMenuEntry } from './use-staggered-menu-entries.js';
 
 /**
  * État transmis en props à chaque composant d'extension du panneau (via `ExtensionSlot`). Les extensions
@@ -30,29 +30,18 @@ interface EntryProps {
   loadContent: boolean;
 }
 
+/**
+ * Une entrée = le composant de l'app, rien de plus : le panneau ne fournit ni section, ni titre, ni style.
+ * Chaque app organise sa propre section (titre, padding, contenu) comme elle l'entend.
+ */
 function StaggeredMenuEntryView({ entry, slotName, state, loadContent }: EntryProps) {
-  const title = staggeredMenuEntryTitle(entry);
   const select = useCallback(
     <T extends { name: string }>(extensions: T[]) => extensions.filter((extension) => extension.name === entry.id),
     [entry.id],
   );
 
-  return (
-    <section
-      className="sm-ext"
-      data-extension={entry.id}
-      data-area={entry.area}
-      aria-label={entry.meta.showTitle ? undefined : title}
-      aria-labelledby={entry.meta.showTitle ? `sm-ext-title-${entry.id}` : undefined}
-    >
-      {entry.meta.showTitle && (
-        <h3 className="sm-ext-title" id={`sm-ext-title-${entry.id}`}>
-          {title}
-        </h3>
-      )}
-      {loadContent && <ExtensionSlot name={slotName} select={select} state={state} className="sm-ext-slot" />}
-    </section>
-  );
+  if (!loadContent) return null;
+  return <ExtensionSlot name={slotName} select={select} state={state} className="sm-ext-slot" />;
 }
 
 interface AreaProps {

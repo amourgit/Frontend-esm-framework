@@ -123,4 +123,16 @@ describe('simulateur de Shell (serveur)', () => {
     sim = await startSimulator({ app: 'http://localhost:3000', port: 0, strict: true, manifest: { manifestVersion: 1, name: '@a/b', version: '1.0.0', title: 'T', url: 'http://localhost:3000', route: 'b', technology: 'react', navigation: { mode: 'none' }, capabilities: { notifications: {} } } });
     expect((await (await fetch(sim.url + '/api/config')).json()).approved).toEqual({});
   });
+
+  it('page introuvable : l’appel est journalisé comme le ferait le Shell (chemin ou page courante)', async () => {
+    const sim = createTestHost();
+    const egen = await connectToEgen({ ...sim.connectOptions, capabilities: ['navigation'] });
+    await egen.navigation.notFound('/themes/inconnu');
+    await egen.navigation.notFound();
+    await expect(egen.navigation.notFound('//evil.example')).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+    const calls = sim.calls.filter((l) => l.method === 'notFound').map((l) => l.args[0]);
+    expect(calls).toEqual(['/themes/inconnu', null]);
+    egen.close();
+    sim.destroy();
+  });
 });

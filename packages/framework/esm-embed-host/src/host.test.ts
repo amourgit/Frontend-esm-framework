@@ -126,6 +126,51 @@ describe('protocole 2', () => {
   });
 });
 
+describe('contrat « page introuvable » (navigation.notFound)', () => {
+  async function connected(onNotFound?: (info: { path: string | null }) => void) {
+    const clientWin = new EventTarget();
+    const h = mount({ onNotFound });
+    appWin.postMessage = (message: any, _origin: string, transfer?: any[]) => {
+      const ev: any = new Event('message');
+      ev.data = message;
+      ev.origin = SHELL;
+      ev.source = parentWin;
+      ev.ports = transfer ?? [];
+      queueMicrotask(() => clientWin.dispatchEvent(ev));
+    };
+    const parentWin: any = { postMessage: (message: any) => queueMicrotask(() => fromApp(message)) };
+    h.iframe.dispatchEvent(new Event('load'));
+    const client = await connectToEgen({ moduleName: MODULE, hostOrigins: [SHELL], window: clientWin as any, host: parentWin, capabilities: ['navigation'], timeoutMs: 500 });
+    await tick();
+    expect(client.connected).toBe(true);
+    return client;
+  }
+
+  it('bout en bout : l’app signale une page introuvable, le Shell reçoit le chemin assaini', async () => {
+    const onNotFound = vi.fn();
+    const client = await connected(onNotFound);
+    await client.navigation.notFound('/themes/inconnu?token=secret&a=1');
+    expect(onNotFound).toHaveBeenCalledWith({ path: '/themes/inconnu?a=1' }); // jamais de paramètre sensible
+    await client.navigation.notFound();
+    expect(onNotFound).toHaveBeenLastCalledWith({ path: null }); // page courante
+    client.close();
+  });
+
+  it('sans callback : l’appel est accepté et sans effet (jamais d’erreur pour l’app)', async () => {
+    const client = await connected(undefined);
+    await expect(client.navigation.notFound('/x')).resolves.toBeUndefined();
+    client.close();
+  });
+
+  it('un chemin non interne est rejeté avant d’atteindre le Shell', async () => {
+    const onNotFound = vi.fn();
+    const client = await connected(onNotFound);
+    await expect(client.navigation.notFound('//evil.example')).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+    expect(onNotFound).not.toHaveBeenCalled();
+    client.close();
+  });
+});
+
 describe('protocole 1 retiré (voie unique)', () => {
   it('un ancien message `{ egen: 1 }` est ignoré : aucune réponse, aucune navigation, aucune mise à jour du Core', async () => {
     const onNavigate = vi.fn();

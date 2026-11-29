@@ -34,6 +34,7 @@ l'app les obtient directement : jeton auprès de **Keycloak** (OIDC), droits via
   Core affiche seul (défaut) → envoyé au Core, `local` non appelé. Capacité non accordée ou client autonome → `local`. Politique `exclusive: false` de l'opérateur → les deux. Trop de toasts (`rate`) → abandonnés. React : `useEgenNotify(local)` → `{ notify, coreDisplays }`.
 - **Moindre privilège** : un appel sur une capacité non accordée est rejeté localement. Les refus de négociation sont dans `egen.denied`.
 - **Extensions** : `egen.extensions.list(slot)` / `onChange` (slots à approuver : grant `extensions.discover`). Pour *contribuer* un composant à un slot du Core, déclarer `extensions[]` dans `egen-config.json` (doc 17 §5 bis).
+- **Page introuvable** : `await egen.navigation.notFound(path?)` signale au Core que l'app ne connaît pas `path` (omis = la page courante). Le Core affiche **sa** page 404, jamais celle de l'app : appelez-le au lieu de rendre votre propre 404 quand l'app est embarquée (`egen.connected`), et gardez votre 404 pour l'usage autonome.
 - **Droits d'iframe** (`sandbox`, `allow`) : rien à appeler dans le SDK. L'app les **demande** dans son `egen-config.json` (`iframe: { sandbox: [...], allow: [...] }`), l'opérateur les approuve, le Core les applique à l'iframe ; ils sont invisibles pour l'app une fois accordés (doc 17 §7 bis).
 
 ## React

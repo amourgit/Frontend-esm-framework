@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CAPABILITIES,
   IFRAME_ALLOW_TOKENS,
   IFRAME_SANDBOX_TOKENS,
   MAX_CONFIG_BYTES,
@@ -130,5 +131,19 @@ describe('déclaration egen-config.json : iframe et config', () => {
 describe('protocole : voie unique', () => {
   it('seul le protocole 2 est supporté', () => {
     expect(SUPPORTED_PROTOCOLS).toEqual([2]);
+  });
+});
+
+describe('navigation.notFound : validation des arguments (contrat « page introuvable »)', () => {
+  const validate = CAPABILITIES.navigation.methods.notFound.validate;
+  it('accepte aucun argument, undefined ou un chemin interne', () => {
+    expect(validate([])).toBeNull();
+    expect(validate([undefined])).toBeNull();
+    expect(validate(['/themes/inconnu?x=1'])).toBeNull();
+  });
+  it('refuse tout le reste', () => {
+    for (const bad of [['//evil.com'], ['https://evil.com'], ['javascript:alert(1)'], ['/a\\b'], [42], [null], ['/a', '/b']]) {
+      expect(validate(bad as unknown[])).not.toBeNull();
+    }
   });
 });

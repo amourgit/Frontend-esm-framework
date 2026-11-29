@@ -1,5 +1,15 @@
 # @egen-civitas/esm-styleguide
 
+## 7.5.0
+
+### Minor Changes
+
+- e9d1871: Thème : plus aucune couleur de marque en dur. `Brand color #1/#2/#3` valent désormais `''` par défaut (= `--primary` du thème) et `brand.ts` ne les applique que si elles sont renseignées. Les jetons `--*-hover` / `--*-active` et `--link-hover` n'utilisent plus de mélange avec le noir (équivalents `/90` et `/80`), `--overlay` dérive de `--foreground`, fond de workspace sur `--background`, textes cohérents avec leur surface (`-foreground`), paliers d'alpha alignés sur Tweakcn.
+
+### Patch Changes
+
+- ce39e9c: Correctif de build : `brand.ts` (rétrécissement de type sur `store.config`) — le build du styleguide échouait avec TS18047 depuis le passage des couleurs de marque au thème.
+
 ## 7.4.0
 
 ### Minor Changes

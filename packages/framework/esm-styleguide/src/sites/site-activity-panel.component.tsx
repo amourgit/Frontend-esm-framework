@@ -84,7 +84,7 @@ export function SiteActivityPanel({ siteName, activities, onRefresh, className }
 
       <ul className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
         {visible.map((item) => (
-          <li key={item.id} className="p-3 rounded-xl bg-(--muted)/60 border border-(--border) hover:border-(--info)/40 transition-all flex items-start gap-3">
+          <li key={item.id} className="p-3 rounded-xl bg-(--muted)/60 border border-(--border) hover:border-(--info)/25 transition-all flex items-start gap-3">
             <div className="relative shrink-0">
               {item.userAvatar ? (
                 <img src={item.userAvatar} alt="" className="w-8 h-8 rounded-full object-cover border border-(--border-strong,var(--border))" />

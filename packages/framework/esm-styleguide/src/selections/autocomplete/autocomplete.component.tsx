@@ -413,7 +413,7 @@ const M3AutocompleteItem = React.forwardRef<
       data-active={isActive}
       className={cn(
         "m3-auto-item group/m3item relative flex items-center p-3 px-4 cursor-pointer text-sm outline-none transition-colors overflow-hidden",
-        isActive && "bg-secondary/50 text-secondary-foreground",
+        isActive && "bg-secondary/20 text-secondary-foreground",
         className
       )}
       onMouseDown={(e) => {

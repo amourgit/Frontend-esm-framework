@@ -75,7 +75,7 @@
   bottom: var(--egen-footer-height, 0px);
   border-left: 1px solid var(--muted-foreground);
   z-index: 50;
-  background-color: white;
+  background-color: var(--background);
   transition: width var(--motion-duration-slow, 0.5s) var(--motion-easing-in-out, ease-in-out), right var(--motion-duration-slow, 0.5s) var(--motion-easing-in-out, ease-in-out);
 }
 :global(.egen-breakpoint-gt-tablet) .extraWideWorkspace {

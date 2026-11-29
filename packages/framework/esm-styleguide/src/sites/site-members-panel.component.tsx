@@ -19,7 +19,7 @@ function Avatar({ member, size }: { member: SiteMember; size: string }) {
   return member.avatar ? (
     <img src={member.avatar} alt="" className={cn('rounded-full object-cover border border-(--border-strong,var(--border)) shrink-0', size)} />
   ) : (
-    <span className={cn('rounded-full bg-(--primary)/40 border border-(--border-strong,var(--border)) flex items-center justify-center font-bold text-(--primary-subtle-foreground,var(--primary)) shrink-0', size)}>
+    <span className={cn('rounded-full bg-(--primary)/20 border border-(--border-strong,var(--border)) flex items-center justify-center font-bold text-(--primary-subtle-foreground,var(--primary)) shrink-0', size)}>
       {member.name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -83,7 +83,7 @@ export function SiteMembersPanel({ siteName, members, teams = [], onSelect, clas
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher par nom, fonction, e-mail ou téléphone..."
           aria-label="Rechercher un membre"
-          className="w-full bg-(--popover)/80 text-(--foreground) placeholder-(--muted-foreground) text-xs pl-9 pr-3 py-2 rounded-lg border border-(--border) focus:outline-hidden focus:border-(--primary)/50"
+          className="w-full bg-(--popover)/80 text-(--foreground) placeholder-(--muted-foreground) text-xs pl-9 pr-3 py-2 rounded-lg border border-(--border) focus:outline-hidden focus:border-(--primary)/25"
         />
       </div>
 
@@ -127,12 +127,12 @@ export function SiteMembersPanel({ siteName, members, teams = [], onSelect, clas
                 <button
                   type="button"
                   onClick={() => onSelect?.(m)}
-                  className="w-full text-left p-4 rounded-xl bg-(--muted)/60 border border-(--border) hover:border-(--primary)/40 hover:bg-(--muted)/80 transition-all cursor-pointer flex items-center gap-3"
+                  className="w-full text-left p-4 rounded-xl bg-(--muted)/60 border border-(--border) hover:border-(--primary)/25 hover:bg-(--muted)/80 transition-all cursor-pointer flex items-center gap-3"
                 >
                   <Avatar member={m} size="w-12 h-12 text-base" />
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-(--foreground) truncate">{m.name}</span>
-                    <span className="block text-[11px] text-(--primary)/80 truncate">{m.role}</span>
+                    <span className="block text-[11px] text-(--primary) truncate">{m.role}</span>
                     {m.email && <span className="block text-[11px] text-(--muted-foreground) truncate">{m.email}</span>}
                   </span>
                 </button>
@@ -146,7 +146,7 @@ export function SiteMembersPanel({ siteName, members, teams = [], onSelect, clas
                 <button type="button" onClick={() => onSelect?.(m)} className="w-full text-left px-3 py-2 hover:bg-accent transition-colors cursor-pointer flex items-center gap-3">
                   <Avatar member={m} size="w-8 h-8 text-xs" />
                   <span className="flex-1 min-w-0 text-xs font-semibold text-(--foreground) truncate">{m.name}</span>
-                  <span className="hidden sm:block text-[11px] text-(--primary)/80 truncate max-w-[40%]">{m.role}</span>
+                  <span className="hidden sm:block text-[11px] text-(--primary) truncate max-w-[40%]">{m.role}</span>
                   {m.email && <span className="hidden lg:block text-[11px] text-(--muted-foreground) truncate max-w-[30%]">{m.email}</span>}
                 </button>
               </li>

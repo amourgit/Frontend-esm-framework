@@ -27,8 +27,8 @@ export interface SiteResourcesPanelProps {
 }
 
 const TONES = {
-  teal: { card: 'border-(--primary)/30 hover:border-(--primary)', text: 'text-(--primary)/80', icon: 'text-(--primary)' },
-  cyan: { card: 'border-(--info)/30 hover:border-(--info)', text: 'text-(--info)', icon: 'text-(--info)' },
+  teal: { card: 'border-(--primary)/25 hover:border-(--primary)', text: 'text-(--primary)', icon: 'text-(--primary)' },
+  cyan: { card: 'border-(--info)/25 hover:border-(--info)', text: 'text-(--info)', icon: 'text-(--info)' },
 } as const;
 
 /** Raccourcis d'accès rapide + liste des documents officiels d'un site. */
@@ -82,10 +82,10 @@ export function SiteResourcesPanel({
           {resources.map((res) => (
             <li
               key={res.id}
-              className="p-3 rounded-lg bg-(--muted)/60 border border-(--border) hover:border-(--primary)/40 flex items-center justify-between transition-colors"
+              className="p-3 rounded-lg bg-(--muted)/60 border border-(--border) hover:border-(--primary)/25 flex items-center justify-between transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-lg bg-muted text-(--primary)/80 shrink-0">
+                <div className="p-2 rounded-lg bg-muted text-(--primary) shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">

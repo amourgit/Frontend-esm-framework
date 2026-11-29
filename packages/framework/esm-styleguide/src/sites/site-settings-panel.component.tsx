@@ -22,7 +22,7 @@ const VISIBILITY: Array<{ id: SiteVisibility; label: string; hint: string; icon:
 ];
 
 const sectionCls = 'p-4 rounded-xl bg-(--muted)/60 border border-(--border) space-y-3';
-const sectionTitleCls = 'text-xs font-bold text-(--primary)/80 uppercase tracking-wider flex items-center gap-2';
+const sectionTitleCls = 'text-xs font-bold text-(--primary) uppercase tracking-wider flex items-center gap-2';
 const inputCls = 'w-full px-3 py-1.5 rounded-lg bg-(--overlay) border border-(--border) text-xs text-(--foreground) focus:outline-none focus:border-(--primary)';
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -58,7 +58,7 @@ export function SiteSettingsPanel({ siteName, siteUuid, initialValue, storage, o
         description="Administration de l'espace collaboratif, visibilité, quotas et politique de sécurité."
         actions={
           saved && (
-            <span role="status" className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-(--success)/20 border border-(--success)/30 text-(--success-subtle-foreground,var(--success)) text-xs font-semibold">
+            <span role="status" className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-(--success)/20 border border-(--success)/25 text-(--success-subtle-foreground,var(--success)) text-xs font-semibold">
               <CheckCircle2 className="w-4 h-4 text-(--success)" />
               Paramètres enregistrés
             </span>
@@ -103,7 +103,7 @@ export function SiteSettingsPanel({ siteName, siteUuid, initialValue, storage, o
                 onClick={() => patch({ visibility: id })}
                 className={cn(
                   'p-3 rounded-xl border text-left transition-all cursor-pointer',
-                  value.visibility === id ? 'bg-(--primary)/15 border-(--primary) text-(--foreground) shadow-md' : 'bg-(--scrim) border-(--border) text-(--muted-foreground) hover:text-(--foreground)',
+                  value.visibility === id ? 'bg-(--primary)/10 border-(--primary) text-(--foreground) shadow-md' : 'bg-(--scrim) border-(--border) text-(--muted-foreground) hover:text-(--foreground)',
                 )}
               >
                 <span className="flex items-center gap-2 mb-1">

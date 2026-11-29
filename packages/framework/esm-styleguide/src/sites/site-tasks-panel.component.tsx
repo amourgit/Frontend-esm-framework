@@ -29,9 +29,9 @@ const FILTERS: Array<{ id: 'all' | SiteTaskStatus; label: string }> = [
 ];
 
 const PRIORITY = {
-  haute: { label: 'Priorité Haute', cls: 'bg-(--destructive)/20 text-(--destructive-subtle-foreground,var(--destructive)) border-(--destructive)/30' },
-  moyenne: { label: 'Priorité Moyenne', cls: 'bg-(--warning)/20 text-(--warning-subtle-foreground,var(--warning)) border-(--warning)/30' },
-  basse: { label: 'Priorité Normale', cls: 'bg-(--success)/20 text-(--success-subtle-foreground,var(--success)) border-(--success)/30' },
+  haute: { label: 'Priorité Haute', cls: 'bg-(--destructive)/20 text-(--destructive-subtle-foreground,var(--destructive)) border-(--destructive)/25' },
+  moyenne: { label: 'Priorité Moyenne', cls: 'bg-(--warning)/20 text-(--warning-subtle-foreground,var(--warning)) border-(--warning)/25' },
+  basse: { label: 'Priorité Normale', cls: 'bg-(--success)/20 text-(--success-subtle-foreground,var(--success)) border-(--success)/25' },
 } as const;
 
 const inputCls =
@@ -113,7 +113,7 @@ export function SiteTasksPanel({ siteName, tasks, onToggleStatus, onCreate, clas
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher une tâche..."
             aria-label="Rechercher une tâche"
-            className="w-full pl-8 pr-3 py-1 rounded-lg bg-(--muted)/60 border border-(--border) text-xs text-(--foreground) placeholder-(--muted-foreground) focus:outline-none focus:border-(--primary)/80"
+            className="w-full pl-8 pr-3 py-1 rounded-lg bg-(--muted)/60 border border-(--border) text-xs text-(--foreground) placeholder-(--muted-foreground) focus:outline-none focus:border-(--primary)"
           />
         </div>
       </div>
@@ -130,7 +130,7 @@ export function SiteTasksPanel({ siteName, tasks, onToggleStatus, onCreate, clas
               key={task.id}
               className={cn(
                 'p-3 rounded-xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3',
-                task.status === 'done' ? 'bg-(--muted)/40 border-(--border)/60 opacity-70' : 'bg-(--muted)/60 border-(--border) hover:border-(--primary)/40',
+                task.status === 'done' ? 'bg-(--muted)/40 border-(--border)/60 opacity-70' : 'bg-(--muted)/60 border-(--border) hover:border-(--primary)/25',
               )}
             >
               <div className="flex items-start gap-3 flex-1 min-w-0">

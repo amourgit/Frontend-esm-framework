@@ -19,22 +19,22 @@
   /* secondary : échelle dérivée de la clé thème --secondary */
   --secondary-500: var(--secondary);
   /* Voile derrière les modales et panneaux (repli ; la clé --overlay du thème prime) */
-  --overlay: rgb(15 23 42 / 0.45);
+  --overlay: color-mix(in oklab, var(--foreground) 45%, transparent);
   /* Clés étendues EGEN — replis dérivés du contrat de base ; le thème les écrase par cascade */
-  --primary-hover: color-mix(in oklab, var(--primary) 88%, black);
-  --primary-active: color-mix(in oklab, var(--primary) 76%, black);
+  --primary-hover: color-mix(in oklab, var(--primary) 90%, transparent);
+  --primary-active: color-mix(in oklab, var(--primary) 80%, transparent);
   --accent-hover: color-mix(in oklab, var(--accent) 92%, var(--foreground));
   --accent-active: color-mix(in oklab, var(--accent) 84%, var(--foreground));
-  --secondary-hover: color-mix(in oklab, var(--secondary) 88%, black);
-  --secondary-active: color-mix(in oklab, var(--secondary) 76%, black);
-  --success-hover: color-mix(in oklab, var(--success) 88%, black);
-  --success-active: color-mix(in oklab, var(--success) 76%, black);
-  --warning-hover: color-mix(in oklab, var(--warning) 88%, black);
-  --warning-active: color-mix(in oklab, var(--warning) 76%, black);
-  --info-hover: color-mix(in oklab, var(--info) 88%, black);
-  --info-active: color-mix(in oklab, var(--info) 76%, black);
-  --destructive-hover: color-mix(in oklab, var(--destructive) 88%, black);
-  --destructive-active: color-mix(in oklab, var(--destructive) 76%, black);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 90%, transparent);
+  --secondary-active: color-mix(in oklab, var(--secondary) 80%, transparent);
+  --success-hover: color-mix(in oklab, var(--success) 90%, transparent);
+  --success-active: color-mix(in oklab, var(--success) 80%, transparent);
+  --warning-hover: color-mix(in oklab, var(--warning) 90%, transparent);
+  --warning-active: color-mix(in oklab, var(--warning) 80%, transparent);
+  --info-hover: color-mix(in oklab, var(--info) 90%, transparent);
+  --info-active: color-mix(in oklab, var(--info) 80%, transparent);
+  --destructive-hover: color-mix(in oklab, var(--destructive) 90%, transparent);
+  --destructive-active: color-mix(in oklab, var(--destructive) 80%, transparent);
   --muted-hover: color-mix(in oklab, var(--muted) 94%, var(--foreground));
   --disabled: var(--muted);
   --disabled-foreground: var(--muted-foreground);
@@ -45,7 +45,7 @@
   --highlight: color-mix(in oklab, var(--primary) 20%, var(--background));
   --highlight-foreground: var(--foreground);
   --link: var(--primary);
-  --link-hover: color-mix(in oklab, var(--primary) 80%, black);
+  --link-hover: var(--primary);
   --link-visited: var(--secondary);
   --border-subtle: color-mix(in oklab, var(--border) 55%, transparent);
   --border-strong: color-mix(in oklab, var(--border) 80%, var(--foreground));

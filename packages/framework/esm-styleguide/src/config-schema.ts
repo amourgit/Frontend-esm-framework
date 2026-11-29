@@ -41,15 +41,18 @@ const classificationTagConfigSchema: ConfigSchema = {
 
 export const esmStyleGuideSchema: ConfigSchema = {
   'Brand color #1': {
-    _default: '#005d5d',
+    _default: '',
+    _description: 'Couleur CSS optionnelle ; vide = couleur du thème (--primary).',
     _type: Type.String,
   },
   'Brand color #2': {
-    _default: '#004144',
+    _default: '',
+    _description: 'Couleur CSS optionnelle ; vide = couleur du thème (--primary).',
     _type: Type.String,
   },
   'Brand color #3': {
-    _default: '#007d79',
+    _default: '',
+    _description: 'Couleur CSS optionnelle ; vide = couleur du thème (--primary).',
     _type: Type.String,
   },
   implementationName: {

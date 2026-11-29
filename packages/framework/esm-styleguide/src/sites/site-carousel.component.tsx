@@ -103,8 +103,8 @@ export function SiteCarousel({ sites, onSelect, height = 500, className }: SiteC
             className={cn(
               'absolute left-1/2 top-1/2 cursor-pointer border-2 p-7 sm:p-8 transition-all duration-500 ease-in-out',
               isCenter
-                ? 'z-10 bg-(--primary) text-(--primary-foreground) border-(--primary)/60'
-                : 'z-0 bg-(--popover)/70 text-(--foreground) border-(--border) hover:border-(--primary)/60',
+                ? 'z-10 bg-(--primary) text-(--primary-foreground) border-(--primary)/25'
+                : 'z-0 bg-(--popover)/70 text-(--foreground) border-(--border) hover:border-(--primary)/25',
             )}
             style={{
               width: cardSize,

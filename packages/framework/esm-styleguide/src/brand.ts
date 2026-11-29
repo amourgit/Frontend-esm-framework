@@ -9,13 +9,15 @@ import { getConfigStore } from '@egen-civitas/esm-config';
 export function setupBranding() {
   getConfigStore('@egen-civitas/esm-styleguide').subscribe((store) => {
     if (store.loaded && store.config) {
-      setGlobalCSSVariable('--brand-01', store.config['Brand color #1']);
-      setGlobalCSSVariable('--brand-02', store.config['Brand color #2']);
-      setGlobalCSSVariable('--brand-03', store.config['Brand color #3']);
+      // Vide = on laisse la valeur du thème (--brand-0N: var(--primary) dans styles.css).
+      ([['--brand-01', 'Brand color #1'], ['--brand-02', 'Brand color #2'], ['--brand-03', 'Brand color #3']] as const).forEach(
+        ([name, key]) => setGlobalCSSVariable(name, store.config[key]),
+      );
     }
   });
 
-  function setGlobalCSSVariable(name: string, value: string) {
-    document.documentElement.style.setProperty(name, value);
+  function setGlobalCSSVariable(name: string, value?: string) {
+    if (value) document.documentElement.style.setProperty(name, value);
+    else document.documentElement.style.removeProperty(name);
   }
 }

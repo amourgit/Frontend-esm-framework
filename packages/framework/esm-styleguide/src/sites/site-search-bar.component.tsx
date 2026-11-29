@@ -38,12 +38,12 @@ export function SiteSearchBar({
     <div
       className={cn(
         'relative rounded-2xl border border-(--border) shadow-lg overflow-hidden transition-all',
-        'focus-within:border-(--primary)/80 focus-within:ring-2 focus-within:ring-(--primary)/20',
+        'focus-within:border-(--primary) focus-within:ring-2 focus-within:ring-(--primary)/20',
         className,
       )}
     >
       <div className="flex items-center px-4 py-2.5 sm:py-3 gap-3">
-        <div className="w-8 h-8 rounded-xl border border-(--border) flex items-center justify-center text-(--primary)/80 shrink-0">
+        <div className="w-8 h-8 rounded-xl border border-(--border) flex items-center justify-center text-(--primary) shrink-0">
           <Search className="w-4 h-4" />
         </div>
         <input
@@ -85,7 +85,7 @@ export function SiteSearchBar({
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Filtres</span>
               {activeFilterCount > 0 && (
-                <span className="min-w-[1.1rem] rounded-full bg-(--muted) px-1 text-center text-[10px] font-black leading-[1.1rem] text-(--primary)/80">
+                <span className="min-w-[1.1rem] rounded-full bg-(--muted) px-1 text-center text-[10px] font-black leading-[1.1rem] text-(--primary)">
                   {activeFilterCount}
                 </span>
               )}

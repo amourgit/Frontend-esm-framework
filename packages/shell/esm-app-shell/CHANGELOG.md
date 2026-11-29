@@ -1,5 +1,13 @@
 # @egen-civitas/esm-app-shell
 
+## 4.0.13
+
+### Patch Changes
+
+- Reconstruit automatiquement : le shell embarque dans son bundle `@egen-civitas/esm-styleguide`, modifiés dans cette version. Sans cette republication, les apps continueraient d'exécuter l'ancienne copie.
+- Updated dependencies [fb48e6e]
+  - @egen-civitas/esm-styleguide@7.3.9
+
 ## 4.0.12
 
 ### Patch Changes

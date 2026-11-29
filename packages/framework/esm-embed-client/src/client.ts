@@ -1,3 +1,4 @@
+import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
 import { EmbedError, notificationPolicy, type CapabilityDenied, type CapabilityGranted, type CapabilityId, type RpcEndpoint } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
@@ -145,6 +146,11 @@ export class EgenClient {
     resize: (height: number) => this.call<void>('navigation', 'resize', [height]),
     /** L'hôte demande d'aller à `path` (retour/avance du navigateur, lien du Core). */
     onGoto: (cb: (msg: { path: string; seq: number }) => void) => this.on('navigation', 'goto', cb),
+    /**
+     * Synchronise la navigation de l'app avec le Core, dans les deux sens (annonce des pages, application des `goto`,
+     * page introuvable déléguée au Core, sans écho) : voir `NavigationAdapter`. Retourne la fonction d'arrêt.
+     */
+    bind: (adapter: NavigationAdapter) => bindNavigation(this, adapter),
   };
   readonly events = {
     publish: (topic: string, payload?: unknown) => this.call<void>('events', 'publish', payload === undefined ? [topic] : [topic, payload]),

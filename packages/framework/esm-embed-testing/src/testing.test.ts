@@ -135,4 +135,42 @@ describe('simulateur de Shell (serveur)', () => {
     egen.close();
     sim.destroy();
   });
+
+  it('navigation.bind de bout en bout (vrai RPC) : annonce, goto sans écho, page introuvable', async () => {
+    const sim = createTestHost();
+    const egen = await connectToEgen({ ...sim.connectOptions, capabilities: ['navigation'] });
+    let page = '/dashboard';
+    let notify = () => undefined as void;
+    const go = (p: string) => ((page = p), notify());
+    const stop = await egen.navigation.bind({
+      current: () => page,
+      go,
+      watch: (cb) => ((notify = cb), () => undefined),
+      isKnown: (p) => !p.startsWith('/inconnu'),
+    });
+    await tick();
+    // le simulateur journalise le chemin annoncé (pas les options) ; les options sont couvertes par navigation-sync.test.ts
+    const reports = () => sim.calls.filter((c) => c.method === 'report').map((c) => c.args[0]);
+    expect(reports()).toEqual(['/dashboard']);
+
+    page = '/projects'; // clic dans l'app
+    notify();
+    await tick();
+    expect(reports().at(-1)).toBe('/projects');
+
+    sim.emit.goto('/settings'); // retour/avance du Core
+    await tick();
+    expect(page).toBe('/settings');
+    expect(reports()).toHaveLength(2); // aucun écho vers le Core
+
+    sim.emit.goto('/inconnu/x'); // page que l'app ne connaît pas
+    await tick();
+    expect(page).toBe('/settings');
+    expect(sim.calls.filter((c) => c.method === 'notFound').map((c) => c.args[0])).toEqual(['/inconnu/x']);
+
+    stop();
+    egen.close();
+    sim.destroy();
+  });
 });
+

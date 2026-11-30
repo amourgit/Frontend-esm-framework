@@ -18,7 +18,7 @@
     "setup": "yarn install && turbo run build",
     "start": "egen develop",
     "verify": "turbo run lint test typescript",
-    "test": "turbo run test",
+    "test": "turbo run test --continue",
     "coverage": "turbo run test --coverage",
     "storybook": "yarn workspace @egen-civitas/storybook storybook",
     "ci:publish-next": "changeset publish --tag next",

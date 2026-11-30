@@ -20,6 +20,7 @@ function createTempDir(): string {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const dir of tempDirs) {
     if (existsSync(dir)) {
       rmSync(dir, { recursive: true, force: true });
@@ -88,6 +89,10 @@ describe('runBuild', () => {
 
   it('builds a self-contained, locked-down SPA for a native platform', async () => {
     const target = join(createTempDir(), 'dist');
+
+    // Un .env de dev peut activer EGEN_DEV_NO_AUTH=true : process.env est la couche prioritaire de
+    // resolvePublicEnv(), on force la valeur sûre pour que le test ne dépende pas de l'environnement.
+    vi.stubEnv('EGEN_DEV_NO_AUTH', 'false');
 
     await runBuild(
       defaultArgs({

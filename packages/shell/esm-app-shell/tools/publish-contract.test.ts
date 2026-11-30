@@ -15,8 +15,13 @@ function packedFiles(pkgDir: string): string[] {
     encoding: 'utf8',
   });
   expect(result.status, result.stderr).toBe(0);
-  const [report] = JSON.parse(result.stdout);
-  return report.files.map((f: { path: string }) => f.path);
+  // npm pack --json renvoie un tableau jusqu'à npm 11, puis un objet indexé par nom de paquet (npm 12+) :
+  // on accepte les deux formes pour que le test ne dépende pas de la version de npm de la machine.
+  const parsed = JSON.parse(result.stdout) as
+    | { files: { path: string }[] }[]
+    | Record<string, { files: { path: string }[] }>;
+  const report = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
+  return report.files.map((f) => f.path);
 }
 
 // `npm pack --dry-run` est synchrone et dépasse régulièrement les 5 s par défaut de vitest sur un runner chargé

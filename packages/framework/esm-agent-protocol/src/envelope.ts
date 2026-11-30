@@ -12,8 +12,8 @@ export interface Envelope<T> {
   id: string;
   /** Type du message (ex. `tool.call`). */
   type: string;
-  /** Horloge de l'émetteur, ISO 8601. */
-  ts: string;
+  /** Horodatage d'émission, en millisecondes depuis l'epoch (même format que l'enveloppe du canal existant). */
+  ts: number;
   /** `id` du message auquel celui-ci répond. */
   replyTo?: string;
   payload: T;

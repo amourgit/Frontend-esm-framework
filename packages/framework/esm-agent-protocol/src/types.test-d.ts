@@ -183,7 +183,7 @@ describe('Envelope<T>', () => {
       v: number;
       id: string;
       type: string;
-      ts: string;
+      ts: number;
       replyTo?: string;
       payload: { a: 1 };
     }>();

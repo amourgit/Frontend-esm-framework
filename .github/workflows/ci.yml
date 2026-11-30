@@ -46,6 +46,10 @@ jobs:
       - name: Tests des scripts de release
         run: node --test scripts/ensure-shell-rebuild.test.mjs
 
+      # Étape F1.5 : l'ancien vocabulaire de l'intégration ne doit jamais réapparaître (liste d'exceptions documentée dans le script).
+      - name: Contrôle de nommage
+        run: node scripts/check-naming.mjs && node --test scripts/check-naming.test.mjs
+
   e2e-natif:
     name: Cibles de build et E2E natif simulé (H2, H6)
     runs-on: ubuntu-latest

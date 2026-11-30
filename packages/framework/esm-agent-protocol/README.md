@@ -12,7 +12,6 @@ Dire, de façon unique et typée, **la forme** de ce que le navigateur et le bac
 
 - Il n'ouvre aucune connexion (c'est `esm-agent-channel`).
 - Il n'agit pas sur l'écran (c'est `esm-agent-interaction`).
-- Il ne valide pas encore les valeurs à l'exécution (validateurs : étape F1.3).
 
 ## API publique
 
@@ -43,9 +42,30 @@ Un payload typé par type de message, par sens. `MessageType` = les **20** messa
 
 `ERROR_CODES` : les **34** codes de l'annexe E, chacun avec son **origine**, son **sens**, le texte de **nouvel essai** (`retry`) et un `retryable` (`no`, `yes`, `conditional`). `ErrorCode` en est l'union. La table de l'annexe est copiée telle quelle dans `src/__fixtures__/annexe-e-codes.md` ; `error-codes.test.ts` la compare ligne à ligne.
 
+### Validateurs d'exécution (étape F1.3)
+
+Fonctions pures, sans dépendance. Convention de `esm-embed-protocol` : elles renvoient **`null` si la valeur est valide, sinon une phrase d'erreur précise** qui nomme le champ en cause.
+
+| Fonction | Valide |
+| --- | --- |
+| `validateEnvelope` | l'enveloppe commune de tout message (un `type` inconnu est accepté) |
+| `validateToolCall` | un message `tool.call` (forme seulement ; la signature relève de F2.4) |
+| `validateRunEvent` | un message `run.event`, cohérent avec l'événement de journal qu'il porte |
+| `validateRunControl` | un message `run.control` : une règle par commande (`approve`/`deny` exigent `approvalId`, etc.) |
+| `validateCapabilityDescriptor` | un descripteur de capacité ; `parameters` est un JSON Schema de racine `type: 'object'` |
+
+Règles communes : types, longueurs, tailles et nombres hors bornes refusés ; valeur inconnue d'une énumération fermée refusée ; clés `__proto__`, `constructor`, `prototype` refusées partout ; champs supplémentaires inoffensifs **tolérés** (l'ajout futur d'un champ ne casse aucun client).
+
+Les bornes sont des constantes exportées (`DEFAULT_VALIDATION_LIMITS`, `MAX_DEPTH`, `MAX_NODES`, `FORBIDDEN_KEYS`) ; chaque validateur accepte un second argument `Partial<ValidationLimits>` pour les surcharger.
+
+## Ce que ce paquet ne fait pas (suite)
+
+- Il ne vérifie pas la signature d'un `tool.call` (F2.4).
+
 ## Tests
 
 - `src/*.test-d.ts` : types, vérifiés par `expectTypeOf` (option `typecheck` de `vitest`).
 - `src/error-codes.test.ts` : `ERROR_CODES` contre l'annexe E.
+- `src/validators.test.ts` : cas valides et une mutation par branche d'erreur (couverture 100 %).
 
 Un écart avec la documentation fait échouer `yarn test`.

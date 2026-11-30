@@ -139,7 +139,8 @@ export interface CapabilityDescriptor {
   requiredPrivileges?: string[];
   /** Plan provider. */
   requiredPermissions?: string[];
-  visualEquivalent?: { route: string; form?: string };
+  /** Absent ou `null` : aucun équivalent à l'écran (§8.4, annexe B). */
+  visualEquivalent?: { route: string; form?: string } | null;
   idempotent: boolean;
   supportsDryRun: boolean;
   timeoutMs: number;

@@ -3,14 +3,21 @@ import type {
   Action,
   ActionResult,
   CapabilityDescriptor,
+  EXECUTION_MODES,
   Envelope,
   ExecutionMode,
+  JOURNAL_ACTOR_KINDS,
   JournalEvent,
   Observation,
+  PLANES,
+  PRESENTATION_STYLES,
   Plane,
   PresentationStyle,
+  RISK_CLASSES,
+  RUN_COMMANDS,
   RiskClass,
   Run,
+  RunCommand,
   RunState,
   Script,
   ScriptParameter,
@@ -146,7 +153,7 @@ describe('JournalEvent et CapabilityDescriptor', () => {
       { since: string; removeAfter: string } | undefined
     >();
     expectTypeOf<CapabilityDescriptor['visualEquivalent']>().toEqualTypeOf<
-      { route: string; form?: string } | undefined
+      { route: string; form?: string } | null | undefined
     >();
   });
 });
@@ -191,5 +198,16 @@ describe('Envelope<T>', () => {
   it('le payload suit le paramètre de type', () => {
     expectTypeOf<Envelope<string>['payload']>().toEqualTypeOf<string>();
     expectTypeOf<Envelope<Run>['payload']>().toEqualTypeOf<Run>();
+  });
+});
+
+describe('listes d’énumération des validateurs = unions de types', () => {
+  it('sont identiques', () => {
+    expectTypeOf<(typeof EXECUTION_MODES)[number]>().toEqualTypeOf<ExecutionMode>();
+    expectTypeOf<(typeof PRESENTATION_STYLES)[number]>().toEqualTypeOf<PresentationStyle>();
+    expectTypeOf<(typeof PLANES)[number]>().toEqualTypeOf<Plane>();
+    expectTypeOf<(typeof RISK_CLASSES)[number]>().toEqualTypeOf<RiskClass>();
+    expectTypeOf<(typeof RUN_COMMANDS)[number]>().toEqualTypeOf<RunCommand>();
+    expectTypeOf<(typeof JOURNAL_ACTOR_KINDS)[number]>().toEqualTypeOf<JournalEvent['actor']['kind']>();
   });
 });

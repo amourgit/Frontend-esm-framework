@@ -1,3 +1,4 @@
+import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
 import { EmbedError, notificationPolicy, type CapabilityDenied, type CapabilityGranted, type CapabilityId, type RpcEndpoint } from '@egen-civitas/esm-embed-protocol';
 
@@ -151,6 +152,12 @@ export class EgenClient {
      * page introuvable déléguée au Core, sans écho) : voir `NavigationAdapter`. Retourne la fonction d'arrêt.
      */
     bind: (adapter: NavigationAdapter) => bindNavigation(this, adapter),
+    /**
+     * `bind` clés en main pour une app dont le routeur utilise l'API History (`pushState`/`replaceState`) : la page est le
+     * chemin ET la query-string (ex. Penpot : `/?screen=workspace&file-id=…`). Aucun code d'adaptation à écrire ;
+     * `ignoreParams` / `pageParams` écartent les paramètres qui ne définissent pas la page.
+     */
+    bindHistory: (options?: HistoryAdapterOptions) => bindNavigation(this, createHistoryAdapter(options)),
   };
   readonly events = {
     publish: (topic: string, payload?: unknown) => this.call<void>('events', 'publish', payload === undefined ? [topic] : [topic, payload]),

@@ -1,0 +1,23 @@
+{
+  "id": "personnes.vacataire.set_department",
+  "title": "Associer un vacataire à un département",
+  "description": "Associe un vacataire à un département.",
+  "plane": "provider",
+  "riskClass": "write_reversible",
+  "requiredPermissions": ["personnes:vacataire:update"],
+  "visualEquivalent": null,
+  "idempotent": true,
+  "supportsDryRun": true,
+  "timeoutMs": 15000,
+  "owner": "app-personnes",
+  "version": "1.2.0",
+  "sensitiveParams": [],
+  "parameters": {
+    "type": "object",
+    "required": ["vacataireId", "department"],
+    "properties": {
+      "vacataireId": { "type": "string" },
+      "department": { "type": "string" }
+    }
+  }
+}

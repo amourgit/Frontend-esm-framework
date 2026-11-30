@@ -1,0 +1,28 @@
+{
+  "scriptId": "scr_inscription_vacataire",
+  "version": 1,
+  "title": "Inscrire un vacataire",
+  "parameters": [
+    { "name": "lastname", "label": "Nom", "type": "text", "required": true, "sample": "Dupont" },
+    { "name": "department", "label": "Département", "type": "choice", "required": true, "sample": "Mathématiques" }
+  ],
+  "steps": [
+    {
+      "stepId": "s1",
+      "title": "Ouvrir l'application des personnes",
+      "intent": "Atteindre la liste des personnes",
+      "mode": "visual",
+      "actions": [{ "capability": "navigate", "params": { "route": "/personnes" } }]
+    },
+    {
+      "stepId": "s4",
+      "title": "Renseigner le département",
+      "intent": "Associer le vacataire à son département",
+      "mode": "free",
+      "actions": [
+        { "capability": "ui.select_option", "target": { "role": "combobox", "name": "Département" }, "params": { "value": "{{department}}" } },
+        { "capability": "personnes.vacataire.set_department", "params": { "department": "{{department}}" }, "onlyIf": "ui-field-absent" }
+      ]
+    }
+  ]
+}

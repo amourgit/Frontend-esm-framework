@@ -1,0 +1,15 @@
+{"seq":1,"type":"run.started","actor":{"kind":"user","id":"u_awa"},"data":{"request":"Montre-moi comment inscrire un vacataire, et fais-le pour Jean Mbadinga.","style":"didactic"}}
+{"seq":2,"type":"plan.created","actor":{"kind":"agent","id":"planner"},"data":{"steps":6,"modes":["visual","visual","visual","free","visual","visual"]}}
+{"seq":3,"type":"step.started","stepId":"s1","data":{"title":"Ouvrir l'application des personnes","mode":"visual"}}
+{"seq":4,"type":"commentary","stepId":"s1","actionId":"a1","data":{"text":"Je vais ouvrir l'application des personnes.","locale":"fr"}}
+{"seq":5,"type":"action.announced","stepId":"s1","actionId":"a1","data":{"capability":"navigate","params":{"route":"/personnes"},"mode":"visual","plane":"interface","riskClass":"read"}}
+{"seq":6,"type":"action.executed","stepId":"s1","actionId":"a1","data":{"ok":true,"observation":{"route":"/personnes"},"verification":{"ok":true}}}
+{"seq":21,"type":"step.started","stepId":"s4","data":{"title":"Renseigner le département","mode":"free"}}
+{"seq":22,"type":"action.failed","stepId":"s4","actionId":"a9","data":{"capability":"ui.select_option","error":{"code":"TARGET_NOT_FOUND","retryable":false},"stabilized":true}}
+{"seq":23,"type":"mode.switched","actor":{"kind":"system","id":"gateway"},"stepId":"s4","actionId":"a10","data":{"from":"visual","to":"provider","reason":"FIELD_ABSENT_IN_UI","detail":"Le champ « Département » n'existe pas dans le formulaire visible."}}
+{"seq":24,"type":"commentary","stepId":"s4","actionId":"a10","data":{"text":"Ce champ n'existe pas dans le formulaire : j'utilise le connecteur de l'application des personnes.","locale":"fr"}}
+{"seq":25,"type":"action.announced","stepId":"s4","actionId":"a10","data":{"capability":"personnes.vacataire.set_department","mode":"free","plane":"provider","riskClass":"write_reversible"}}
+{"seq":26,"type":"action.executed","stepId":"s4","actionId":"a10","data":{"ok":true,"verification":{"ok":true,"observed":"department=Mathématiques"}}}
+{"seq":31,"type":"action.announced","stepId":"s5","actionId":"a14","data":{"capability":"ui.click","params":{"target":{"role":"button","name":"Enregistrer"}},"plane":"interface","riskClass":"write_reversible","coveredByRequest":{"value":true,"evidence":"fais-le pour Jean Mbadinga"}}}
+{"seq":32,"type":"action.executed","stepId":"s5","actionId":"a14","data":{"ok":true,"observation":{"route":"/personnes/42","toast":"Fiche enregistrée"},"verification":{"ok":true}}}
+{"seq":38,"type":"run.finished","data":{"state":"succeeded","modesUsed":["visual","provider"],"switches":1,"approvals":0,"durationMs":96400}}

@@ -1,0 +1,22 @@
+{
+  "id": "ui.click",
+  "title": "Cliquer sur un élément de l'écran",
+  "description": "Clique sur un élément de l'écran désigné par sa cible.",
+  "plane": "interface",
+  "riskClass": "write_reversible",
+  "requiredPrivileges": [],
+  "idempotent": false,
+  "supportsDryRun": true,
+  "timeoutMs": 10000,
+  "owner": "esm-agent-interaction",
+  "version": "1.0.0",
+  "parameters": {
+    "type": "object",
+    "required": ["target"],
+    "properties": {
+      "target": { "type": "object" },
+      "button": { "enum": ["left", "right", "middle"] },
+      "clicks": { "type": "integer", "minimum": 1, "maximum": 2 }
+    }
+  }
+}

@@ -7,3 +7,7 @@ docs/
 *.ejs
 packages/esm-styleguide/src/**/*.html
 .github/
+# Fixtures de contrat copiées VERBATIM du document d architecture (ne jamais reformater)
+packages/framework/esm-agent-protocol/src/__fixtures__/*.json
+packages/framework/esm-agent-protocol/src/__fixtures__/*.jsonl
+packages/framework/esm-agent-protocol/src/__fixtures__/*.md

@@ -8,5 +8,5 @@
     "declarationMap": true
   },
   "extends": "./tsconfig.json",
-  "exclude": ["**/*.test.*", "**/*.test-d.*", "**/__tests__/**", "**/setup-tests.*"]
+  "exclude": ["**/*.test.*", "**/*.test-d.*", "**/__fixtures__/**", "**/__tests__/**", "**/setup-tests.*"]
 }

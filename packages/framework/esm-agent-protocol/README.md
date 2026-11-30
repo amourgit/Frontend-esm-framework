@@ -62,10 +62,22 @@ Les bornes sont des constantes exportées (`DEFAULT_VALIDATION_LIMITS`, `MAX_DEP
 
 - Il ne vérifie pas la signature d'un `tool.call` (F2.4).
 
+## Fixtures de contrat (étape F1.4)
+
+Les exemples du document d'architecture sont copiés **tels quels** dans `src/__fixtures__/` : annexe B (deux descripteurs de capacité), annexe C (extrait de journal, scénario S4), annexe D (script), annexe E (codes d'erreur), plus `plan-run-s4.ts` (plan du run, typé `Step[]`). `src/fixtures.test.ts` passe chaque fixture aux validateurs et les recoupe entre elles.
+
+Ces fichiers ne sont **jamais retapés ni reformatés** (ils sont dans `.prettierignore`). Pour les régénérer, ou pour vérifier qu'ils correspondent encore au document :
+
+```sh
+node scripts/sync-fixtures.mjs <chemin du document d'architecture>           # régénère
+node scripts/sync-fixtures.mjs <chemin du document d'architecture> --check   # échoue s'il y a un écart
+```
+
 ## Tests
 
 - `src/*.test-d.ts` : types, vérifiés par `expectTypeOf` (option `typecheck` de `vitest`).
 - `src/error-codes.test.ts` : `ERROR_CODES` contre l'annexe E.
 - `src/validators.test.ts` : cas valides et une mutation par branche d'erreur (couverture 100 %).
+- `src/fixtures.test.ts` et `src/fixtures.test-d.ts` : les exemples du document d'architecture contre les validateurs et les types.
 
 Un écart avec la documentation fait échouer `yarn test`.

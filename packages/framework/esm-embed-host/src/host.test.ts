@@ -171,6 +171,95 @@ describe('contrat « page introuvable » (navigation.notFound)', () => {
   });
 });
 
+describe('navigation dont la page est dans la query-string (routeur de Penpot : `/?screen=workspace&file-id=…`)', () => {
+  const PENPOT = 'https://penpot.exemple.org';
+  const PAGE = '/?screen=workspace&team-id=t1&file-id=f1&page-id=p1';
+
+  function mountPenpot(coreUrl: string) {
+    (window as any).happyDOM.setURL(`${SHELL}${coreUrl}`);
+    return mount({ src: PENPOT, allowedOrigin: PENPOT, navigation: { route: 'penpot', mode: 'history' } });
+  }
+
+  async function connectClient(h: EmbedHost) {
+    const clientWin = new EventTarget();
+    appWin.postMessage = (message: any, _origin: string, transfer?: any[]) => {
+      const ev: any = new Event('message');
+      ev.data = message;
+      ev.origin = SHELL;
+      ev.source = parentWin;
+      ev.ports = transfer ?? [];
+      queueMicrotask(() => clientWin.dispatchEvent(ev));
+    };
+    const parentWin: any = { postMessage: (message: any) => queueMicrotask(() => fromApp(message, { origin: PENPOT })) };
+    h.iframe.dispatchEvent(new Event('load'));
+    const client = await connectToEgen({ moduleName: MODULE, hostOrigins: [SHELL], window: clientWin as any, host: parentWin, capabilities: ['navigation'], timeoutMs: 500 });
+    await tick();
+    expect(client.connected).toBe(true);
+    return client;
+  }
+
+  it('ouverture sur une URL du Core : la query-string est reportée dans l’iframe (lien partagé, actualisation)', () => {
+    const h = mountPenpot(`/egen/spa/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1`);
+    expect(h.iframe.getAttribute('src')).toBe(`${PENPOT}${PAGE}`);
+  });
+
+  it('page annoncée par l’app : une page qui ne diffère QUE par la query met l’URL du Core à jour', async () => {
+    const h = mountPenpot('/egen/spa/penpot');
+    const client = await connectClient(h);
+    await client.navigation.report('/?screen=dashboard-projects&team-id=t1');
+    expect(window.location.pathname).toBe('/egen/spa/penpot/');
+    expect(window.location.search).toBe('?screen=dashboard-projects&team-id=t1');
+    await client.navigation.report(PAGE);
+    expect(window.location.search).toBe('?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
+    await client.navigation.report('/?screen=workspace&team-id=t1&file-id=f2&page-id=p9'); // même écran, autre fichier
+    expect(window.location.search).toBe('?screen=workspace&team-id=t1&file-id=f2&page-id=p9');
+    client.close();
+  });
+
+  it('la même page annoncée deux fois n’ajoute qu’une entrée à l’historique du Core', async () => {
+    const h = mountPenpot('/egen/spa/penpot');
+    const client = await connectClient(h);
+    const before = window.history.length;
+    await client.navigation.report(PAGE);
+    await client.navigation.report(PAGE);
+    expect(window.history.length).toBe(before + 1);
+    client.close();
+  });
+
+  it('retour/avance du Core : le goto porte la query complète, avec le chemin de base', async () => {
+    const h = mountPenpot('/egen/spa/penpot');
+    const client = await connectClient(h);
+    const gotos: any[] = [];
+    await client.navigation.onGoto((m) => gotos.push(m.path));
+    window.history.pushState({}, '', '/egen/spa/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
+    window.dispatchEvent(new Event('popstate'));
+    window.history.pushState({}, '', '/egen/spa/penpot');
+    window.dispatchEvent(new Event('popstate'));
+    await tick();
+    expect(gotos).toEqual([PAGE, '/']);
+    client.close();
+  });
+
+  it('les paramètres sensibles ne sont jamais recopiés, les autres paramètres de Penpot si', async () => {
+    const h = mountPenpot('/egen/spa/penpot');
+    const client = await connectClient(h);
+    await client.navigation.report('/?screen=auth-verify-token&token=SECRET&team-id=t1');
+    expect(window.location.search).toBe('?screen=auth-verify-token&team-id=t1');
+    expect(window.location.href).not.toContain('SECRET');
+    client.close();
+  });
+
+  it('une URL de Penpot longue (identifiants UUID, plusieurs paramètres) reste acceptée', async () => {
+    const h = mountPenpot('/egen/spa/penpot');
+    const client = await connectClient(h);
+    const uuid = (n: string) => `${n}6f5fdd5-1a78-818e-8008-fb9491a8867f`;
+    const page = `/?screen=workspace&team-id=${uuid('16e')}&file-id=${uuid('e86')}&page-id=${uuid('0f5')}&board-id=${uuid('abc')}&layout=layers&share-id=${uuid('def')}`;
+    await client.navigation.report(page);
+    expect(window.location.search).toBe(page.slice(1));
+    client.close();
+  });
+});
+
 describe('protocole 1 retiré (voie unique)', () => {
   it('un ancien message `{ egen: 1 }` est ignoré : aucune réponse, aucune navigation, aucune mise à jour du Core', async () => {
     const onNavigate = vi.fn();

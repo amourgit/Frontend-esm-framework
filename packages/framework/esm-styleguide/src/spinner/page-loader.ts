@@ -1,5 +1,4 @@
 /** @module @category UI */
-import { loaderMarkup } from './loader-markup.js';
 import { mountLoadingScreen } from './loading-screen.js';
 
 const SHOW_DELAY_MS = 120; // évite le clignotement sur les navigations quasi instantanées
@@ -20,9 +19,6 @@ function mount() {
   overlay = document.createElement('div');
   overlay.id = 'egen-page-loader';
   overlay.className = 'egen-loader-overlay egen-anim-fade-in';
-  // Rendu immédiat du pictogramme historique ; l'écran React (slot `loading-screen-slot`)
-  // prend le relais dès sa prise en charge, avec le même rendu en repli.
-  overlay.innerHTML = loaderMarkup();
   document.body.appendChild(overlay);
   unmountScreen = mountLoadingScreen(overlay, { source: 'page' });
 }

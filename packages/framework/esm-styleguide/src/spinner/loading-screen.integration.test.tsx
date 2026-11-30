@@ -25,10 +25,12 @@ describe('LoadingScreen (intégration, vrai ExtensionSlot)', () => {
     updateInternalExtensionStore(() => ({ slots: {}, extensions: {} }));
   });
 
-  it('affiche le pictogramme de repli quand aucune extension n’est assignée', () => {
+  it('reste transparent quand aucune extension n’est assignée', () => {
     const { container } = render(<LoadingScreen />);
 
-    expect(container.querySelector('.egen-loader')).toBeInTheDocument();
+    // Le slot est rendu mais vide : aucun pictogramme de repli n'apparaît.
+    expect(container.querySelector('[data-extension-slot-name="loading-screen-slot"]')).toBeInTheDocument();
+    expect(container.querySelector('.egen-loader')).not.toBeInTheDocument();
   });
 
   it('monte l’extension assignée au slot et lui transmet la source', async () => {

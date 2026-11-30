@@ -3,7 +3,6 @@ import React, { useContext } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LOADING_SCREEN_SLOT, type LoadingScreenSlotState } from '@egen-civitas/esm-extensions';
 import { ComponentContext, ExtensionSlot } from '@egen-civitas/esm-react-utils';
-import { loaderMarkup } from './loader-markup.js';
 
 /**
  * Contexte de secours : `ExtensionSlot` exige un `ComponentContext`. L'écran de chargement est
@@ -16,16 +15,13 @@ export interface LoadingScreenProps {
   state?: LoadingScreenSlotState;
 }
 
-/** Pictogramme SVG historique : rendu tant qu'aucune extension n'est assignée au slot. */
-function LoaderFallback() {
-  // eslint-disable-next-line react/no-danger
-  return <div dangerouslySetInnerHTML={{ __html: loaderMarkup() }} />;
-}
-
 /**
  * Contenu de l'écran de chargement du shell : les extensions assignées au slot
- * {@link LOADING_SCREEN_SLOT} (ex. le logo glass d'`esm-branding-app`) ou, à défaut, le
- * pictogramme SVG historique.
+ * {@link LOADING_SCREEN_SLOT} (ex. le logo glass d'`esm-branding-app`).
+ *
+ * Pas de repli visuel : tant qu'aucune extension n'est assignée (ou que son parcel n'est pas
+ * encore monté), l'overlay reste transparent — on ne montre jamais un autre loader que celui
+ * fourni par l'app.
  */
 export function LoadingScreen({ state }: LoadingScreenProps) {
   const context = useContext(ComponentContext);
@@ -33,7 +29,7 @@ export function LoadingScreen({ state }: LoadingScreenProps) {
 
   return (
     <ComponentContext.Provider value={value}>
-      <ExtensionSlot name={LOADING_SCREEN_SLOT} state={state} fallback={<LoaderFallback />} />
+      <ExtensionSlot name={LOADING_SCREEN_SLOT} state={state} />
     </ComponentContext.Provider>
   );
 }

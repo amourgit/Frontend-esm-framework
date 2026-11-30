@@ -10,15 +10,19 @@ import { showPageLoader } from './page-loader';
 const mockedExtensionSlot = vi.mocked(ExtensionSlot);
 
 /**
- * `esm-react-utils` est mocké globalement (setup-tests) : on simule ici le comportement
- * « slot sans extension » en rendant le fallback, comme le fait le vrai composant.
+ * `esm-react-utils` est mocké globalement (setup-tests) : on simule le montage du slot par
+ * une balise marqueur pour vérifier que l'écran de chargement l'héberge bien.
  */
-function mockEmptySlot() {
-  mockedExtensionSlot.mockImplementation(({ fallback, children }: any) => <>{children ?? fallback}</>);
+function mockSlot() {
+  mockedExtensionSlot.mockImplementation(({ children, fallback, ...props }: any) => (
+    <div data-testid="loading-screen-slot" data-slot-props={JSON.stringify(props)}>
+      {children ?? fallback ?? null}
+    </div>
+  ));
 }
 
 beforeEach(() => {
-  mockEmptySlot();
+  mockSlot();
 });
 
 afterEach(() => {
@@ -26,14 +30,16 @@ afterEach(() => {
 });
 
 describe('LoadingScreen', () => {
-  it('rend le pictogramme de repli quand le slot est vide', () => {
+  it('héberge le slot sans aucun repli visuel (jamais l’ancien loader)', () => {
     const { container } = render(<LoadingScreen />);
 
-    expect(container.querySelector('.egen-loader')).toBeInTheDocument();
-    expect(mockedExtensionSlot).toHaveBeenCalledWith(
-      expect.objectContaining({ name: LOADING_SCREEN_SLOT }),
-      expect.anything(),
-    );
+    expect(screen.getByTestId('loading-screen-slot')).toBeInTheDocument();
+    expect(container.querySelector('.egen-loader')).not.toBeInTheDocument();
+
+    const props = mockedExtensionSlot.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(props).toMatchObject({ name: LOADING_SCREEN_SLOT });
+    // Aucun fallback SVG : l'overlay reste transparent tant que l'app n'a rien fourni.
+    expect(props).not.toHaveProperty('fallback');
   });
 
   it('transmet le state du slot (source boot/page) au ExtensionSlot', () => {
@@ -56,7 +62,7 @@ describe('mountLoadingScreen', () => {
       unmount = mountLoadingScreen(target, { source: 'page' });
     });
 
-    expect(target.querySelector('.egen-loader')).toBeInTheDocument();
+    expect(target.querySelector('[data-testid="loading-screen-slot"]')).toBeInTheDocument();
 
     await act(async () => {
       unmount();
@@ -70,8 +76,11 @@ describe('renderLoadingSpinner', () => {
     const close = renderLoadingSpinner(document.body);
 
     await waitFor(() => {
-      expect(document.querySelector('.egen-loader-overlay .egen-loader')).toBeInTheDocument();
+      expect(
+        document.querySelector('.egen-loader-overlay [data-testid="loading-screen-slot"]'),
+      ).toBeInTheDocument();
     });
+    expect(document.querySelector('.egen-loader-overlay .egen-loader')).not.toBeInTheDocument();
 
     close();
     expect(document.querySelector('.egen-loader-overlay')).toHaveClass('egen-anim-fade-out');
@@ -94,10 +103,13 @@ describe('showPageLoader', () => {
 
     await waitFor(
       () => {
-        expect(document.querySelector('#egen-page-loader .egen-loader')).toBeInTheDocument();
+        expect(
+          document.querySelector('#egen-page-loader [data-testid="loading-screen-slot"]'),
+        ).toBeInTheDocument();
       },
       { timeout: 1000 },
     );
+    expect(document.querySelector('#egen-page-loader .egen-loader')).not.toBeInTheDocument();
 
     await act(async () => {
       release();

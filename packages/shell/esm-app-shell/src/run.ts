@@ -56,6 +56,7 @@ import {
 } from '@egen-civitas/esm-framework/src/internal';
 import { initDevAuthBypass, isDevAuthBypassEnabled, setAuthorizationProvider } from '@egen-civitas/esm-api';
 import { setupI18n } from './locale.js';
+import { firstRoutingEvent, waitForInitialInterface } from './initial-settle.js';
 import './routing-events.js';
 import './events.js';
 import { appName, getCoreExtensions } from './ui/index.js';
@@ -440,6 +441,9 @@ export function run(configUrls: Array<string>) {
 
   const offlineEnabled = window.offlineEnabled;
   const closeLoading = showLoadingSpinner();
+  // Écoute le premier routing-event single-spa (fin de la navigation initiale) : le listener
+  // est posé ici, avant `start()`, pour ne rater aucun événement.
+  const initialNavigation = firstRoutingEvent();
   const provideConfigs = createConfigLoader(configUrls);
 
   // ── Thème EGEN : une seule source, le backend du Core (même origine) ─────
@@ -504,6 +508,10 @@ export function run(configUrls: Array<string>) {
       .then(offlineEnabled ? registerOfflineHandlers : undefined)
       .then(provideConfigs)
       .then(runShell)
+      // Le splash ne se ferme que lorsque toute l'interface courante est réellement prête :
+      // apps single-spa montées (premier routing-event) ET parcels d'extensions montés
+      // (topbar, zones, menus…), sinon les contributions apparaîtraient en différé.
+      .then(() => waitForInitialInterface(initialNavigation))
       .catch(handleInitFailure)
       .then(closeLoading)
       .then(offlineEnabled ? setupOffline : undefined)

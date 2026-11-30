@@ -164,3 +164,35 @@ SVG historique, strictement identique à aujourd'hui.
 - Le `<Loader>` inline de styleguide reste en SVG (brique réutilisable dans les apps).
 - Pas de composant de chargement injectable par config de shell (option B) : le slot + la config
   propre à `esm-branding-app` couvrent déjà tout le contrôle depuis le Core, sans second mécanisme.
+
+## 6. Itération 2 — « plus jamais l'ancien loader » + « le splash attend tout »
+
+Retour runtime : le SVG historique restait visible pendant tout le boot (fallback du slot
++ `innerHTML` immédiat) et le glass n'apparaissait qu'à la toute fin ; en outre `closeLoading`
+s'exécutait juste après `start()`, donc AVANT la fin du premier montage single-spa — les
+contributions des apps (topbar…) surgissaient en différé une fois le loader fermé.
+
+- [x] F1. Suppression du pictogramme SVG partout sur le chemin de l'écran de chargement :
+      `LoadingScreen` ne passe plus de `fallback` à `ExtensionSlot`, et les `innerHTML =
+      loaderMarkup()` de `renderLoadingSpinner`/`showPageLoader` sont retirés (sinon le SVG
+      flasherait avant même le premier rendu React). L'overlay reste transparent tant qu'aucune
+      app n'a fourni son écran — le shell ne montre jamais d'autre loader que celui de l'app.
+      `<Loader>` inline (brique styleguide) inchangé.
+- [x] F2. Côté Core (`esm-branding-app`) : `LoadingGlassLogo` chargé en `React.lazy` +
+      `webpackPrefetch` — l'entrée de l'app reste légère (~100 kB), le chunk moteur WebGL
+      (~1,4 Mo) est préchargé dès le fetch de l'entrée ; `Suspense` affiche la mascotte EGEN
+      statique (`branding/egen-logo-icon.png`) pendant l'arrivée du moteur.
+- [x] F3. Attente de l'interface complète : `esm-extensions` expose
+      `getPendingExtensionRenderCount`/`subscribePendingExtensionRenders` (instrumentation de
+      `renderExtension` : `load()` + `mountPromise` du parcel, échec inclus). `esm-app-shell`
+      crée `firstRoutingEvent()` avant `start()` puis `waitForInitialInterface()` après
+      `runShell` : 1er `single-spa:routing-event` (apps actives montées) → compteur de parcels
+      à zéro pendant 150 ms (quiétude) → `closeLoading`. Borné à 30 s : le loader ne bloque
+      jamais le démarrage. `initial-settle.ts` + tests (3 verts).
+- [x] F4. Vérifications : esm-extensions 101 tests, app-shell 155 tests (seul
+      `publish-contract.test.ts` échoue — `npm pack --json` sous npm 12, préexistant et sans
+      rapport), styleguide spinner 7 tests, builds tsc+rspack OK. Dist branding-app : entrée
+      allégée, chunk glass async + prefetch confirmé dans le buildmanifest.
+
+Limite connue : les parcels workspaces/modales (mountRootParcel direct hors `renderExtension`)
+ne sont pas comptés — ils sont déclenchés à la demande, hors « interface courante » au boot.

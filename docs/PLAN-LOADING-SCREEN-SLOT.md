@@ -76,65 +76,73 @@ SVG historique, strictement identique à aujourd'hui.
 - [x] A1. Créer `packages/framework/esm-extensions/src/loading-screen-slot.ts`
       (`LOADING_SCREEN_SLOT`, `LoadingScreenSlotState`, doc FR style `topbar-slot.ts`).
 - [x] A2. Exporter dans `index.ts` (`export *`) et `public.ts` (API publique documentée).
-- [ ] A3. Vérifier `index-exports.test.ts` (cohérence public/index) + tests package.
+- [x] A3. Vérifier `index-exports.test.ts` (cohérence public/index) + tests package.
 
 ### Étape B — `esm-react-utils` : prop `fallback` sur `ExtensionSlot`
 
 - [x] B1. `ExtensionSlot.tsx` : prop `fallback?: React.ReactNode` ; rendu quand
       `extensionsToRender.length === 0` (slot vide, filtré à vide, ou pas encore enregistré).
-- [ ] B2. Test dans `extensions.test.tsx` : fallback affiché sans extension ; masqué quand une
+- [x] B2. Test dans `extensions.test.tsx` : fallback affiché sans extension ; masqué quand une
       extension est attachée.
-- [ ] B3. Vérifier que les consommateurs existants sont inchangés (prop optionnelle).
+- [x] B3. Vérifier que les consommateurs existants sont inchangés (prop optionnelle).
 
 ### Étape C — `esm-styleguide/spinner` : hôte React + repli SVG
 
-- [ ] C1. Créer `src/spinner/loading-screen.tsx` :
+- [x] C1. Créer `src/spinner/loading-screen.tsx` :
   - `LoadingScreen({ state })` : `ComponentContext` dégradé
     (`moduleName: '@egen-civitas/esm-styleguide'`, `featureName: 'loading-screen'`) +
     `<ExtensionSlot name={LOADING_SCREEN_SLOT} state fallback={<LoaderFallback/>}>` ;
     `LoaderFallback` = `loaderMarkup()` en `dangerouslySetInnerHTML` (comme `Loader`).
   - `mountLoadingScreen(target, state?)` : `createRoot(target).render(<LoadingScreen/>)`,
     retourne `unmount()` idempotent.
-- [ ] C2. `page-loader.ts` : `mount()` appelle `mountLoadingScreen(overlay, { source: 'page' })` ;
+- [x] C2. `page-loader.ts` : `mount()` appelle `mountLoadingScreen(overlay, { source: 'page' })` ;
       `unmount()` démonte React dans le `setTimeout(EXIT_MS)` existant (avant `remove()`) pour
       préserver le fade-out. Garder compteur `holds`, délai 120 ms, classes anim.
-- [ ] C3. `index.ts` `renderLoadingSpinner` : `mountLoadingScreen(host, { source: 'boot' })` ;
+- [x] C3. `index.ts` `renderLoadingSpinner` : `mountLoadingScreen(host, { source: 'boot' })` ;
       `closeLoading` → fade-out + `setTimeout(300)` → `unmount()` puis `host.remove()`.
       Exporter `LoadingScreen`/`mountLoadingScreen` pour tests et réutilisation.
-- [ ] C4. `Loader` (brique inline) et `usePageLoading` : **inchangés** (`usePageLoading` hérite
+- [x] C4. `Loader` (brique inline) et `usePageLoading` : **inchangés** (`usePageLoading` hérite
       automatiquement du slot via `showPageLoader`). Le `Loader` inline reste le pictogramme SVG
       par choix (widget de styleguide, pas un écran de chargement shell).
-- [ ] C5. Tests `src/spinner/loading-screen.test.tsx` (happy-dom) :
-  - sans extension → `.egen-loader` présent ;
-  - extension attachée+enregistrée → contenu custom rendu, fallback absent ;
-  - `state.source` reçu en prop par le composant d'extension ;
-  - `showPageLoader`/`renderLoadingSpinner` : overlay monté avec contenu, démonté après close
-    (fake timers pour les 120/300 ms).
+- [x] C5. Tests `src/spinner/` (happy-dom) :
+  - `loading-screen.test.tsx` (react-utils mocké) : fallback, props `name`/`state` passées au
+    `ExtensionSlot`, cycle mount/unmount de `mountLoadingScreen`, `renderLoadingSpinner` et
+    `showPageLoader` (montage + retrait après fondu) ;
+  - `loading-screen.integration.test.tsx` (**vrai** `ExtensionSlot` + parcel single-spa) :
+    extension enregistrée+attachée → composant custom rendu avec `source` en prop, fallback
+    masqué ; slot vide → pictogramme SVG. Couvre toute la chaîne hook → store → parcel.
 
 ### Étape D — `esm-branding-app` (Core) : fournisseur du loader glass
 
-- [ ] D1. `package.json` : ajouter `"@egen/ui-kit": "workspace:*"` (deps + peerDeps selon
+- [x] D1. `package.json` : ajouter `"@egen/ui-kit": "workspace:*"` (deps + peerDeps selon
       convention des autres apps), `yarn install`.
-- [ ] D2. `src/config-schema.ts` : section `loading` — `size` (Number, défaut ~160, bornes
+- [x] D2. `src/config-schema.ts` : section `loading` — `size` (Number, défaut ~160, bornes
       raisonnables) et `loop` (Boolean, défaut true) ; mettre à jour `ConfigSchema`.
-- [ ] D3. `src/loading-screen/loading-screen.component.tsx` :
+- [x] D3. `src/loading-screen/loading-screen.component.tsx` :
   `LoadingGlassLogo` dimensionné via `style` (width/height = `loading.size`), `loop`, prop
   `source` reçue du slot state ; centred par `.egen-loader-overlay` (rien d'autre à faire).
-- [ ] D4. `src/index.ts` : `export const loadingScreen = getSyncLifecycle(LoadingScreenComponent, options)`.
-- [ ] D5. `src/routes.json` : extension `{ name: 'loading-screen', slot: 'loading-screen-slot',
+- [x] D4. `src/index.ts` : `export const loadingScreen = getSyncLifecycle(LoadingScreenComponent, options)`.
+- [x] D5. `src/routes.json` : extension `{ name: 'loading-screen', slot: 'loading-screen-slot',
       component: 'loadingScreen', online: true, offline: true, order: 0, meta: { global: true } }`.
-- [ ] D6. Test `loading-screen.test.tsx` : rendu composant (fallback non-WebGL de
+- [x] D6. Test `loading-screen.test.tsx` : rendu composant (fallback non-WebGL de
       `LoadingGlassLogo`), prop `source`, taille depuis config mockée.
-- [ ] D7. `yarn install` + build ui-kit si besoin + build/test/lint branding-app.
+- [x] D7. `yarn install` + build ui-kit si besoin + build/test/lint branding-app.
 
 ### Étape E — Vérification transverse
 
-- [ ] E1. Framework : `yarn build` + `yarn test` sur esm-extensions, esm-react-utils,
+- [x] E1. Framework : `yarn build` + `yarn test` sur esm-extensions, esm-react-utils,
       esm-styleguide ; lint.
-- [ ] E2. Core : build + tests apps touchées (branding-app, régression launcher/user-profile/
-      ui-kit), lint.
-- [ ] E3. Revue : aucune dépendance framework → core ; fallback intact ; pas de régression boot.
-- [ ] E4. Commit(s) séparés par repo (framework d'abord, core ensuite). Pas de push sans demande.
+- [x] E2. Core : `yarn install` + build turbo branding-app (OK, chunk 1,35 Mo car ui-kit) +
+      tests branding-app 14/14 (incl. routes.json) ; `check-framework-peer` et
+      `check-nav-routes` OK. Lint : eslint 10 vs `.eslintrc` legacy — cassé repo-wide,
+      préexistant, hors scope. Reste : test runtime réel après publication npm.
+- [x] E3. Revue : aucune dépendance framework → core (le slot est une string dans
+      `routes.json`, `esm-framework` n'est pas touché) ; fallback SVG intact (slot vide /
+      framework standalone / extension retirée par config) ; boot progressif vérifié par
+      test d'intégration.
+- [~] E4. Framework : commit `bbd3ea2` pushé sur `main` (changeset inclus → PR de release
+      automatique en CI). Core : en attente de la publication npm pour `yarn deps:egen`
+      puis commit final après test runtime.
 
 ## 4. Points d'attention / risques
 

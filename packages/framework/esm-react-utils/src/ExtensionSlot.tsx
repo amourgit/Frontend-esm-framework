@@ -25,6 +25,11 @@ export interface ExtensionSlotBaseProps {
    *   `Extension` component.
    */
   state?: Record<string | symbol | number, unknown>;
+  /**
+   * Contenu rendu à la place des extensions quand aucune n'est assignée au slot
+   * (slot vide, toutes retirées par configuration, ou pas encore enregistrées).
+   */
+  fallback?: React.ReactNode;
 }
 
 export interface ExtensionSlotProps
@@ -74,6 +79,7 @@ export function ExtensionSlot({
   select = defaultSelect,
   children,
   state,
+  fallback,
   style,
   ...divProps
 }: ExtensionSlotProps) {
@@ -104,23 +110,27 @@ export function ExtensionSlot({
       {...divProps}
     >
       {name &&
-        extensionsToRender?.map((extension, i) => (
-          <ComponentContext.Provider
-            key={extension.id}
-            value={{
-              moduleName: extensionSlotModuleName, // moduleName is not used by the receiving Extension
-              featureName: '', // featureName is not used by the receiving Extension
-              extension: {
-                extensionId: extension.id,
-                extensionSlotName: name,
-                extensionSlotModuleName,
-              },
-            }}
-          >
-            {extensionsFromChildrenFunction?.[i] ?? (typeof children !== 'function' ? children : null) ?? (
-              <Extension state={state} />
-            )}
-          </ComponentContext.Provider>
+        (extensionsToRender.length === 0 ? (
+          fallback ?? null
+        ) : (
+          extensionsToRender.map((extension, i) => (
+            <ComponentContext.Provider
+              key={extension.id}
+              value={{
+                moduleName: extensionSlotModuleName, // moduleName is not used by the receiving Extension
+                featureName: '', // featureName is not used by the receiving Extension
+                extension: {
+                  extensionId: extension.id,
+                  extensionSlotName: name,
+                  extensionSlotModuleName,
+                },
+              }}
+            >
+              {extensionsFromChildrenFunction?.[i] ?? (typeof children !== 'function' ? children : null) ?? (
+                <Extension state={state} />
+              )}
+            </ComponentContext.Provider>
+          ))
         ))}
     </div>
   );

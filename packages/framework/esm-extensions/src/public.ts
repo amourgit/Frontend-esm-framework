@@ -64,6 +64,7 @@ export {
   resolveStaggeredMenuEntries,
 } from './staggered-menu-slot.js';
 export { registerStaggeredMenuEntry, type StaggeredMenuEntryRegistration } from './staggered-menu-registration.js';
+export { LOADING_SCREEN_SLOT, type LoadingScreenSlotState } from './loading-screen-slot.js';
 export {
   type NavBehavior,
   type NavBehaviorTarget,

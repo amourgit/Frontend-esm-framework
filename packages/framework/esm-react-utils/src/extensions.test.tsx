@@ -279,6 +279,34 @@ describe('ExtensionSlot, Extension, and useExtensionSlotMeta', () => {
 
     expect(await screen.findByText('Spanish hola')).toBeInTheDocument();
   });
+
+  it('ExtensionSlot renders the fallback when no extension is assigned', () => {
+    const App = egenComponentDecorator({
+      moduleName: 'esm-languages-app',
+      featureName: 'Languages',
+      disableTranslations: true,
+    })(() => <ExtensionSlot name="EmptyBox" fallback={<div>slot fallback</div>} />);
+
+    render(<App />);
+
+    expect(screen.getByText('slot fallback')).toBeInTheDocument();
+  });
+
+  it('ExtensionSlot hides the fallback once an extension is assigned', async () => {
+    registerSimpleExtension('French', 'esm-languages-app');
+    attach('Box', 'French');
+
+    const App = egenComponentDecorator({
+      moduleName: 'esm-languages-app',
+      featureName: 'Languages',
+      disableTranslations: true,
+    })(() => <ExtensionSlot name="Box" fallback={<div>slot fallback</div>} />);
+
+    render(<App />);
+
+    expect(await screen.findByText('French')).toBeInTheDocument();
+    expect(screen.queryByText('slot fallback')).not.toBeInTheDocument();
+  });
 });
 
 function registerSimpleExtension(

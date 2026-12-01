@@ -260,6 +260,65 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
   });
 });
 
+describe('diagnostics de la poignée de main (jamais d’échec muet)', () => {
+  const probe = (moduleName: string) => ({ egen: 2, moduleName, message: { kind: 'probe' } });
+  const logger = () => ({ warn: vi.fn() });
+
+  it('nom de module différent de celui verrouillé côté Core : avertissement explicite, une seule fois', async () => {
+    const log = logger();
+    mount({ logger: log });
+    fromApp(probe('@civitas/ancien-nom'));
+    fromApp(probe('@civitas/ancien-nom'));
+    await tick();
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    const message = log.warn.mock.calls[0][0] as string;
+    expect(message).toContain('@civitas/ancien-nom');
+    expect(message).toContain(MODULE);
+    expect(message).toContain('yarn external:sync');
+    expect(posted).toHaveLength(0); // aucune réponse : le comportement de sécurité est inchangé
+  });
+
+  it('un autre nom fautif produit son propre avertissement', async () => {
+    const log = logger();
+    mount({ logger: log });
+    fromApp(probe('a'));
+    fromApp(probe('b'));
+    await tick();
+    expect(log.warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('origine de l’iframe différente de celle attendue : avertissement qui nomme les deux origines', async () => {
+    const log = logger();
+    mount({ logger: log });
+    fromApp(probe(MODULE), { origin: 'http://127.0.0.1:9001' });
+    await tick();
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    const message = log.warn.mock.calls[0][0] as string;
+    expect(message).toContain('http://127.0.0.1:9001');
+    expect(message).toContain(APP);
+    expect(posted).toHaveLength(0);
+  });
+
+  it('nom et origine corrects : aucun avertissement, la poignée de main se fait', async () => {
+    const log = logger();
+    mount({ logger: log });
+    fromApp(probe(MODULE));
+    await tick();
+    expect(log.warn).not.toHaveBeenCalled();
+    expect(posted.length).toBeGreaterThan(0); // hello renvoyé
+  });
+
+  it('une autre fenêtre ou un message qui n’est pas du protocole : ignoré sans bruit', async () => {
+    const log = logger();
+    mount({ logger: log });
+    fromApp(probe('x'), { source: {} }); // pas notre iframe
+    fromApp({ message: 'bonjour' }, { origin: 'https://autre.exemple.org' }); // pas du protocole
+    fromApp('texte');
+    await tick();
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+});
+
 describe('protocole 1 retiré (voie unique)', () => {
   it('un ancien message `{ egen: 1 }` est ignoré : aucune réponse, aucune navigation, aucune mise à jour du Core', async () => {
     const onNavigate = vi.fn();

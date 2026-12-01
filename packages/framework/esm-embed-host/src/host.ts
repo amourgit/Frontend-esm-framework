@@ -1,4 +1,4 @@
-import { sanitizeIframeRights, type CapabilityDenied, type CapabilityGranted, type EffectiveGrants, type IframeRights, type Limits } from '@egen-civitas/esm-embed-protocol';
+import { EGEN_EMBED_PROTOCOL, parseEnvelope, sanitizeIframeRights, type CapabilityDenied, type CapabilityGranted, type EffectiveGrants, type IframeRights, type Limits } from '@egen-civitas/esm-embed-protocol';
 import { createBus } from './bus.js';
 import { HostConnection } from './connection.js';
 import { buildCoreUrl, buildEmbedSrc, coreSubpath, createRateLimiter, stripSensitive, toAppPath, toCorePath, normalizeAppPath, type NavigationOptions } from './navigation.js';
@@ -26,6 +26,8 @@ export interface EmbedHostOptions {
   navigation?: NavigationOptions;
   /** Navigation demandée par l'app vers le Core (défaut : `singleSpaNavigate`). */
   onNavigate?: (to: string) => void;
+  /** Où écrire les diagnostics de poignée de main (défaut : `console`). */
+  logger?: Pick<Console, 'warn'>;
   /**
    * L'app signale une page introuvable (`navigation.notFound`) : le Shell affiche SA page 404 à la place de l'app.
    * `path` est le chemin de l'app, normalisé et débarrassé des paramètres sensibles (`null` : la page courante de l'app).
@@ -136,9 +138,38 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
     onClose: opts.onClose,
   });
 
+  // Diagnostics : sans eux, un nom de module ou une origine qui ne correspond pas à la déclaration verrouillée côté Core
+  // fait échouer la poignée de main EN SILENCE (l'app attend 5 s puis se replie en mode autonome, sans la moindre trace).
+  const logger = opts.logger ?? console;
+  const warned = new Set<string>();
+  const warnOnce = (key: string, message: string) => {
+    if (warned.has(key)) return;
+    warned.add(key);
+    logger.warn(message);
+  };
+
   const onMessage = (event: MessageEvent) => {
-    if (event.source !== iframe.contentWindow || event.origin !== origin) return;
-    connection.handle(event.data);
+    if (event.source !== iframe.contentWindow) return; // une autre fenêtre : ignorée sans bruit
+    const envelope = parseEnvelope(event.data);
+    if (event.origin !== origin) {
+      if (envelope?.egen === EGEN_EMBED_PROTOCOL) {
+        warnOnce(
+          `origin:${event.origin}`,
+          `[egen-embed] « ${opts.moduleName} » : message ignoré, l'iframe parle depuis ${event.origin} alors que le Core attend ${origin}. ` +
+            `Ouvrir l'app par l'URL déclarée (« url » de l'entrée embed / de egen-config.json) ou corriger cette URL.`
+        );
+      }
+      return;
+    }
+    const handled = connection.handle(event.data);
+    if (!handled && envelope?.egen === EGEN_EMBED_PROTOCOL && envelope.moduleName !== opts.moduleName) {
+      warnOnce(
+        `name:${envelope.moduleName}`,
+        `[egen-embed] message ignoré : l'app s'annonce « ${envelope.moduleName} » mais le Core attend « ${opts.moduleName} ». ` +
+          `La déclaration verrouillée côté Core est périmée, ou l'app utilise un autre nom que celui de son egen-config.json : ` +
+          `relancer « yarn external:sync » après tout changement de déclaration.`
+      );
+    }
   };
 
   return {

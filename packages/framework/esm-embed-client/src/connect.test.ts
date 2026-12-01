@@ -199,3 +199,37 @@ describe('notify : un seul afficheur, jamais de doublon', () => {
     expect(local).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('diagnostic du délai dépassé (jamais d’échec muet)', () => {
+  it('Shell muet : un avertissement explique les causes probables, avec le nom et les origines', async () => {
+    const log = { warn: vi.fn() };
+    const { p, shell } = setup({ timeoutMs: 30, log });
+    // le Shell ne répond pas (aucun hello) : l'app se replie en mode autonome
+    const client = await p;
+    expect(client.connected).toBe(false);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    const message = log.warn.mock.calls[0][0] as string;
+    expect(message).toContain(shell.moduleName);
+    expect(message).toContain(shell.origin);
+    expect(message).toContain('yarn external:sync');
+    expect(message).toMatch(/URL déclarée/);
+  });
+
+  it('connexion réussie : aucun avertissement', async () => {
+    const log = { warn: vi.fn() };
+    const { shell, p } = setup({ log });
+    shell.hello();
+    shell.accept([grant('tenant'), grant('locale')], { tenant: { get: () => ({ id: 't1' }) } });
+    const client = await p;
+    expect(client.connected).toBe(true);
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it('hors iframe (aucun hôte) : mode autonome sans avertissement', async () => {
+    const log = { warn: vi.fn() };
+    const client = await connectToEgen({ moduleName: 'x', hostOrigins: ['https://egen.exemple.org'], window: new EventTarget() as any, host: undefined, log });
+    expect(client.connected).toBe(false);
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+});
+

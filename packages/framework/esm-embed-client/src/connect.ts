@@ -40,6 +40,8 @@ export interface ConnectOptions {
   /** Délai avant repli en mode autonome (ms). Défaut : 5000. */
   timeoutMs?: number;
   limits?: Partial<Limits>;
+  /** Où écrire le diagnostic du dépassement de délai (défaut : `console`). */
+  log?: Pick<Console, 'warn'>;
   /** Injectables pour les tests. */
   window?: WindowLike;
   host?: HostWindowLike;
@@ -104,7 +106,19 @@ export function connectToEgen(options: ConnectOptions): Promise<EgenClient> {
       resolve(c);
     };
 
-    const timer = setTimeout(() => finish(client(undefined, [], [])), timeoutMs);
+    const timer = setTimeout(() => {
+      if (!done) {
+        // Une intégration muette est introuvable : on dit ce qui peut l'expliquer.
+        (options.log ?? console).warn(
+          `[egen-embed] « ${options.moduleName} » : aucune réponse du Shell en ${timeoutMs} ms, l'app reste en mode autonome. Vérifier : ` +
+            `(1) le nom du module est celui que le Core a verrouillé (« name » de <url>/egen-config.json ; « yarn external:sync » après tout changement) ; ` +
+            `(2) hostOrigins contient l'origine EXACTE du Shell (${origins.join(', ')}) ; ` +
+            `(3) l'app est ouverte depuis l'URL déclarée dans l'entrée embed du Core ; ` +
+            `(4) le Core embarque l'hôte SDK v2 (esm-embed-host).`
+        );
+      }
+      finish(client(undefined, [], []));
+    }, timeoutMs);
     (timer as any).unref?.();
 
     function onMessage(event: any) {

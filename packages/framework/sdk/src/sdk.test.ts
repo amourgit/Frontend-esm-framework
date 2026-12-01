@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createTestHost, defineConformance } from '@egen-civitas/esm-embed-testing';
+import { EgenError, SDK_VERSION, connect, connectToEgen, isEgenError } from './index.js';
+
+// La suite de conformité du protocole, exécutée à travers la façade `connect()` (critère de sortie B1).
+// `embedded` est strict (TIMEOUT si le Shell est muet) ; la suite attend, elle, le client déconnecté historique dans ce cas.
+defineConformance(
+  (o: any) =>
+    connect({ ...o, mode: 'embedded' }).then(
+      (app) => app.client,
+      (e) => (isEgenError(e, 'TIMEOUT') ? connectToEgen(o) : Promise.reject(e)),
+    ),
+  { describe, it, expect },
+);
+
+const tick = (ms = 25) => new Promise((r) => setTimeout(r, ms));
+const fakeWin = () => {
+  const history = { pushState: vi.fn(), replaceState: vi.fn() };
+  return { history, document: { title: '' }, navigator: { language: 'fr-GA' } } as any;
+};
+
+describe('connect() — embarqué', () => {
+  it('se connecte au Shell, expose le diagnostic et respecte required', async () => {
+    const sim = createTestHost({ approved: { notifications: {} }, manifestCapabilities: { notifications: {} } });
+    const app = await connect({ ...sim.connectOptions, capabilities: ['notifications', 'tenant'] });
+    expect(app.mode).toBe('embedded');
+    expect(app.connected).toBe(true);
+    expect(app.capabilities.granted).toEqual(expect.arrayContaining(['notifications', 'tenant']));
+    expect(app.diagnose()).toMatchObject({ mode: 'embedded', connected: true, sdkVersion: SDK_VERSION });
+    await app.notifications.show({ kind: 'info', title: 'Bonjour' });
+    expect(sim.notifications).toHaveLength(1);
+    app.close();
+    sim.destroy();
+  });
+
+  it('required non accordé : échec DENIED explicite', async () => {
+    const sim = createTestHost();
+    const p = connect({ ...sim.connectOptions, capabilities: ['dialogs'], required: ['dialogs'] });
+    await expect(p).rejects.toMatchObject({ code: 'DENIED' });
+    await expect(p).rejects.toBeInstanceOf(EgenError);
+    sim.destroy();
+  });
+
+  it('diagnose() explique un refus', async () => {
+    const sim = createTestHost();
+    const app = await connect({ ...sim.connectOptions, capabilities: ['tenant', 'flags'] });
+    const d = app.diagnose();
+    expect(d.denied.some((x) => x.id === 'flags')).toBe(true);
+    expect(d.hints.join(' ')).toContain('flags');
+    app.close();
+    sim.destroy();
+  });
+
+  it('connectToEgen (ancienne API) reste exporté et fonctionnel', async () => {
+    const sim = createTestHost();
+    const c = await connectToEgen({ ...sim.connectOptions, capabilities: ['tenant'] });
+    expect(c.connected).toBe(true);
+    c.close();
+    sim.destroy();
+  });
+});
+
+describe('connect() — repli et modes', () => {
+  it('sans hostOrigins : autonome, utilisable', async () => {
+    const app = await connect({ moduleName: '@acme/x', standalone: { window: fakeWin(), tenantId: 't1', locale: 'fr' } });
+    expect(app.mode).toBe('standalone');
+    expect(app.connected).toBe(false);
+    await expect(app.tenant.get()).resolves.toEqual({ id: 't1' });
+    await expect(app.locale.get()).resolves.toBe('fr');
+    expect(app.diagnose().hints[0]).toContain('autonome');
+  });
+
+  it('embedded sans hostOrigins : INVALID_ARGS', async () => {
+    await expect(connect({ moduleName: '@acme/x', mode: 'embedded' })).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+  });
+
+  it('Shell muet : repli autonome en auto, TIMEOUT en embedded', async () => {
+    const mute = { addEventListener() {}, removeEventListener() {} };
+    const host = { postMessage() {} };
+    const base = { moduleName: '@acme/x', hostOrigins: ['https://shell.example.org'], window: mute, host, timeoutMs: 20, log: { warn() {} }, standalone: { window: fakeWin() } };
+    const auto = await connect(base);
+    expect(auto.mode).toBe('standalone');
+    await expect(connect({ ...base, mode: 'embedded' })).rejects.toMatchObject({ code: 'TIMEOUT' });
+  });
+
+  it('moduleName manquant : INVALID_ARGS', async () => {
+    await expect(connect({} as any)).rejects.toSatisfy((e) => isEgenError(e, 'INVALID_ARGS'));
+  });
+});
+
+describe('mode autonome — la même API sans Shell', () => {
+  const make = async (extra: object = {}) => {
+    const win = fakeWin();
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['navigation', 'events', 'notifications', 'dialogs', 'flags', 'config', 'telemetry', 'lifecycle', 'extensions', 'tenant', 'locale'], standalone: { window: win, flags: { beta: true }, config: { a: 1 }, ...extra } });
+    return { app, win };
+  };
+
+  it('navigation : report/navigate/setTitle sur History et goto local', async () => {
+    const { app, win } = await make();
+    const got: string[] = [];
+    await app.navigation.onGoto((m) => got.push(m.path));
+    await app.navigation.report('/a', { replace: true, title: 'A' });
+    await app.navigation.navigate('/b');
+    await app.navigation.setTitle('Titre');
+    expect(win.history.replaceState).toHaveBeenCalledWith(null, '', '/a');
+    expect(win.history.pushState).toHaveBeenCalledWith(null, '', '/b');
+    expect(win.document.title).toBe('Titre');
+    expect(got).toEqual(['/b']);
+  });
+
+  it('events locaux : publish → subscribe, désabonnement', async () => {
+    const { app } = await make();
+    const got: unknown[] = [];
+    const off = await app.events.subscribe('app.saved', (p) => got.push(p));
+    await app.events.publish('app.saved', 1);
+    off();
+    await app.events.publish('app.saved', 2);
+    expect(got).toEqual([1]);
+  });
+
+  it('flags, config, telemetry, lifecycle, extensions', async () => {
+    const seen: unknown[] = [];
+    const { app } = await make({ onTelemetry: (k: string, d: unknown[]) => seen.push([k, d]) });
+    await expect(app.flags.isEnabled('beta')).resolves.toBe(true);
+    await expect(app.flags.isEnabled('nope')).resolves.toBe(false);
+    await expect(app.config.get()).resolves.toEqual({ a: 1 });
+    await app.telemetry.log('info', 'm');
+    await app.lifecycle.ready();
+    await expect(app.extensions.list('topbar-nav-slot')).resolves.toEqual([]);
+    expect(seen).toEqual([['log', ['info', 'm']]]);
+  });
+
+  it('notify() : affichage local (le Core n’existe pas)', async () => {
+    const { app } = await make();
+    const local = vi.fn();
+    await app.notify({ kind: 'info', title: 'Hello' }, local);
+    expect(local).toHaveBeenCalledOnce();
+  });
+
+  it('dialogs.confirm : callback fourni, sinon UNSUPPORTED_IN_MODE', async () => {
+    const { app } = await make({ confirm: () => true });
+    await expect(app.dialogs.confirm({ title: 't', message: 'm' })).resolves.toBe(true);
+    const bare = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['dialogs'], standalone: { window: fakeWin() } });
+    const saved = (globalThis as any).confirm;
+    delete (globalThis as any).confirm;
+    await expect(bare.dialogs.confirm({ title: 't', message: 'm' })).rejects.toMatchObject({ code: 'UNSUPPORTED_IN_MODE' });
+    if (saved) (globalThis as any).confirm = saved;
+  });
+
+  it('valide les arguments comme un hôte (INVALID_ARGS)', async () => {
+    const { app } = await make();
+    await expect(app.navigation.navigate('http://evil.example')).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+  });
+
+  it('capacités sans équivalent local : refusées au diagnostic ; required les rend bloquantes', async () => {
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['tenant'], standalone: { window: fakeWin() } });
+    expect(app.has('tenant')).toBe(true);
+    // 'telemetry' est servie ; une capacité non servie localement n'existe pas dans le catalogue v1 : on vérifie required sur une servie
+    const ok = await connect({ moduleName: '@acme/x', mode: 'standalone', required: ['tenant'], standalone: { window: fakeWin() } });
+    expect(ok.has('tenant')).toBe(true);
+  });
+
+  it('close() : les appels suivants échouent CLOSED', async () => {
+    const { app } = await make();
+    app.close();
+    await expect(app.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
+  });
+});

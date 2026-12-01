@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-embed-protocol",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MPL-2.0",
   "description": "Protocole v2 d'intégration des applications embarquées (iframe) dans EGEN : enveloppes, catalogue de capacités, négociation, grants, moteur RPC. Aucune dépendance.",
   "type": "module",
@@ -8,7 +8,8 @@
   "files": [
     "dist",
     "src",
-    "!src/**/*.test.*"
+    "!src/**/*.test.*",
+    "docs"
   ],
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -28,7 +29,9 @@
     "build": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\" --ignore \\\"**/__tests__/**\\\"\" \"tsc --project tsconfig.build.json\"",
     "build:development": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\" --ignore \\\"**/__tests__/**\\\"\" \"tsc --project tsconfig.build.json\"",
     "typescript": "tsc --project tsconfig.build.json",
-    "lint": "eslint src --ext ts,tsx"
+    "lint": "eslint src --ext ts,tsx",
+    "docs:generate": "node scripts/generate-reference.mjs",
+    "docs:check": "node scripts/generate-reference.mjs --check"
   },
   "keywords": [
     "egen",

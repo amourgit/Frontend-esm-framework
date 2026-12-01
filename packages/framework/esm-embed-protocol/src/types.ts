@@ -90,7 +90,9 @@ export type { ErrorCode, WireError };
 
 /* ───────── Déclaration de l'app (egen-config.json) ───────── */
 
-export type EmbedTechnology = 'nextjs' | 'react' | 'vue' | 'angular' | 'static' | 'other';
+export type EmbedTechnology = 'nextjs' | 'react' | 'vue' | 'angular' | 'svelte' | 'vanilla' | 'static' | 'other';
+/** Mode d'intégration déclaré par un manifeste v2 (doc SDK 08 §2). Le Shell décide du mode réellement autorisé. */
+export type EmbedIntegration = 'embedded' | 'native' | 'webcomponent';
 export type NavigationMode = 'none' | 'history' | 'hash';
 
 /**
@@ -116,7 +118,8 @@ export interface EmbedExtensionDecl {
 }
 
 export interface EmbedManifest {
-  manifestVersion: 1;
+  /** `1` : contrat historique ; `2` : v1 + champs additifs (ci-dessous, réservés à la v2). Un manifeste v1 reste valide. */
+  manifestVersion: 1 | 2;
   name: string;
   version: string;
   title: string;
@@ -132,4 +135,21 @@ export interface EmbedManifest {
   iframe?: IframeRights;
   /** Configuration publique de l'app servie par la capacité `config` (≤ 8 Ko, rien de secret). */
   config?: Record<string, unknown>;
+
+  /* ── Champs additifs de la v2 ── */
+  /** Description courte (≤ 500). */
+  description?: string;
+  publisher?: { name: string; url?: string };
+  /** Mode d'intégration visé (défaut : `embedded`). */
+  integration?: EmbedIntegration;
+  /** Point d'entrée (chemin interne) ouvert par défaut ; défaut : `/`. */
+  entry?: string;
+  /** Contrainte de version du SDK, ex. `^0.8.0` (comparée par le Shell). */
+  sdk?: { range: string };
+  /** Intents fournis (`objet-action`, ex. `dossier-ouvrir`) — gouvernés par l'opérateur (D-06). */
+  provides?: Array<{ intent: string; path: string }>;
+  /** Schéma (objet JSON ≤ 8 Ko) décrivant la configuration publique attendue. */
+  configSchema?: Record<string, unknown>;
+  /** Langues gérées (BCP 47). */
+  locales?: string[];
 }

@@ -42,6 +42,11 @@ export const ERROR_CODES = [
   'TOO_LARGE',
   'CLOSED',
   'INTERNAL',
+  // Additifs (B2) : un hôte/client plus ancien les reçoit comme `INTERNAL` (repli de `fromWireError`).
+  'NOT_FOUND',
+  'CANCELLED',
+  'QUOTA_EXCEEDED',
+  'UNSUPPORTED_IN_MODE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

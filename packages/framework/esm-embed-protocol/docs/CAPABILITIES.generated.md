@@ -10,7 +10,7 @@ Protocole : **2** · Capacités : **11**
 |---|---|---|---|---|---|
 | [`tenant`](#tenant) | 1 | oui | `get` | `change` | — |
 | [`locale`](#locale) | 1 | oui | `get` | `change` | — |
-| [`navigation`](#navigation) | 1 | oui | `report`, `navigate`, `notFound`, `setTitle`, `resize` | `goto` | — |
+| [`navigation`](#navigation) | 1 | oui | `report`, `navigate`, `current`, `exists`, `back`, `canGoBack`, `intent`, `notFound`, `setTitle`, `resize` | `goto` | — |
 | [`events`](#events) | 1 | non | `publish` | *(dynamiques)* | `publish`, `subscribe` |
 | [`notifications`](#notifications) | 1 | non | `show` | — | — |
 | [`dialogs`](#dialogs) | 1 | non | `confirm` | — | — |
@@ -51,6 +51,11 @@ Protocole : **2** · Capacités : **11**
 |---|---|
 | `navigation.report` | app → hôte |
 | `navigation.navigate` | app → hôte |
+| `navigation.current` | app → hôte |
+| `navigation.exists` | app → hôte |
+| `navigation.back` | app → hôte |
+| `navigation.canGoBack` | app → hôte |
+| `navigation.intent` | app → hôte |
 | `navigation.notFound` | app → hôte |
 | `navigation.setTitle` | app → hôte |
 | `navigation.resize` | app → hôte |

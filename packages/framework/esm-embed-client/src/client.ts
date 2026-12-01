@@ -1,6 +1,6 @@
 import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
-import { EmbedError, notificationPolicy, type CapabilityDenied, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
 export type JsonObject = Record<string, unknown>;
@@ -151,7 +151,31 @@ export class EgenClient {
   };
   readonly navigation = {
     report: (path: string, opts?: { replace?: boolean; title?: string }) => this.call<void>('navigation', 'report', opts ? [path, opts] : [path]),
-    navigate: (to: string) => this.call<void>('navigation', 'navigate', [to]),
+    /**
+     * Demande au Shell d'aller à `to` (chemin interne). Résout `{ status: 'done' }`, ou `{ status: 'blocked' }` si le Shell
+     * refuse (garde de sortie, droits). Route inconnue : `NOT_FOUND`. Un Shell plus ancien (sans résultat) vaut `done`.
+     */
+    navigate: async (to: string, options?: NavigateOptions): Promise<NavigationResult> => {
+      const r = await this.call<NavigationResult | undefined>('navigation', 'navigate', options ? [to, options] : [to]);
+      return r && typeof r === 'object' && 'status' in r ? r : { status: 'done', path: to };
+    },
+    /** Route courante vue par le Shell (lecture seule). `UNKNOWN_METHOD` si le Shell ne la sert pas. */
+    current: () => this.call<RouteInfo>('navigation', 'current'),
+    /** La route existe-t-elle côté Shell ? Sans effet de bord. */
+    exists: (path: string) => this.call<boolean>('navigation', 'exists', [path]),
+    /** Retour arrière dans l'historique du Shell. */
+    back: (result?: unknown) => this.call<void>('navigation', 'back', result === undefined ? [] : [result]),
+    canGoBack: () => this.call<boolean>('navigation', 'canGoBack'),
+    /** Navigation par intention (`objet-action`) : la table de correspondance appartient au Shell/à l'opérateur. */
+    intent: async (slug: string, params?: Record<string, unknown>, options?: NavigateOptions): Promise<NavigationResult> => {
+      const args: unknown[] = [slug];
+      if (params !== undefined || options !== undefined) args.push(params);
+      if (options !== undefined) args.push(options);
+      const r = await this.call<NavigationResult | undefined>('navigation', 'intent', args);
+      return r && typeof r === 'object' && 'status' in r ? r : { status: 'done', path: '' };
+    },
+    /** Construit un href interne, sans échange avec le Shell (pur). */
+    link: (path: string, options?: NavigateOptions): string => buildInternalHref(path, options),
     /** Signale au Core une page introuvable : il affiche SA page 404 (jamais celle de l'app). `path` omis = page courante. */
     notFound: (path?: string) => this.call<void>('navigation', 'notFound', path === undefined ? [] : [path]),
     setTitle: (title: string) => this.call<void>('navigation', 'setTitle', [title]),

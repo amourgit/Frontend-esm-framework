@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { validateCall, validateNavigateOptions } from './index.js';
+
+const v = (m: string, ...a: unknown[]) => validateCall('navigation', m, a);
+
+describe('navigation@1 étendue (B4)', () => {
+  it('navigate(path) historique reste valide ; options validées', () => {
+    expect(v('navigate', '/a')).toBeNull();
+    expect(v('navigate', '/a', { replace: true, target: 'newTab', query: { q: 'x', n: 1, b: false, z: null }, hash: '#h', relativeTo: 'app' })).toBeNull();
+    expect(v('navigate', 'http://evil.example')).not.toBeNull();
+    expect(v('navigate', '/a', { target: 'popup' })).toContain('target');
+    expect(v('navigate', '/a', { relativeTo: 'x' })).toContain('relativeTo');
+    expect(v('navigate', '/a', { query: { 'bad key': 1 } })).toContain('query');
+    expect(v('navigate', '/a', { query: { k: { nested: 1 } } })).toContain('query.k');
+    expect(v('navigate', '/a', { hash: 'a b' })).toContain('hash');
+    expect(v('navigate', '/a', 'x')).toContain('objet');
+  });
+  it('query : ≤ 50 paramètres', () => {
+    const q = Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`k${i}`, 1]));
+    expect(validateNavigateOptions({ query: q })).toContain('50');
+  });
+  it('current / canGoBack sans argument ; exists chemin interne ; back ≤ 1 argument', () => {
+    expect(v('current')).toBeNull();
+    expect(v('current', 1)).not.toBeNull();
+    expect(v('canGoBack')).toBeNull();
+    expect(v('exists', '/x')).toBeNull();
+    expect(v('exists', 'x')).not.toBeNull();
+    expect(v('back')).toBeNull();
+    expect(v('back', { ok: 1 })).toBeNull();
+    expect(v('back', 1, 2)).not.toBeNull();
+  });
+  it('intent : slug objet-action, params objet ≤ 8 Ko, options validées', () => {
+    expect(v('intent', 'dossier-ouvrir')).toBeNull();
+    expect(v('intent', 'dossier-ouvrir', { id: 1 }, { replace: true })).toBeNull();
+    expect(v('intent', 'ouvrir')).not.toBeNull();
+    expect(v('intent', 'Dossier-Ouvrir')).not.toBeNull();
+    expect(v('intent', 'a-b', 'x')).toContain('params');
+    expect(v('intent', 'a-b', { big: 'x'.repeat(9000) })).toContain('8 Ko');
+    expect(v('intent', 'a-b', {}, { target: 'x' })).toContain('target');
+  });
+});

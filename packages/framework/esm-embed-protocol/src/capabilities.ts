@@ -1,5 +1,6 @@
 import { isPlainObject } from './guards.js';
 import type { CapabilityId } from './types.js';
+import { EmbedError } from './errors.js';
 
 /** Retourne un message d'erreur, ou `null` si les arguments sont valides. */
 export type Validator = (args: unknown[]) => string | null;
@@ -55,6 +56,33 @@ const objectArg = (a: unknown[], check: (o: Record<string, unknown>) => string |
   return check(a[0]);
 };
 
+const hasSpaceOrControl = (v: string): boolean => {
+  for (let i = 0; i < v.length; i++) if (v.charCodeAt(i) <= 0x20 || /\s/.test(v[i]!)) return true;
+  return false;
+};
+
+/** Options de navigation (cahier §7.2) : validées à l'identique côté hôte et côté client. */
+export function validateNavigateOptions(o: unknown): string | null {
+  if (o === undefined) return null;
+  if (!isPlainObject(o)) return 'options : objet attendu';
+  if (o.replace !== undefined && typeof o.replace !== 'boolean') return 'replace : booléen attendu';
+  if (o.target !== undefined && o.target !== 'self' && o.target !== 'newTab') return "target : 'self' | 'newTab'";
+  if (o.relativeTo !== undefined && o.relativeTo !== 'shell' && o.relativeTo !== 'app') return "relativeTo : 'shell' | 'app'";
+  if (o.hash !== undefined && !(typeof o.hash === 'string' && o.hash.length <= 200 && !hasSpaceOrControl(o.hash))) return 'hash : texte ≤ 200 sans espace attendu';
+  if (o.query !== undefined) {
+    if (!isPlainObject(o.query)) return 'query : objet attendu';
+    const entries = Object.entries(o.query);
+    if (entries.length > 50) return 'query : ≤ 50 paramètres';
+    for (const [k, v] of entries) {
+      if (!/^[A-Za-z0-9_.\-[\]]{1,64}$/.test(k)) return `query : clé invalide « ${k.slice(0, 20)} »`;
+      if (!(v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 500))) return `query.${k} : texte ≤ 500, nombre, booléen ou null`;
+    }
+  }
+  return null;
+}
+
+const INTENT_SLUG = /^[a-z0-9]+(-[a-z0-9]+)+$/;
+
 const KINDS = ['info', 'success', 'warning', 'error'];
 const LEVELS = ['debug', 'info', 'warn', 'error'];
 
@@ -84,7 +112,21 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
         if (o.title !== undefined && !str(o.title, 300)) return 'title : texte ≤ 300 attendu';
         return null;
       }),
-      navigate: m((a) => (a.length === 1 && isInternalPath(a[0]) ? null : 'chemin interne attendu')),
+      navigate: m((a) => {
+        if (a.length < 1 || a.length > 2 || !isInternalPath(a[0])) return 'chemin interne attendu';
+        return validateNavigateOptions(a[1]);
+      }),
+      // Lecture et gardes (B4) — servies seulement si le Shell les fournit ; sinon `UNKNOWN_METHOD` (hôte plus ancien).
+      current: m(none),
+      exists: m((a) => (a.length === 1 && isInternalPath(a[0]) ? null : 'chemin interne attendu')),
+      back: m((a) => (a.length <= 1 ? null : 'au plus un argument (résultat) attendu')),
+      canGoBack: m(none),
+      intent: m((a) => {
+        if (a.length < 1 || a.length > 3 || typeof a[0] !== 'string' || !INTENT_SLUG.test(a[0]) || a[0].length > 100) return "slug « objet-action » attendu";
+        if (a[1] !== undefined && !isPlainObject(a[1])) return 'params : objet attendu';
+        if (a[1] !== undefined && JSON.stringify(a[1]).length > 8 * 1024) return 'params : ≤ 8 Ko';
+        return validateNavigateOptions(a[2]);
+      }),
       // Contrat « page introuvable » : l'app signale qu'elle ne connaît pas `path` (omis = la page courante) ; le Shell
       // affiche SA page 404 à la place de celle de l'app (voir doc 17, « Pages introuvables »).
       notFound: m((a) => (a.length === 0 || (a.length === 1 && (a[0] === undefined || isInternalPath(a[0]))) ? null : 'chemin interne attendu (ou aucun)')),
@@ -216,3 +258,26 @@ export const REMOVED_CAPABILITIES: Readonly<Record<string, string>> = Object.fre
   theme: "le thème vient de sa source (service de thèmes), pas du Core",
   api: "l'app appelle ses backends avec son propre jeton Keycloak ; le Core ne relaie pas d'appels authentifiés",
 });
+
+/**
+ * Construit un href INTERNE (`/chemin?x=1#h`) sans aucun échange : pur, partagé par le client et le runtime autonome.
+ * Les paramètres `null` sont omis ; ceux déjà présents dans `path` sont conservés sauf s'ils sont redéfinis par `query`.
+ */
+export function buildInternalHref(path: string, options?: { query?: Record<string, string | number | boolean | null>; hash?: string }): string {
+  if (!isInternalPath(path)) throw new EmbedError('INVALID_ARGS', 'link : chemin interne attendu');
+  const invalid = validateNavigateOptions(options);
+  if (invalid) throw new EmbedError('INVALID_ARGS', `link : ${invalid}`);
+  const hashIdx = path.indexOf('#');
+  const noHash = hashIdx === -1 ? path : path.slice(0, hashIdx);
+  const pathHash = hashIdx === -1 ? '' : path.slice(hashIdx);
+  const qIdx = noHash.indexOf('?');
+  const base = qIdx === -1 ? noHash : noHash.slice(0, qIdx);
+  const params = new URLSearchParams(qIdx === -1 ? '' : noHash.slice(qIdx + 1));
+  for (const [k, v] of Object.entries(options?.query ?? {})) {
+    if (v === null) params.delete(k);
+    else params.set(k, String(v));
+  }
+  const qs = params.toString();
+  const h = options?.hash ? (options.hash.startsWith('#') ? options.hash : `#${options.hash}`) : pathHash;
+  return base + (qs ? `?${qs}` : '') + h;
+}

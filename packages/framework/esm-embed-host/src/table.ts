@@ -9,6 +9,9 @@ import {
   type CapabilityId,
   type GrantConfig,
   type HandlerTable,
+  type NavigateOptions,
+  type NavigationResult,
+  type RouteInfo,
   type SubscribeHandler,
 } from '@egen-civitas/esm-embed-protocol';
 import type { Bus } from './bus.js';
@@ -17,7 +20,14 @@ import type { CallerContext, HostProviders } from './providers.js';
 /** Actions du Shell pilotées par les capacités `navigation` et `lifecycle`. */
 export interface HostControls {
   report?(path: string, opts?: { replace?: boolean; title?: string }): void;
-  navigate?(to: string): void;
+  /** Navigation demandée par l'app. Sans résultat renvoyé, l'hôte répond `{ status: 'done' }`. */
+  navigate?(to: string, options?: NavigateOptions): NavigationResult | void | Promise<NavigationResult | void>;
+  /** Lecture/gardes de navigation (B4) : servies seulement si fournies ; sinon `UNKNOWN_METHOD` côté app. */
+  current?(): RouteInfo | Promise<RouteInfo>;
+  exists?(path: string): boolean | Promise<boolean>;
+  back?(result?: unknown): void | Promise<void>;
+  canGoBack?(): boolean | Promise<boolean>;
+  intent?(slug: string, params?: Record<string, unknown>, options?: NavigateOptions): NavigationResult | Promise<NavigationResult>;
   /** L'app signale une page introuvable (`path` : chemin de l'app, absent = page courante). */
   notFound?(path?: string): void;
   setTitle?(title: string): void;
@@ -117,7 +127,12 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
   if (cfgOf.has('navigation')) {
     table.navigation = {
       report: (path: string, opts?: { replace?: boolean; title?: string }) => c.report?.(path, opts),
-      navigate: (to: string) => c.navigate?.(to),
+      navigate: async (to: string, options?: NavigateOptions): Promise<NavigationResult> => (await c.navigate?.(to, options)) ?? { status: 'done', path: to },
+      ...(c.current ? { current: () => c.current!() } : {}),
+      ...(c.exists ? { exists: (path: string) => c.exists!(path) } : {}),
+      ...(c.back ? { back: (result?: unknown) => c.back!(result) } : {}),
+      ...(c.canGoBack ? { canGoBack: () => c.canGoBack!() } : {}),
+      ...(c.intent ? { intent: (slug: string, params?: Record<string, unknown>, options?: NavigateOptions) => c.intent!(slug, params, options) } : {}),
       notFound: (path?: string) => c.notFound?.(path),
       setTitle: (t: string) => c.setTitle?.(t),
       resize: (h: number) => c.resize?.(h),

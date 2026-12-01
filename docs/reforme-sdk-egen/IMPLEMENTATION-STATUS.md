@@ -1,0 +1,25 @@
+# Suivi d'implémentation de la réforme du SDK
+
+> Tenu à jour à chaque lot livré sur `main`. Référence du plan : `11-EGEN-SDK-Migration-and-Roadmap.md`.
+
+| Lot | Contenu | État | Où |
+|---|---|---|---|
+| A2 | `sdkVersion` dérivé du `package.json` (E-1) | **Livré** | `esm-embed-client/src/version.ts`, `scripts/sync-sdk-version.mjs` |
+| A3 | Référence d'API générée depuis le catalogue | **Livré** | `esm-embed-protocol/docs/CAPABILITIES.generated.md` (test anti-dérive) |
+| B1 | Façade `@egen-civitas/sdk` (`connect`, `EgenApp`, `EgenError`, modes embarqué/autonome) | **Livré** | `packages/framework/sdk` |
+| B2 | Codes d'erreur additionnels (repli `INTERNAL`) | **Livré** | `esm-embed-protocol/src/constants.ts` |
+| B3 | Manifeste v2 additif | **Livré** | `esm-embed-protocol/src/manifest.ts` |
+| B4 | Navigation étendue : `navigate(options)`, `current`, `exists`, `back`, `canGoBack`, `intent`, `link` | **Livré** | protocole, client, hôte (`performNavigate`), runtime autonome du SDK |
+| B5 | Cycle de vie étendu | À faire | |
+| B6 | Événements étendus | À faire | |
+| B10 | Adaptateurs React / Vue | À faire | |
+| B11 | CLI | À faire | |
+| B12 | `createTestShell` | À faire | |
+| A1, A4–A6 | Reste du lot A | À faire | |
+
+## Règles de livraison
+Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests, typescript, nommage, publint et attw verts avant push.
+
+## Dette connue (hors périmètre des lots)
+- `lint` : règles jest-dom non respectées dans `esm-embed-client/src/react.test.tsx` et `esm-embed-host/src/host.test.ts` (corrections automatiques refusées : elles changent la sémantique des tests).
+- Les capacités du Core (providers `routeExists`, `intents`) restent à brancher côté `Frontend-esm-core`.

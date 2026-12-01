@@ -153,3 +153,26 @@ export interface EmbedManifest {
   /** Langues gérées (BCP 47). */
   locales?: string[];
 }
+
+/* ───────── Navigation étendue (navigation@1, méthodes additives) ───────── */
+
+export interface NavigateOptions {
+  /** Remplace l'entrée d'historique au lieu d'en ajouter une. */
+  replace?: boolean;
+  /** `newTab` ouvre toujours une route DU SHELL, jamais une URL arbitraire. */
+  target?: 'self' | 'newTab';
+  query?: Record<string, string | number | boolean | null>;
+  hash?: string;
+  /** `app` : le chemin est relatif à la route de l'app (`manifest.route`) ; `shell` (défaut) : chemin du Shell. */
+  relativeTo?: 'shell' | 'app';
+}
+
+export interface RouteInfo {
+  path: string;
+  query: Record<string, string>;
+  hash: string;
+  app?: string;
+  title?: string;
+}
+
+export type NavigationResult = { status: 'done'; path: string } | { status: 'blocked'; reason: 'dirty-declined' | 'forbidden-by-shell' };

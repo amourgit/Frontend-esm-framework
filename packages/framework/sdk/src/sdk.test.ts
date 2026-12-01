@@ -108,6 +108,30 @@ describe('mode autonome — la même API sans Shell', () => {
     expect(got).toEqual(['/b']);
   });
 
+  it('navigation étendue : navigate(options), current, exists, intent, back', async () => {
+    const win = fakeWin();
+    win.location = { pathname: '/liste', search: '?x=1', hash: '#t' };
+    win.history.length = 2;
+    win.history.back = vi.fn();
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['navigation'], standalone: { window: win, routeExists: (p) => p !== '/nope', intents: (s, p) => (s === 'dossier-ouvrir' ? `/d/${p.id}` : null) } });
+    await expect(app.navigation.navigate('/a', { query: { q: 1 }, replace: true })).resolves.toEqual({ status: 'done', path: '/a?q=1' });
+    expect(win.history.replaceState).toHaveBeenCalledWith(null, '', '/a?q=1');
+    await expect(app.navigation.navigate('/nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(app.navigation.current()).resolves.toMatchObject({ path: '/liste', query: { x: '1' }, hash: '#t' });
+    await expect(app.navigation.exists('/a')).resolves.toBe(true);
+    await expect(app.navigation.intent('dossier-ouvrir', { id: 5 })).resolves.toMatchObject({ status: 'done', path: '/d/5' });
+    await expect(app.navigation.intent('dossier-x')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(app.navigation.canGoBack()).resolves.toBe(true);
+    await app.navigation.back();
+    expect(win.history.back).toHaveBeenCalled();
+  });
+
+  it('exists/intent sans table locale : UNSUPPORTED_IN_MODE', async () => {
+    const { app } = await make();
+    await expect(app.navigation.exists('/x')).rejects.toMatchObject({ code: 'UNSUPPORTED_IN_MODE' });
+    await expect(app.navigation.intent('a-b')).rejects.toMatchObject({ code: 'UNSUPPORTED_IN_MODE' });
+  });
+
   it('events locaux : publish → subscribe, désabonnement', async () => {
     const { app } = await make();
     const got: unknown[] = [];

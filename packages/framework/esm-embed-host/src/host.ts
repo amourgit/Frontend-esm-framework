@@ -1,4 +1,4 @@
-import { EGEN_EMBED_PROTOCOL, parseEnvelope, sanitizeIframeRights, type CapabilityDenied, type CapabilityGranted, type EffectiveGrants, type IframeRights, type Limits } from '@egen-civitas/esm-embed-protocol';
+import { EGEN_EMBED_PROTOCOL, EmbedError, buildInternalHref, parseEnvelope, sanitizeIframeRights, type CapabilityDenied, type CapabilityGranted, type EffectiveGrants, type IframeRights, type Limits, type NavigateOptions, type NavigationResult, type RouteInfo } from '@egen-civitas/esm-embed-protocol';
 import { createBus } from './bus.js';
 import { HostConnection } from './connection.js';
 import { buildCoreUrl, buildEmbedSrc, coreSubpath, createRateLimiter, stripSensitive, toAppPath, toCorePath, normalizeAppPath, type NavigationOptions } from './navigation.js';
@@ -24,8 +24,12 @@ export interface EmbedHostOptions {
   minHeight?: number;
   /** Navigation partagée Core ↔ app (URL du Core = source de vérité). Absent ou `none` : opaque. */
   navigation?: NavigationOptions;
-  /** Navigation demandée par l'app vers le Core (défaut : `singleSpaNavigate`). */
-  onNavigate?: (to: string) => void;
+  /** Navigation demandée par l'app vers le Core (défaut : `singleSpaNavigate`, ou `replaceState` si `options.replace`). */
+  onNavigate?: (to: string, options?: NavigateOptions) => void;
+  /** Table des routes du Shell : `navigation.exists` et `NOT_FOUND` sur `navigate`. Absente : `exists` non servie. */
+  routeExists?: (path: string) => boolean | Promise<boolean>;
+  /** Correspondance d'intents (`objet-action`) → chemin du Shell, gouvernée par l'opérateur. `null` : intent inconnu (`NOT_FOUND`). */
+  intents?: (slug: string, params: Record<string, unknown>) => string | null | Promise<string | null>;
   /** Où écrire les diagnostics de poignée de main (défaut : `console`). */
   logger?: Pick<Console, 'warn'>;
   /**
@@ -107,13 +111,61 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
     win.history[o?.replace ? 'replaceState' : 'pushState'](win.history.state, '', buildCoreUrl(spaBase(), nav.route, corePath));
   };
 
+  /** `navigate` / `intent` : résolution du chemin, existence, garde de sortie, puis exécution. */
+  const performNavigate = async (to: string, options?: NavigateOptions): Promise<NavigationResult> => {
+    let target = to;
+    if (options?.relativeTo === 'app') {
+      const corePath = nav ? toCorePath(to, nav) : null;
+      if (!nav || !corePath) return { status: 'blocked', reason: 'forbidden-by-shell' };
+      target = '/' + buildCoreUrl(spaBase(), nav.route, corePath).slice(spaBase().length).replace(/^\//, '');
+    }
+    if (normalizeAppPath(target) === null) return { status: 'blocked', reason: 'forbidden-by-shell' };
+    const href = options && (options.query || options.hash) ? buildInternalHref(target, { query: options.query, hash: options.hash }) : target;
+    const pathOnly = href.split(/[?#]/, 1)[0]!;
+    if (opts.routeExists && !(await opts.routeExists(pathOnly))) throw new EmbedError('NOT_FOUND', `Route inconnue : ${pathOnly}`);
+    if (options?.target === 'newTab') {
+      win.open(spaBase() + href.replace(/^\//, ''), '_blank', 'noopener,noreferrer');
+      return { status: 'done', path: href };
+    }
+    const staying = options?.relativeTo === 'app' || (!!nav && coreSubpath(spaBase() + pathOnly.replace(/^\//, ''), spaBase(), nav.route) !== null);
+    if (!staying && !(await api.canLeave())) return { status: 'blocked', reason: 'dirty-declined' };
+    const go =
+      opts.onNavigate ??
+      ((t: string, o?: NavigateOptions) => {
+        if (o?.replace) {
+          win.history.replaceState(win.history.state, '', spaBase() + t.replace(/^\//, ''));
+          win.dispatchEvent(new PopStateEvent('popstate'));
+        } else (win as any).singleSpaNavigate?.(spaBase() + t.replace(/^\//, ''));
+      });
+    if (options?.replace) go(href, options);
+    else go(href);
+    return { status: 'done', path: href };
+  };
+
   const controls: HostControls = {
     channel,
     report: (path, o) => reportLocation(path, o),
-    navigate: (to) => {
-      if (normalizeAppPath(to) === null) return;
-      (opts.onNavigate ?? ((t) => (win as any).singleSpaNavigate?.(spaBase() + t.replace(/^\//, ''))))(to);
-    },
+    navigate: (to, options) => performNavigate(to, options),
+    ...(nav
+      ? {
+          current: (): RouteInfo => {
+            const u = new URL(toAppPath(lastCorePath, nav) ?? '/', 'http://app.invalid');
+            return { path: u.pathname, query: Object.fromEntries(u.searchParams), hash: u.hash, app: opts.moduleName, title: iframe.title };
+          },
+        }
+      : {}),
+    ...(opts.routeExists ? { exists: (path: string) => !!opts.routeExists!(path) } : {}),
+    back: () => void win.history.back(),
+    canGoBack: () => win.history.length > 1,
+    ...(opts.intents
+      ? {
+          intent: async (slug: string, params?: Record<string, unknown>, options?: NavigateOptions): Promise<NavigationResult> => {
+            const target = await opts.intents!(slug, params ?? {});
+            if (target === null || normalizeAppPath(target) === null) throw new EmbedError('NOT_FOUND', `Intent inconnu : ${slug}`);
+            return performNavigate(target, options);
+          },
+        }
+      : {}),
     notFound: (path) => {
       if (!opts.onNotFound || !allowLocation()) return;
       const normalized = path === undefined ? null : normalizeAppPath(path);
@@ -172,7 +224,7 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
     }
   };
 
-  return {
+  const api: EmbedHost = {
     iframe,
     connection,
     mount(container) {
@@ -230,4 +282,5 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
       iframe.remove();
     },
   };
+  return api;
 }

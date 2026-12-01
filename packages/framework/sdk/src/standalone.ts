@@ -1,4 +1,4 @@
-import { EmbedError, validateCall, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, validateCall, type CapabilityId, type NavigateOptions } from '@egen-civitas/esm-embed-protocol';
 import type { RpcLike } from '@egen-civitas/esm-embed-client';
 
 type Json = Record<string, unknown>;
@@ -16,7 +16,11 @@ export interface StandaloneOptions {
   /** Reçoit `telemetry.log` / `telemetry.metric` (défaut : ignorés). */
   onTelemetry?: (kind: 'log' | 'metric', data: unknown[]) => void;
   /** Injectables pour les tests / hors navigateur. */
-  window?: Pick<Window, 'history' | 'document'> & { navigator?: { language?: string } };
+  window?: Pick<Window, 'history' | 'document'> & { navigator?: { language?: string }; location?: Pick<Location, 'pathname' | 'search' | 'hash'>; open?: Window['open'] };
+  /** Table des routes locale (`navigation.exists`, `NOT_FOUND`). Absente : `exists` indisponible. */
+  routeExists?: (path: string) => boolean | Promise<boolean>;
+  /** Intents `objet-action` → chemin local (`null` : inconnu). Absent : `intent` indisponible. */
+  intents?: (slug: string, params: Record<string, unknown>) => string | null | Promise<string | null>;
 }
 
 type Handler = (args: unknown[]) => unknown | Promise<unknown>;
@@ -32,6 +36,19 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
   let seq = 0;
   const emit = (cap: string, ev: string, v: unknown) => listeners.get(`${cap}:${ev}`)?.forEach((cb) => cb(v));
   const unsupported = (what: string) => new EmbedError('UNSUPPORTED_IN_MODE', `${what} : indisponible hors du Shell EGEN (mode autonome)`);
+
+  const navigateLocal = async (to: string, o?: NavigateOptions) => {
+    const href = o && (o.query || o.hash) ? buildInternalHref(to, { query: o.query, hash: o.hash }) : to;
+    const pathOnly = href.split(/[?#]/, 1)[0]!;
+    if (opts.routeExists && !(await opts.routeExists(pathOnly))) throw new EmbedError('NOT_FOUND', `Route inconnue : ${pathOnly}`);
+    if (o?.target === 'newTab') win?.open?.(href, '_blank', 'noopener,noreferrer');
+    else {
+      if (o?.replace) win?.history.replaceState(null, '', href);
+      else win?.history.pushState(null, '', href);
+      emit('navigation', 'goto', { path: href, seq: ++seq });
+    }
+    return { status: 'done' as const, path: href };
+  };
 
   const handlers: Record<string, Record<string, Handler>> = {
     tenant: { get: () => ({ id: opts.tenantId ?? null }) },
@@ -61,9 +78,23 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
         if (win) (replace ? win.history.replaceState : win.history.pushState).call(win.history, null, '', path as string);
         if (title && win) win.document.title = title;
       },
-      navigate: ([to]) => {
-        win?.history.pushState(null, '', to as string);
-        emit('navigation', 'goto', { path: to, seq: ++seq });
+      navigate: ([to, o]) => navigateLocal(to as string, o as NavigateOptions | undefined),
+      current: () => {
+        const l = win?.location;
+        const u = new URL(`${l?.pathname ?? '/'}${l?.search ?? ''}${l?.hash ?? ''}`, 'http://app.invalid');
+        return { path: u.pathname, query: Object.fromEntries(u.searchParams), hash: u.hash, title: win?.document.title };
+      },
+      exists: async ([path]) => {
+        if (!opts.routeExists) throw unsupported('navigation.exists');
+        return !!(await opts.routeExists(path as string));
+      },
+      back: () => void win?.history.back(),
+      canGoBack: () => (win?.history.length ?? 0) > 1,
+      intent: async ([slug, params, o]) => {
+        if (!opts.intents) throw unsupported('navigation.intent');
+        const target = await opts.intents(slug as string, (params as Json | undefined) ?? {});
+        if (target === null) throw new EmbedError('NOT_FOUND', `Intent inconnu : ${slug}`);
+        return navigateLocal(target, o as NavigateOptions | undefined);
       },
       notFound: () => undefined,
       setTitle: ([t]) => {

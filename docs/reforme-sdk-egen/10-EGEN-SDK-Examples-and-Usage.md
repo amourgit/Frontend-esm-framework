@@ -364,7 +364,7 @@ app.capabilities.denied.forEach((d) => console.info('refusée :', d.id, d.reason
 if (!app.has('overlays')) { /* repli : dialogs.confirm ou navigation vers une page complète */ }
 const off = app.capabilities.onRevoked((id, reason) => { /* NOUVEAU : l'opérateur a retiré un droit */ });
 ```
-**Rappel** : droits effectifs = demandé ∩ approuvé ; **aucune demande en cours d'exécution** ; un grant **n'est pas** un droit métier (`06 §10`). Capacités retirées (`session`, `permissions`, `theme`, `api`, `ai-tools`) : refusées avec motif (EXISTANT, `REMOVED_CAPABILITIES`).
+**Rappel** : droits effectifs = demandé ∩ approuvé ; **aucune demande en cours d'exécution** ; un grant **n'est pas** un droit métier (`06 §10`). Capacités retirées (`session`, `permissions`, `theme`, `api`) : refusées avec motif (EXISTANT, `REMOVED_CAPABILITIES`).
 
 ## 15. Application gérant ses erreurs et son lifecycle
 

@@ -16,7 +16,7 @@ import {
   topicAllowed,
   validateCall,
   validateManifest,
-} from './index.js';
+ allowedContributions, slotAllowed, slotCovers, validateExtensionDecls , NOTIFICATION_DEFAULTS, createSlidingLimiter, notificationPolicy, validateNotificationConfig } from './index.js';
 
 const NONCE = 'abcdef0123456789';
 
@@ -196,7 +196,6 @@ describe('négociation', () => {
   });
 });
 
-import { allowedContributions, slotAllowed, slotCovers, validateExtensionDecls } from './index.js';
 
 describe('slots d’extension', () => {
   it('motifs : exact ou préfixe avec * final ; * seul refusé', () => {
@@ -251,7 +250,6 @@ describe('contributions déclarées dans le manifeste', () => {
   });
 });
 
-import { NOTIFICATION_DEFAULTS, createSlidingLimiter, notificationPolicy, validateNotificationConfig } from './index.js';
 
 describe('politique des notifications (toasts)', () => {
   it('défauts : le Core affiche seul, 10 toasts par 10 s', () => {

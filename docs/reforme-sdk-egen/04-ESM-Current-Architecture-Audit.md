@@ -108,7 +108,7 @@ Messages sur le `MessagePort` : `req`, `res`, `sub`, `unsub`, `evt`, `ping`, `po
 | `flags` | **non** | `isEnabled(name≤200)` | `change` |
 | `extensions` | **non** | `list(slot)` | — |
 
-`navigation.*` n'accepte que des **chemins internes** (`isInternalPath`). Capacités **retirées** par la « règle d'or » (`REMOVED_CAPABILITIES`) : `session`, `permissions`, `theme`, `api`, `ai-tools`, avec rejet explicite et motif. **Écart doc/code** : le document 17 intitule « Catalogue (12) » et mentionne un pont 1.1 et `protocols:[2,1]`, alors que le code compte 11 capacités et `SUPPORTED_PROTOCOLS=[2]` (pont retiré, P8.7). Le document 18 précise « 12 (11 depuis le retrait de `ai-tools`) ».
+`navigation.*` n'accepte que des **chemins internes** (`isInternalPath`). Capacités **retirées** par la « règle d'or » (`REMOVED_CAPABILITIES`) : `session`, `permissions`, `theme`, `api`, avec rejet explicite et motif. **Écart doc/code** : le document 17 intitule « Catalogue (12) » et mentionne un pont 1.1 et `protocols:[2,1]`, alors que le code compte 11 capacités et `SUPPORTED_PROTOCOLS=[2]` (pont retiré, P8.7). Le document 18 précise « 12 (11 depuis le retrait de l’ancienne capacité d’outils d’agent) ».
 **Précision vérifiée** `[CODE]` : l'API RPC `extensions` n'expose que `list(slot)` ; la *découverte* est filtrée par la clé de grant `extensions.discover` (liste de slots, `table.ts:130`) et la *contribution* se fait de façon **déclarative** : l'app déclare `extensions[]` dans son manifeste et l'opérateur approuve les slots via la clé de grant `extensions.contribute` (ex. `"contribute": ["topbar-nav-slot","shell-rail-left-slot"]` dans `Frontend-esm-core/external-apps.json`), appliquée par `allowedContributions` (`manifest.ts:194`). De même, `events` se règle par des motifs `publish`/`subscribe` (ex. `"app.penpot.*"`, `"core.*"`).
 
 ### 4.5 Manifeste `egen-config.json` et grants `[CODE]`
@@ -141,7 +141,7 @@ Servi par l'app à la racine de son URL (décision 2026-11-26, doc 18) : identit
 | E-6 | `subscribe` : si l'envoi échoue, le minuteur n'est pas annulé et l'entrée `pending` n'est pas supprimée (fuite mineure, minuteur `unref`) | `esm-embed-protocol/src/rpc.ts` (~l.113) `[OBS]` |
 | E-7 | `navigate` natif sans statut, sans `replace`, sans modale | `esm-navigation/src/navigation/navigate.ts` |
 | E-8 | Phases P6/P7/P8.4/P8.5/P8.9 **non réalisées** : aucune app réelle n'a encore été vérifiée de bout en bout sur la voie embed ; pas de test navigateur réel | doc 18 |
-| E-9 | `esm-ai-tools` : référencé dans l'historique du plan (capacité `ai-tools`) puis retiré | doc 18 P5b |
+| E-9 | ancienne capacité d’outils d’agent : référencée dans l’historique du plan puis retirée | doc 18 P5b |
 
 ## 7. Ce qu'ESM **ne fait pas** (état vérifié)
 

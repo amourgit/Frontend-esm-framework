@@ -59,7 +59,7 @@ Format : contexte → options → **recommandation** → impact → quand tranch
 ## 4. Anomalies relevées (rappel consolidé)
 
 **Luigi** : L1 code mort/erroné `waitForSyncResult` ; L2 pas de timeout ; L3 modale unique en vol ; L4 valeurs *falsy* refusées par le stockage ; L5 sandbox permissif ; L6 pas de contrôle de `event.source` côté Client ; L7 jeton relayé à toutes les iframes ; L8 typage ≠ implémentation de `navigate` (détails `01 §8`).
-**ESM** : E-1 `SDK_VERSION='0.0.0'` ; E-2 doc 17 vs code ; E-3 doc 13 (`esm-nextjs-utils`) ; E-4 reliquat « session » ; E-5 double sens de « capability » ; E-6 fuite mineure de `subscribe` ; E-7 `navigate` natif minimal ; E-8 phases P6/P7/… non réalisées ; E-9 historique `ai-tools` ; fichiers `*.tmp.mjs` à la racine du Core (`04 §9`) ; écarts G2, G5, G6, G8, E3, E5, E6, E7 déclarés par la doc 08 (`04 §8`).
+**ESM** : E-1 `SDK_VERSION='0.0.0'` ; E-2 doc 17 vs code ; E-3 doc 13 (`esm-nextjs-utils`) ; E-4 reliquat « session » ; E-5 double sens de « capability » ; E-6 fuite mineure de `subscribe` ; E-7 `navigate` natif minimal ; E-8 phases P6/P7/… non réalisées ; E-9 historique d’une ancienne capacité d’outils d’agent ; fichiers `*.tmp.mjs` à la racine du Core (`04 §9`) ; écarts G2, G5, G6, G8, E3, E5, E6, E7 déclarés par la doc 08 (`04 §8`).
 
 ## 5. Questions ouvertes pour l'équipe
 

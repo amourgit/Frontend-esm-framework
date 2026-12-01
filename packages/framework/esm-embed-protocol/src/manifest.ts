@@ -1,8 +1,7 @@
-import { CAPABILITIES, CAPABILITY_IDS, REMOVED_CAPABILITIES, getCapability } from './capabilities.js';
+import { CAPABILITIES, CAPABILITY_IDS, REMOVED_CAPABILITIES, getCapability, isInternalPath, isSlotName } from './capabilities.js';
 import { isPlainObject } from './guards.js';
 import { validateIframeRights, type ApprovedIframe } from './iframe.js';
 import { patternCovers, slotCovers } from './patterns.js';
-import { isInternalPath, isSlotName } from './capabilities.js';
 import type { CapabilityId, EmbedExtensionDecl, EmbedManifest, EmbedTechnology, GrantConfig, NavigationMode } from './types.js';
 
 const NAME_RE = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;

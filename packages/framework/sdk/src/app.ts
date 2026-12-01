@@ -1,4 +1,4 @@
-import { EgenClient } from '@egen-civitas/esm-embed-client';
+import type { EgenClient } from '@egen-civitas/esm-embed-client';
 import type { CapabilityDenied, CapabilityId } from '@egen-civitas/esm-embed-protocol';
 import { SDK_VERSION } from './version.js';
 

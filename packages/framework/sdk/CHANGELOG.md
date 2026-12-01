@@ -1,5 +1,17 @@
 # @egen-civitas/sdk
 
+## 0.3.0
+
+### Minor Changes
+
+- 177a545: Navigation étendue (B4), additive : `navigate(to, options)` renvoie `{ status: 'done' | 'blocked' }` (replace, newTab, query, hash, relativeTo), nouvelles méthodes `current`, `exists`, `back`, `canGoBack`, `intent`, `link` ; l'hôte sert `current`/`back`/`canGoBack` par défaut et `exists`/`intent` via `routeExists`/`intents` ; garde de sortie (`canLeave`) avant de quitter l'app ; code `NOT_FOUND` sur route ou intent inconnu. Un Shell plus ancien répond `UNKNOWN_METHOD` pour les nouvelles méthodes.
+
+### Patch Changes
+
+- Updated dependencies [177a545]
+  - @egen-civitas/esm-embed-protocol@0.8.0
+  - @egen-civitas/esm-embed-client@0.9.0
+
 ## 0.2.0
 
 ### Minor Changes

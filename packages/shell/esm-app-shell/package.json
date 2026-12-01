@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-app-shell",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "license": "MPL-2.0",
   "files": [
     "dist",

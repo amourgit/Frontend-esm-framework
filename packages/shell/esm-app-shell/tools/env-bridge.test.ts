@@ -23,9 +23,9 @@ describe('assertSafeBridgeKeys (G1)', () => {
   });
 
   it('liste tous les noms fautifs et nomme le pont', () => {
-    expect(() => assertSafeBridgeKeys('EGEN_TENANT_*', ['EGEN_TENANT_MODE', 'EGEN_TENANT_TOKEN', 'EGEN_TENANT_PASSWORD'])).toThrow(
-      /Pont EGEN_TENANT_\* : EGEN_TENANT_TOKEN, EGEN_TENANT_PASSWORD/,
-    );
+    expect(() =>
+      assertSafeBridgeKeys('EGEN_TENANT_*', ['EGEN_TENANT_MODE', 'EGEN_TENANT_TOKEN', 'EGEN_TENANT_PASSWORD']),
+    ).toThrow(/Pont EGEN_TENANT_\* : EGEN_TENANT_TOKEN, EGEN_TENANT_PASSWORD/);
   });
 
   it.each([
@@ -74,5 +74,48 @@ describe('ponts réels de rspack.config.js', () => {
 
   it('le motif interdit reste insensible à la casse', () => {
     expect(FORBIDDEN_BRIDGE_KEY.flags).toContain('i');
+  });
+});
+
+describe('pont réel EGEN_CTX_* (système de contexte)', () => {
+  const ctxTable = config.match(/const EGEN_CTX_ENV_TO_WINDOW_KEY = \{([\s\S]*?)\};/)?.[1] ?? '';
+  const ctxPairs = [...ctxTable.matchAll(/(EGEN_CTX_[A-Z_]+):\s*'(egenCtx[A-Za-z]+)'/g)].map((m) => [m[1], m[2]]);
+  const ctxKeys = ctxPairs.flat();
+  const template = readFileSync(resolve(__dirname, '../src/index.ejs'), 'utf8');
+
+  it('la table est bien extraite (13 variables)', () => {
+    expect(ctxPairs).toHaveLength(13);
+  });
+
+  it('chaque clé window est le camelCase de la variable (convention egenTenantMode)', () => {
+    for (const [envKey, winKey] of ctxPairs) {
+      const camel = envKey
+        .replace(/^EGEN_CTX_/, '')
+        .toLowerCase()
+        .replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
+      expect(winKey).toBe(`egenCtx${camel[0].toUpperCase()}${camel.slice(1)}`);
+    }
+  });
+
+  it('aucun nom du pont EGEN_CTX_* ne trahit un secret', () => {
+    expect(() => assertSafeBridgeKeys('EGEN_CTX_*', ctxKeys)).not.toThrow();
+  });
+
+  it('la config appelle le garde-fou sur le pont EGEN_CTX_*', () => {
+    expect(config).toMatch(/assertSafeBridgeKeys\('EGEN_CTX_\*'/);
+  });
+
+  it('le pont est injecté dans le bootstrap natif ET dans le gabarit HTML (les deux modes)', () => {
+    expect(config).toMatch(/buildHeadBootstrap\(\{ bridges: \[[^\]]*egenCtxConfigDef[^\]]*\] \}\)/);
+    expect(config).toMatch(/templateParameters[\s\S]*egenCtxConfigDef,/);
+    expect(template).toMatch(
+      /<% if \(egenCtxConfigDef && !egenBootstrap\) \{ %>[\s\S]*Object\.assign\(window, <%= egenCtxConfigDef %>\)/,
+    );
+  });
+
+  it("n'injecte rien quand aucune variable n'est définie (aucune trace, comme le tenant)", () => {
+    expect(config).toMatch(
+      /const egenCtxConfigDef = Object\.keys\(egenCtxWindowOverrides\)\.length > 0 \? JSON\.stringify\(egenCtxWindowOverrides\) : null;/,
+    );
   });
 });

@@ -24,8 +24,8 @@ import {
  * `window` APRÈS coup, au moment où la page est servie, le peut encore.
  *
  * `windowKey` suit la même convention que window.egenTenantMode
- * (voir esm-globals/src/types.ts) — la table EGEN_TENANT_*
- * ci-dessous est recopiée à l'identique depuis EGEN_TENANT_ENV_TO_WINDOW_KEY
+ * (voir esm-globals/src/types.ts) — les tables EGEN_TENANT_* et EGEN_CTX_*
+ * ci-dessous sont recopiées à l'identique depuis EGEN_TENANT_ENV_TO_WINDOW_KEY et EGEN_CTX_ENV_TO_WINDOW_KEY
  * dans esm-app-shell/rspack.config.js (même mapping, deux moments différents
  * : build du framework là-bas, service par `egen develop` ici).
  *
@@ -51,6 +51,21 @@ const RUNTIME_BRIDGED_VARS: ReadonlyArray<{ envKey: string; windowKey: string; t
   { envKey: 'EGEN_TENANT_PATH_PREFIX', windowKey: 'egenTenantPathPrefix', type: 'string' },
   { envKey: 'EGEN_TENANT_JWT_CLAIM', windowKey: 'egenTenantJwtClaim', type: 'string' },
   { envKey: 'EGEN_TENANT_ROOT_DOMAIN', windowKey: 'egenTenantRootDomain', type: 'string' },
+  // Système de contexte organisationnel (Espace/Site) — recopie de EGEN_CTX_ENV_TO_WINDOW_KEY
+  // (esm-app-shell/rspack.config.js), même ordre ; verrouillé par tools/env-bridge-drift.test.ts.
+  { envKey: 'EGEN_CTX_MODE', windowKey: 'egenCtxMode', type: 'string' },
+  { envKey: 'EGEN_CTX_DEFAULT_SPACE', windowKey: 'egenCtxDefaultSpace', type: 'string' },
+  { envKey: 'EGEN_CTX_PRESET', windowKey: 'egenCtxPreset', type: 'string' },
+  { envKey: 'EGEN_CTX_BOOTSTRAP_URL', windowKey: 'egenCtxBootstrapUrl', type: 'string' },
+  { envKey: 'EGEN_CTX_ADMIN', windowKey: 'egenCtxAdmin', type: 'string' },
+  { envKey: 'EGEN_CTX_ADMIN_PRIVILEGE', windowKey: 'egenCtxAdminPrivilege', type: 'string' },
+  { envKey: 'EGEN_CTX_LOCK', windowKey: 'egenCtxLock', type: 'string' },
+  { envKey: 'EGEN_CTX_PERSIST', windowKey: 'egenCtxPersist', type: 'string' },
+  { envKey: 'EGEN_CTX_PERSIST_URL', windowKey: 'egenCtxPersistUrl', type: 'string' },
+  { envKey: 'EGEN_CTX_REMEMBER', windowKey: 'egenCtxRemember', type: 'string' },
+  { envKey: 'EGEN_CTX_URL_SYNC', windowKey: 'egenCtxUrlSync', type: 'string' },
+  { envKey: 'EGEN_CTX_SPACE_PARAM', windowKey: 'egenCtxSpaceParam', type: 'string' },
+  { envKey: 'EGEN_CTX_TENANT_SCOPED', windowKey: 'egenCtxTenantScoped', type: 'string' },
 ];
 
 export interface DevelopArgs {
@@ -124,10 +139,13 @@ export async function runDevelop(args: DevelopArgs, signal?: AbortSignal) {
   }
 
   if (runtimeWindowOverrides.egenDevNoAuth) {
-    logInfo('EGEN_DEV_NO_AUTH=true — bypass d\'authentification actif (session admin fictive, sans backend).');
+    logInfo("EGEN_DEV_NO_AUTH=true — bypass d'authentification actif (session admin fictive, sans backend).");
   }
   if (runtimeWindowOverrides.egenTenantMode && runtimeWindowOverrides.egenTenantMode !== 'off') {
     logInfo(`EGEN_TENANT_MODE=${runtimeWindowOverrides.egenTenantMode} — système multi-tenant actif.`);
+  }
+  if (runtimeWindowOverrides.egenCtxMode && runtimeWindowOverrides.egenCtxMode !== 'off') {
+    logInfo(`EGEN_CTX_MODE=${runtimeWindowOverrides.egenCtxMode} — système de contexte (Espace/Site) actif.`);
   }
 
   // URL same-origin du flux de logs du terminal, lue par l'app de logs du shell.

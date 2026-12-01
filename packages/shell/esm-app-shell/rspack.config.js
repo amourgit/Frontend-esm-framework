@@ -92,6 +92,48 @@ const egenTenantWindowOverrides = Object.entries(EGEN_TENANT_ENV_TO_WINDOW_KEY).
 const egenTenantConfigDef =
   Object.keys(egenTenantWindowOverrides).length > 0 ? JSON.stringify(egenTenantWindowOverrides) : null;
 
+/**
+ * Pont EGEN_CTX_* (process.env, côté build Node) → window.egenCtx* (runtime navigateur).
+ * Même mécanique et même raison que le pont EGEN_TENANT_* ci-dessus (pas d'`import.meta.env` dans le bundle,
+ * `process.env[key]` dynamique non remplaçable par un `DefinePlugin`) : sans ce pont, tout `.env` EGEN_CTX_* serait
+ * silencieusement ignoré et le système de contexte organisationnel (Espace/Site, côté Core) resterait éteint.
+ *
+ * Le framework ne fait que TRANSPORTER ces variables : il ne connaît ni la signification des valeurs ni la moindre
+ * notion d'espace ou de site. La lecture, la normalisation et l'interrupteur vivent dans le Core.
+ *
+ * ⚠ Ce tableau est recopié à l'identique dans `packages/tooling/egen/src/commands/develop.ts` (pont de dev) et dans
+ * `tools/serve-prod.mjs` du Core (pont de production). Un test de dérive (tools/env-bridge-drift.test.ts) échoue si
+ * les copies divergent : toute variable ajoutée ici doit l'être aux autres endroits, dans le même ordre.
+ */
+const EGEN_CTX_ENV_TO_WINDOW_KEY = {
+  EGEN_CTX_MODE: 'egenCtxMode',
+  EGEN_CTX_DEFAULT_SPACE: 'egenCtxDefaultSpace',
+  EGEN_CTX_PRESET: 'egenCtxPreset',
+  EGEN_CTX_BOOTSTRAP_URL: 'egenCtxBootstrapUrl',
+  EGEN_CTX_ADMIN: 'egenCtxAdmin',
+  EGEN_CTX_ADMIN_PRIVILEGE: 'egenCtxAdminPrivilege',
+  EGEN_CTX_LOCK: 'egenCtxLock',
+  EGEN_CTX_PERSIST: 'egenCtxPersist',
+  EGEN_CTX_PERSIST_URL: 'egenCtxPersistUrl',
+  EGEN_CTX_REMEMBER: 'egenCtxRemember',
+  EGEN_CTX_URL_SYNC: 'egenCtxUrlSync',
+  EGEN_CTX_SPACE_PARAM: 'egenCtxSpaceParam',
+  EGEN_CTX_TENANT_SCOPED: 'egenCtxTenantScoped',
+};
+
+assertSafeBridgeKeys('EGEN_CTX_*', [
+  ...Object.keys(EGEN_CTX_ENV_TO_WINDOW_KEY),
+  ...Object.values(EGEN_CTX_ENV_TO_WINDOW_KEY),
+]);
+
+const egenCtxWindowOverrides = Object.entries(EGEN_CTX_ENV_TO_WINDOW_KEY).reduce((acc, [envKey, winKey]) => {
+  if (process.env[envKey] !== undefined) {
+    acc[winKey] = process.env[envKey];
+  }
+  return acc;
+}, {});
+const egenCtxConfigDef = Object.keys(egenCtxWindowOverrides).length > 0 ? JSON.stringify(egenCtxWindowOverrides) : null;
+
 console.log("EGEN_API_URL =", process.env.EGEN_API_URL);
 /**
  * Resolves the target environment from EGEN_ENV, falling back to NODE_ENV / build mode.
@@ -237,7 +279,7 @@ module.exports = (env, argv = []) => {
   let egenBootstrap = null;
   let bootstrapFiles = [];
   if (target.native) {
-    const headSource = buildHeadBootstrap({ bridges: [egenTargetConfigDef, egenTenantConfigDef] });
+    const headSource = buildHeadBootstrap({ bridges: [egenTargetConfigDef, egenTenantConfigDef, egenCtxConfigDef] });
     const bodySource = buildBodyBootstrap({
       apiUrl: egenApiUrl,
       spaPath: egenPublicPath,
@@ -530,6 +572,7 @@ module.exports = (env, argv = []) => {
           egenCssFilename,
           egenExtraAssets: egenJsCssAssets.map((fileName) => 'assets/' + basename(fileName)),
           egenTenantConfigDef,
+          egenCtxConfigDef,
           egenTargetConfigDef,
           egenBootstrap,
           egenCsp: target.csp,

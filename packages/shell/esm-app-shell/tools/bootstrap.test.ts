@@ -209,6 +209,7 @@ describe('index.ejs rendu', () => {
       egenCoreImportmap: false,
       egenCoreRoutes: false,
       egenTenantConfigDef: '{"egenTenantMode":"off"}',
+      egenCtxConfigDef: null,
       egenTargetConfigDef: null,
       egenApiUrl: '/egen',
       egenEnvironment: 'production',
@@ -249,6 +250,15 @@ describe('index.ejs rendu', () => {
       // à celui du gabarit précédent sur 32 combinaisons de paramètres avant d'être figé. Toute modification
       // volontaire du HTML Web doit mettre ce fichier à jour (`vitest -u`) et être justifiée en revue.
       expect(webHtml).toMatchSnapshot();
+    });
+
+    it("n'ajoute aucune trace du pont EGEN_CTX_* quand aucune variable n'est définie (rendu inchangé)", () => {
+      expect(webHtml).not.toContain('egenCtx');
+    });
+
+    it('pose le pont EGEN_CTX_* (window.egenCtx*) quand des variables sont définies', () => {
+      const html = render({ egenCtxConfigDef: '{"egenCtxMode":"full"}' });
+      expect(html).toContain('Object.assign(window, {"egenCtxMode":"full"});');
     });
 
     it('ne pose pas le pont egenTarget (cible web)', () => {

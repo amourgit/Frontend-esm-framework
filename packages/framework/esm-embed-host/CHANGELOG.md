@@ -1,5 +1,12 @@
 # @egen-civitas/esm-embed-host
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [d74087b]
+  - @egen-civitas/esm-embed-protocol@0.7.0
+
 ## 0.7.0
 
 ### Minor Changes

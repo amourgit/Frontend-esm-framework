@@ -1,6 +1,6 @@
 import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
-import { EmbedError, notificationPolicy, type CapabilityDenied, type CapabilityGranted, type CapabilityId, type RpcEndpoint } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, notificationPolicy, type CapabilityDenied, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
 export type JsonObject = Record<string, unknown>;
@@ -24,12 +24,23 @@ export interface NotificationInput {
   timeoutMs?: number;
 }
 
+/**
+ * Ce dont `EgenClient` a besoin d'un transport : `RpcEndpoint` (iframe, MessageChannel) en est l'implémentation
+ * embarquée ; d'autres runtimes (autonome, test) fournissent la même forme — le client ne change pas.
+ */
+export interface RpcLike {
+  readonly closed: boolean;
+  call<T = unknown>(cap: string, method: string, args?: unknown[]): Promise<T>;
+  subscribe(cap: string, ev: string, listener: (v: unknown) => void): Promise<() => void>;
+  close(reason?: string): void;
+}
+
 export interface ClientInit {
   connected: boolean;
   moduleName: string;
   granted: CapabilityGranted[];
   denied: CapabilityDenied[];
-  rpc: RpcEndpoint | undefined;
+  rpc: RpcLike | undefined;
   protocol?: number;
 }
 
@@ -43,7 +54,7 @@ export class EgenClient {
   readonly protocol: number | undefined;
   readonly denied: CapabilityDenied[];
   private readonly granted: Map<string, CapabilityGranted>;
-  private readonly rpc: RpcEndpoint | undefined;
+  private readonly rpc: RpcLike | undefined;
   private beforeLeave: (() => boolean | Promise<boolean>) | undefined;
 
   constructor(init: ClientInit) {

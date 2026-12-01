@@ -1,14 +1,18 @@
-import { CAPABILITIES, CAPABILITY_IDS, REMOVED_CAPABILITIES, getCapability } from './capabilities.js';
+import { CAPABILITIES, CAPABILITY_IDS, REMOVED_CAPABILITIES, getCapability, isInternalPath, isSlotName } from './capabilities.js';
 import { isPlainObject } from './guards.js';
 import { validateIframeRights, type ApprovedIframe } from './iframe.js';
 import { patternCovers, slotCovers } from './patterns.js';
-import { isInternalPath, isSlotName } from './capabilities.js';
 import type { CapabilityId, EmbedExtensionDecl, EmbedManifest, EmbedTechnology, GrantConfig, NavigationMode } from './types.js';
 
 const NAME_RE = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const ROUTE_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
-const TECHS: EmbedTechnology[] = ['nextjs', 'react', 'vue', 'angular', 'static', 'other'];
+const TECHS: EmbedTechnology[] = ['nextjs', 'react', 'vue', 'angular', 'svelte', 'vanilla', 'static', 'other'];
+const INTEGRATIONS = ['embedded', 'native', 'webcomponent'];
+const V2_ONLY = ['description', 'publisher', 'integration', 'entry', 'sdk', 'provides', 'configSchema', 'locales'] as const;
+const INTENT_RE = /^[a-z0-9]+(-[a-z0-9]+)+$/;
+const LOCALE_RE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+const SDK_RANGE_RE = /^(\^|~|>=|<=|>|<)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$|^\*$/;
 const MODES: NavigationMode[] = ['none', 'history', 'hash'];
 
 export interface ManifestOptions {
@@ -35,7 +39,7 @@ export function validateManifest(input: unknown, opts: ManifestOptions = {}): Ma
   const errors: string[] = [];
   if (!isPlainObject(input)) return { ok: false, errors: ['le manifeste doit être un objet'] };
   const m = input;
-  if (m.manifestVersion !== 1) errors.push('manifestVersion : 1 attendu');
+  if (m.manifestVersion !== 1 && m.manifestVersion !== 2) errors.push('manifestVersion : 1 ou 2 attendu');
   if (typeof m.name !== 'string' || !NAME_RE.test(m.name) || m.name.length > 214) errors.push('name : nom de paquet valide attendu');
   if (typeof m.version !== 'string' || !VERSION_RE.test(m.version)) errors.push('version : semver attendu');
   if (typeof m.title !== 'string' || !m.title.trim() || m.title.length > 100) errors.push('title : texte non vide ≤ 100 attendu');
@@ -69,7 +73,45 @@ export function validateManifest(input: unknown, opts: ManifestOptions = {}): Ma
 
   if (m.extensions !== undefined) errors.push(...validateExtensionDecls(m.extensions, typeof m.url === 'string' ? m.url : undefined));
 
+  errors.push(...validateV2Fields(m, opts));
+
   return errors.length ? { ok: false, errors } : { ok: true, manifest: input as unknown as EmbedManifest };
+}
+
+/** Champs additifs de la v2 : refusés en v1 (pas d'usage silencieux), validés en v2. */
+function validateV2Fields(m: Record<string, unknown>, opts: ManifestOptions): string[] {
+  const errors: string[] = [];
+  if (m.manifestVersion !== 2) {
+    for (const k of V2_ONLY) if (m[k] !== undefined) errors.push(`${k} : champ réservé à manifestVersion 2`);
+    return errors;
+  }
+  if (m.description !== undefined && !(typeof m.description === 'string' && m.description.length <= 500)) errors.push('description : texte ≤ 500 attendu');
+  if (m.publisher !== undefined) {
+    const p = m.publisher;
+    if (!isPlainObject(p) || typeof p.name !== 'string' || !p.name.trim() || p.name.length > 100) errors.push('publisher.name : texte non vide ≤ 100 attendu');
+    else if (p.url !== undefined && !validUrl(p.url, opts)) errors.push('publisher.url : https attendue');
+  }
+  if (m.integration !== undefined && !INTEGRATIONS.includes(m.integration as string)) errors.push(`integration : ${INTEGRATIONS.join(' | ')}`);
+  if (m.entry !== undefined && !isInternalPath(m.entry)) errors.push('entry : chemin interne attendu');
+  if (m.sdk !== undefined && !(isPlainObject(m.sdk) && typeof m.sdk.range === 'string' && SDK_RANGE_RE.test(m.sdk.range))) errors.push('sdk.range : contrainte semver attendue (ex. ^0.8.0)');
+  if (m.provides !== undefined) {
+    if (!Array.isArray(m.provides) || m.provides.length > 50) errors.push('provides : tableau (≤ 50) attendu');
+    else {
+      const seen = new Set<string>();
+      m.provides.forEach((it, i) => {
+        if (!isPlainObject(it) || typeof it.intent !== 'string' || !INTENT_RE.test(it.intent) || it.intent.length > 100) errors.push(`provides[${i}].intent : « objet-action » attendu (minuscules, chiffres, tirets)`);
+        else if (seen.has(it.intent)) errors.push(`provides[${i}].intent : doublon « ${it.intent} »`);
+        else seen.add(it.intent);
+        if (!isPlainObject(it) || !isInternalPath(it.path)) errors.push(`provides[${i}].path : chemin interne attendu`);
+      });
+    }
+  }
+  if (m.configSchema !== undefined) {
+    if (!isPlainObject(m.configSchema)) errors.push('configSchema : objet attendu');
+    else if (JSON.stringify(m.configSchema).length > 8 * 1024) errors.push('configSchema : ≤ 8 Ko');
+  }
+  if (m.locales !== undefined && !(Array.isArray(m.locales) && m.locales.length <= 50 && m.locales.every((l) => typeof l === 'string' && LOCALE_RE.test(l)))) errors.push('locales : tableau de codes BCP 47');
+  return errors;
 }
 
 /* ───────── Grants effectifs : demandé ∩ approuvé ───────── */

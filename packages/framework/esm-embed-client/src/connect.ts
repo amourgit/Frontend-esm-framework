@@ -16,8 +16,9 @@ import {
   type Limits,
 } from '@egen-civitas/esm-embed-protocol';
 import { EgenClient } from './client.js';
+import { SDK_VERSION } from './version.js';
 
-export const SDK_VERSION = '0.0.0';
+export { SDK_VERSION };
 
 /** Ce dont le client a besoin d'une fenêtre : écouter les messages. */
 export interface WindowLike {

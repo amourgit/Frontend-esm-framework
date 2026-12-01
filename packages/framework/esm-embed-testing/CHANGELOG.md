@@ -1,5 +1,14 @@
 # @egen-civitas/esm-embed-testing
 
+## 0.7.6
+
+### Patch Changes
+
+- Updated dependencies [bd63b5d]
+  - @egen-civitas/esm-embed-protocol@0.9.0
+  - @egen-civitas/esm-embed-client@0.10.0
+  - @egen-civitas/esm-embed-host@0.9.0
+
 ## 0.7.5
 
 ### Patch Changes

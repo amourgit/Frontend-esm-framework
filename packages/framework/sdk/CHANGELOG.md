@@ -1,5 +1,17 @@
 # @egen-civitas/sdk
 
+## 0.4.0
+
+### Minor Changes
+
+- bd63b5d: Cycle de vie (B5), additif : état commun (`connecting`, `ready`, `active`, `hidden`, `closing`, `closed`, `failed`, `standalone`), `lifecycle.onBeforeLeave` (plusieurs gardes, un garde défaillant ne bloque jamais), `onClosing` (≤ 2 s, au mieux en iframe), `onError`, `onStateChange`, alias `onVisibilityChange`/`onFocusChange` ; nouvelle méthode hôte → app `lifecycle.closing` et `host.close()` (fermeture ordonnée) ; `connect({ onDiagnostic })` et `app.state` dans le SDK ; visibilité locale en mode autonome.
+
+### Patch Changes
+
+- Updated dependencies [bd63b5d]
+  - @egen-civitas/esm-embed-protocol@0.9.0
+  - @egen-civitas/esm-embed-client@0.10.0
+
 ## 0.3.0
 
 ### Minor Changes

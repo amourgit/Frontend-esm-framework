@@ -14,8 +14,12 @@ import { ServiceWorkerDb } from './storage.js';
 // elsewhere, images/fonts and anything outside the SPA scope.
 const TRACKED_EXTENSIONS = /\.(?:m?js|css|json|webmanifest|wasm)$/i;
 const NOTIFY_THROTTLE_MS = 30_000;
+// La sonde version.json est le signal fiable : une SPA déjà chargée ne retélécharge pas ses
+// modules, donc les ETag ne suffisent pas — il faut interroger activement le serveur.
+const VERSION_PROBE_INTERVAL_MS = 30_000;
 
 let lastNotifiedAt = 0;
+let lastVersionProbeAt = 0;
 
 function getSpaScopePath() {
   try {
@@ -58,6 +62,50 @@ async function notifyClients() {
     }
   } catch (e) {
     console.warn('[SW] Failed to notify clients about the new deployment.', e);
+  }
+}
+
+function getVersionProbeUrl() {
+  return new URL('version.json', self.registration.scope).href;
+}
+
+/**
+ * Probes the deployment version endpoint and notifies clients when it changed.
+ * The version is stored in the same Dexie table as resource versions, under the probe URL.
+ * Never throws — a missing endpoint (non-serve-prod hosts) simply disables the probe.
+ */
+export async function checkDeploymentVersion() {
+  try {
+    const now = Date.now();
+    if (now - lastVersionProbeAt < VERSION_PROBE_INTERVAL_MS) {
+      return;
+    }
+    lastVersionProbeAt = now;
+
+    const probeUrl = getVersionProbeUrl();
+    const response = await fetch(probeUrl, { cache: 'no-store' });
+    if (!response.ok) {
+      return;
+    }
+    const { v: version } = await response.json();
+    if (typeof version !== 'string' || !version) {
+      return;
+    }
+
+    const db = new ServiceWorkerDb();
+    const known = await db.resourceVersions.get(probeUrl);
+    if (known?.version === version) {
+      return;
+    }
+
+    await db.resourceVersions.put({ url: probeUrl, version });
+
+    // First probe only records the baseline — same rule as per-resource tracking.
+    if (known) {
+      await notifyClients();
+    }
+  } catch (e) {
+    console.warn('[SW] Deployment version probe failed.', e);
   }
 }
 

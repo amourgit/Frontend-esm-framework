@@ -5,7 +5,7 @@ import { validMethods } from 'workbox-routing/utils/constants';
 import { CacheOnly, NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { indexUrl, egenCacheName, egenOfflineCachingStrategyHttpHeaderName } from './constants.js';
 import { ServiceWorkerDb } from './storage.js';
-import { trackResourceVersion } from './version-tracking.js';
+import { trackResourceVersion, checkDeploymentVersion } from './version-tracking.js';
 import {
   getEgenHeader,
   parseEgenOfflineResponseBodyHeader,
@@ -74,6 +74,8 @@ async function defaultHandler(options: RouteHandlerCallbackOptions) {
   try {
     const response = await handler(options);
     void trackResourceVersion(request, response);
+    // Any activity is an opportunity to probe the deployment version (internally throttled).
+    void checkDeploymentVersion();
     return response;
   } catch (e) {
     console.warn('[SW] Could not handle the request to %s (using handler %s).', request.url, handlerKey, e);

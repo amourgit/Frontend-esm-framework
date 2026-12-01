@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MPL-2.0",
-  "description": "Simulateur de canal et utilitaires de test : faux serveur WebSocket pilotable par script, faux navigateur, faux connecteurs, fixtures.",
+  "description": "Simulateur de canal et utilitaires de test : faux serveur WebSocket pilotable par script (ordres signés, coupure, latence, doublons, message trop gros), faux navigateur, faux connecteurs.",
   "type": "module",
   "main": "dist/index.js",
   "files": [
@@ -62,10 +62,16 @@
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",
     "@types/node": "^20",
+    "@types/ws": "^8.18.1",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
     "rimraf": "^6.1.3",
     "typescript": "^5.8.3",
     "vitest": "^4.1.2"
+  },
+  "dependencies": {
+    "@egen-civitas/esm-agent-protocol": "^0.0.0",
+    "happy-dom": "^20.6.0",
+    "ws": "^8.21.1"
   }
 }

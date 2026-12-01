@@ -1,5 +1,15 @@
-/**
- * Squelette (étape F1.6) : ce paquet ne contient pas encore de code fonctionnel.
- * Il est construit en phase F1.7 ; voir le README.
- */
-export {};
+export { createTestSigner, verifyTestJws, DEFAULT_ORDER_TTL_SECONDS } from './signing.js';
+export type { SignedCallClaims, TestJwk, TestSigner } from './signing.js';
+export { ChannelSimulator, createChannelSimulator } from './simulator.js';
+export type {
+  InvalidFrame,
+  MessageMatcher,
+  SimulatorOptions,
+  SimulatorStep,
+  ToolCallInput,
+  WaitOptions,
+} from './simulator.js';
+export { createFakeBrowser } from './fake-browser.js';
+export type { FakeBrowser, FakeBrowserOptions } from './fake-browser.js';
+export { FakeConnector, FakeConnectorRegistry, failure } from './fake-connectors.js';
+export type { ConnectorCall, FakeConnectorOptions } from './fake-connectors.js';

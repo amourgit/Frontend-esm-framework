@@ -1,0 +1,65 @@
+{
+  "name": "@egen-civitas/sdk",
+  "version": "0.1.0",
+  "license": "MPL-2.0",
+  "description": "EGEN Developer SDK — point d'entrée unique pour les applications intégrées au Shell EGEN : connect(), EgenApp, EgenError, modes embarqué et autonome.",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.*"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": {
+      "default": "./package.json"
+    }
+  },
+  "source": true,
+  "sideEffects": false,
+  "scripts": {
+    "test": "cross-env TZ=UTC vitest run --passWithNoTests",
+    "test:watch": "cross-env TZ=UTC vitest watch --passWithNoTests",
+    "build": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\" --ignore \\\"**/__tests__/**\\\"\" \"tsc --project tsconfig.build.json\"",
+    "build:development": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\" --ignore \\\"**/__tests__/**\\\"\" \"tsc --project tsconfig.build.json\"",
+    "typescript": "tsc --project tsconfig.build.json",
+    "lint": "eslint src --ext ts,tsx"
+  },
+  "keywords": [
+    "egen",
+    "sdk",
+    "microfrontends",
+    "embed",
+    "iframe"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amourgit/Frontend-esm-framework.git",
+    "directory": "packages/framework/sdk"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@egen-civitas/esm-embed-client": "^0.7.0",
+    "@egen-civitas/esm-embed-protocol": "^0.6.0"
+  },
+  "devDependencies": {
+    "@swc/cli": "0.8.1",
+    "@swc/core": "1.15.21",
+    "@types/node": "^20",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "rimraf": "^6.1.3",
+    "typescript": "^5.8.3",
+    "vitest": "^4.1.2",
+    "@egen-civitas/esm-embed-testing": "^0.7.3",
+    "@egen-civitas/esm-embed-host": "^0.7.0"
+  }
+}

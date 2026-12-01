@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
-const targets = ['packages/framework/esm-embed-client'];
+const targets = ['packages/framework/esm-embed-client', 'packages/framework/sdk'];
 let drift = 0;
 
 for (const dir of targets) {

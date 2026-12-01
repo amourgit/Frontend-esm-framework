@@ -5,6 +5,7 @@ import { validMethods } from 'workbox-routing/utils/constants';
 import { CacheOnly, NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { indexUrl, egenCacheName, egenOfflineCachingStrategyHttpHeaderName } from './constants.js';
 import { ServiceWorkerDb } from './storage.js';
+import { trackResourceVersion } from './version-tracking.js';
 import {
   getEgenHeader,
   parseEgenOfflineResponseBodyHeader,
@@ -71,7 +72,9 @@ async function defaultHandler(options: RouteHandlerCallbackOptions) {
   const handler = knownStrategyHandlers[handlerKey] ?? knownStrategyHandlers[defaultStrategy];
 
   try {
-    return await handler(options);
+    const response = await handler(options);
+    void trackResourceVersion(request, response);
+    return response;
   } catch (e) {
     console.warn('[SW] Could not handle the request to %s (using handler %s).', request.url, handlerKey, e);
 

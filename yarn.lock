@@ -867,6 +867,9 @@ __metadata:
     vitest: "npm:^4.1.2"
     webpack: "npm:^5.105.3"
     webpack-pwa-manifest: "npm:4.3.0"
+    workbox-precaching: "npm:^6.6.0"
+    workbox-routing: "npm:^6.6.0"
+    workbox-strategies: "npm:^6.6.0"
   languageName: unknown
   linkType: soft
 
@@ -20497,6 +20500,35 @@ __metadata:
   version: 6.6.0
   resolution: "workbox-core@npm:6.6.0"
   checksum: 10/575af5aa8c1e88129b4b56e1558e002aa349e86e505405e5a381f55c74e93c7362402e5e3992eaff61b6ebbe5795c6ab88e4703b41cdc337672df9203dff0391
+  languageName: node
+  linkType: hard
+
+"workbox-precaching@npm:^6.6.0":
+  version: 6.6.0
+  resolution: "workbox-precaching@npm:6.6.0"
+  dependencies:
+    workbox-core: "npm:6.6.0"
+    workbox-routing: "npm:6.6.0"
+    workbox-strategies: "npm:6.6.0"
+  checksum: 10/0990312fc2d71e4a4cdffd832939c7fae4a74847ec2a89a0857a7a0bf29a01ca07e45f3b5c0158e2e9dadd63e437b75b28d9a984dc8f5e5bf0d7cf4f980deee0
+  languageName: node
+  linkType: hard
+
+"workbox-routing@npm:6.6.0, workbox-routing@npm:^6.6.0":
+  version: 6.6.0
+  resolution: "workbox-routing@npm:6.6.0"
+  dependencies:
+    workbox-core: "npm:6.6.0"
+  checksum: 10/0a7dcb0e881c1b79777b239a21b83eb0e7809296e59a0159ba17c7560b100e61e475cd1786ac040360058d43da32062f5356316d2276e13a247cbbbf15a1b135
+  languageName: node
+  linkType: hard
+
+"workbox-strategies@npm:6.6.0, workbox-strategies@npm:^6.6.0":
+  version: 6.6.0
+  resolution: "workbox-strategies@npm:6.6.0"
+  dependencies:
+    workbox-core: "npm:6.6.0"
+  checksum: 10/0800e611e46c256c4a4c81e48da23aeccac15bd78d61a67403c4fa9270df410300e505b4f23b19dae0865ea69b5b3248646b1a537598e93c532630e84df52a8f
   languageName: node
   linkType: hard
 

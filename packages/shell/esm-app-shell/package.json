@@ -16,8 +16,8 @@
     "start": "yarn run watch",
     "test": "cross-env TZ=UTC vitest run --passWithNoTests",
     "watch": "cross-env EGEN_CLEAN_BEFORE_BUILD=\"true\" NODE_ENV=\"development\" EGEN_OFFLINE=\"disable\" EGEN_ESM_IMPORTMAP='{\"imports\":{}}' EGEN_ROUTES='{}' rspack serve --mode development",
-    "build:production": "cross-env EGEN_OFFLINE=\"enable\" EGEN_CLEAN_BEFORE_BUILD=\"true\" NODE_ENV=\"production\" EGEN_ESM_IMPORTMAP='{\"imports\":{}}' EGEN_ROUTES='{}' rspack --mode production",
-    "build:development": "cross-env EGEN_OFFLINE=\"enable\" EGEN_CLEAN_BEFORE_BUILD=\"true\" NODE_ENV=\"development\" rspack --mode development",
+    "build:production": "cross-env EGEN_OFFLINE=\"enable\" EGEN_CLEAN_BEFORE_BUILD=\"true\" NODE_ENV=\"production\" EGEN_ESM_IMPORTMAP='{\"imports\":{}}' EGEN_ROUTES='{}' rspack --mode production && node tools/build-service-worker.js production",
+    "build:development": "cross-env EGEN_OFFLINE=\"enable\" EGEN_CLEAN_BEFORE_BUILD=\"true\" NODE_ENV=\"development\" rspack --mode development && node tools/build-service-worker.js development",
     "build": "yarn run build:production && yarn run build:development",
     "analyze": "rspack --mode=production --env analyze=true",
     "lint": "eslint src --ext ts,tsx"
@@ -73,7 +73,10 @@
     "single-spa": "^6.0.3",
     "swc-loader": "0.2.7",
     "swr": "2.2.5",
-    "webpack-pwa-manifest": "4.3.0"
+    "webpack-pwa-manifest": "4.3.0",
+    "workbox-precaching": "^6.6.0",
+    "workbox-routing": "^6.6.0",
+    "workbox-strategies": "^6.6.0"
   },
   "devDependencies": {
     "@egen-civitas/rspack-config": "^3.0.0",

@@ -6,6 +6,7 @@ declare global {
     __WB_MANIFEST: Array<PrecacheEntry>;
     __WB_DISABLE_DEV_LOGS: boolean;
     clients: Clients;
+    registration: ServiceWorkerRegistration;
     skipWaiting(): void;
   }
 }

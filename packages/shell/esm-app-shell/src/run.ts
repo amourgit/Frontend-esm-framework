@@ -7,6 +7,7 @@ import {
   activateOfflineCapability,
   dispatchConnectivityChanged,
   dispatchPrecacheStaticDependencies,
+  dispatchToastShown,
   type ExtensionDefinition,
   finishRegisteringAllApps,
   fireEgenEvent,
@@ -339,10 +340,14 @@ async function setupOffline() {
   try {
     await setupOfflineMode({
       serviceWorkerEnabled: window.serviceWorkerEnabled,
+      offlineEnabled: window.offlineEnabled,
       registerServiceWorker: () => registerEgenServiceWorker(`${window.getEgenSpaBase()}service-worker.js`),
       activateOfflineCapability,
       startStaticDependencyPrecaching: setupOfflineStaticDependencyPrecaching,
     });
+    if (window.serviceWorkerEnabled) {
+      setupServiceWorkerUpdateNotifications();
+    }
   } catch (error) {
     console.error('Error while setting up offline mode.', error);
     showNotification({
@@ -351,6 +356,34 @@ async function setupOffline() {
       description: error.message,
     });
   }
+}
+
+/**
+ * The service worker detects when a resource served under the SPA scope gets a new version
+ * (new deployment) and posts `egen:update-available` to controlled windows. Surface it once
+ * per session as a toast offering a reload — without it, long-lived SPA sessions keep running
+ * the code they loaded at boot until a manual refresh.
+ */
+function setupServiceWorkerUpdateNotifications() {
+  if (!('serviceWorker' in navigator)) {
+    return;
+  }
+
+  let notified = false;
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (notified || event.data?.type !== 'egen:update-available') {
+      return;
+    }
+    notified = true;
+
+    dispatchToastShown({
+      kind: 'info',
+      title: 'New version available',
+      description: 'A new version of the application has been deployed. Reload to use it.',
+      actionButtonLabel: 'Reload',
+      onActionButtonClick: () => window.location.reload(),
+    });
+  });
 }
 
 function setupOfflineStaticDependencyPrecaching() {
@@ -440,6 +473,7 @@ export function run(configUrls: Array<string>) {
   setupImportMapOverrides();
 
   const offlineEnabled = window.offlineEnabled;
+  const serviceWorkerEnabled = window.serviceWorkerEnabled;
   const closeLoading = showLoadingSpinner();
   // Écoute le premier routing-event single-spa (fin de la navigation initiale) : le listener
   // est posé ici, avant `start()`, pour ne rater aucun événement.
@@ -514,7 +548,7 @@ export function run(configUrls: Array<string>) {
       .then(() => waitForInitialInterface(initialNavigation))
       .catch(handleInitFailure)
       .then(closeLoading)
-      .then(offlineEnabled ? setupOffline : undefined)
+      .then(offlineEnabled || serviceWorkerEnabled ? setupOffline : undefined)
       .then(() => {
         // intentionally not returned so that processing the "started" event doesn't block
         fireEgenEvent('started');

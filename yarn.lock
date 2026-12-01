@@ -682,8 +682,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/egen@workspace:packages/tooling/egen"
   dependencies:
-    "@egen-civitas/esm-app-shell": "npm:^4.0.0"
-    "@egen-civitas/rspack-config": "npm:^3.0.0"
+    "@egen-civitas/esm-app-shell": "npm:^4.3.0"
+    "@egen-civitas/rspack-config": "npm:^3.1.0"
     "@egen-civitas/webpack-config": "npm:^2.0.0"
     "@inquirer/prompts": "npm:8.3.2"
     "@inquirer/testing": "npm:^3.3.2"
@@ -824,14 +824,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-app-shell@npm:^4.0.0, @egen-civitas/esm-app-shell@workspace:packages/shell/esm-app-shell":
+"@egen-civitas/esm-app-shell@npm:^4.3.0, @egen-civitas/esm-app-shell@workspace:packages/shell/esm-app-shell":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-app-shell@workspace:packages/shell/esm-app-shell"
   dependencies:
     "@egen-civitas/esm-api": "npm:^3.0.1"
     "@egen-civitas/esm-config": "npm:^2.0.0"
     "@egen-civitas/esm-framework": "npm:^6.1.0"
-    "@egen-civitas/esm-globals": "npm:^2.5.0"
+    "@egen-civitas/esm-globals": "npm:^2.6.0"
     "@egen-civitas/esm-offline": "npm:^1.0.4"
     "@egen-civitas/esm-platform": "npm:^1.3.1"
     "@egen-civitas/esm-react-utils": "npm:^3.1.0"
@@ -840,7 +840,7 @@ __metadata:
     "@egen-civitas/esm-tenant": "npm:^1.1.0"
     "@egen-civitas/esm-theme": "npm:^2.0.0"
     "@egen-civitas/esm-utils": "npm:^2.0.0"
-    "@egen-civitas/rspack-config": "npm:^3.0.0"
+    "@egen-civitas/rspack-config": "npm:^3.1.0"
     "@internationalized/date": "npm:^3.8.0"
     "@rspack/cli": "npm:1.7.9"
     "@rspack/core": "npm:1.7.9"
@@ -1265,7 +1265,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-globals@npm:^2.0.0, @egen-civitas/esm-globals@npm:^2.1.0, @egen-civitas/esm-globals@npm:^2.2.0, @egen-civitas/esm-globals@npm:^2.3.0, @egen-civitas/esm-globals@npm:^2.4.0, @egen-civitas/esm-globals@npm:^2.5.0, @egen-civitas/esm-globals@workspace:packages/framework/esm-globals":
+"@egen-civitas/esm-globals@npm:^2.0.0, @egen-civitas/esm-globals@npm:^2.1.0, @egen-civitas/esm-globals@npm:^2.2.0, @egen-civitas/esm-globals@npm:^2.3.0, @egen-civitas/esm-globals@npm:^2.4.0, @egen-civitas/esm-globals@npm:^2.5.0, @egen-civitas/esm-globals@npm:^2.6.0, @egen-civitas/esm-globals@workspace:packages/framework/esm-globals":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-globals@workspace:packages/framework/esm-globals"
   dependencies:
@@ -1715,7 +1715,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/rspack-config@npm:^3.0.0, @egen-civitas/rspack-config@workspace:packages/tooling/rspack-config":
+"@egen-civitas/rspack-config@npm:^3.1.0, @egen-civitas/rspack-config@workspace:packages/tooling/rspack-config":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/rspack-config@workspace:packages/tooling/rspack-config"
   dependencies:
@@ -1773,7 +1773,7 @@ __metadata:
     "@egen-civitas/esm-error-handling": "npm:^1.0.2"
     "@egen-civitas/esm-expression-evaluator": "npm:^1.0.0"
     "@egen-civitas/esm-extensions": "npm:^2.7.0"
-    "@egen-civitas/esm-globals": "npm:^2.5.0"
+    "@egen-civitas/esm-globals": "npm:^2.6.0"
     "@egen-civitas/esm-navigation": "npm:^1.1.0"
     "@egen-civitas/esm-react-utils": "npm:^3.1.0"
     "@egen-civitas/esm-state": "npm:^1.0.3"

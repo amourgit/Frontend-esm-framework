@@ -18,7 +18,7 @@ Protocole : **2** · Capacités : **11**
 | [`config`](#config) | 1 | oui | `get` | `change` | — |
 | [`telemetry`](#telemetry) | 1 | oui | `log`, `metric` | — | — |
 | [`extensions`](#extensions) | 1 | non | `list` | *(dynamiques)* | `discover`, `contribute` |
-| [`lifecycle`](#lifecycle) | 1 | oui | `ready`, `canLeave` | `visibility`, `focus` | — |
+| [`lifecycle`](#lifecycle) | 1 | oui | `ready`, `canLeave`, `closing` | `visibility`, `focus` | — |
 
 ## tenant
 
@@ -157,6 +157,7 @@ Protocole : **2** · Capacités : **11**
 |---|---|
 | `lifecycle.ready` | app → hôte |
 | `lifecycle.canLeave` | hôte → app (rappel) |
+| `lifecycle.closing` | hôte → app (rappel) |
 
 Événements : `visibility`, `focus`
 

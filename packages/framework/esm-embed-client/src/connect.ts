@@ -94,7 +94,7 @@ export function connectToEgen(options: ConnectOptions): Promise<EgenClient> {
     const ref: { client?: EgenClient } = {};
     // Table de rappels hôte → app, fermée et prête AVANT l'ouverture du port.
     const handlers: HandlerTable = {
-      lifecycle: { canLeave: () => ref.client!._canLeave() },
+      lifecycle: { canLeave: () => ref.client!._canLeave(), closing: () => ref.client!._closing() },
     };
     const client = (rpc: RpcEndpoint | undefined, granted: CapabilityGranted[], denied: CapabilityDenied[], protocol?: number) =>
       (ref.client = new EgenClient({ connected: !!rpc, moduleName: options.moduleName, granted, denied, rpc, protocol }));
@@ -137,7 +137,7 @@ export function connectToEgen(options: ConnectOptions): Promise<EgenClient> {
         const port = parsePort(m);
         const p = event.ports?.[0] as MessagePort | undefined;
         if (!port || port.nonce !== nonce || port.protocol !== EGEN_EMBED_PROTOCOL || !p) return;
-        const rpc = new RpcEndpoint({ port: p, handlers, limits: options.limits });
+        const rpc = new RpcEndpoint({ port: p, handlers, limits: options.limits, onClose: (reason) => ref.client?._onClosed(reason) });
         finish(client(rpc, port.granted, port.denied, port.protocol));
       }
     }

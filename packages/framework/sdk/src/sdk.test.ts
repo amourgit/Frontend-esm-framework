@@ -190,3 +190,58 @@ describe('mode autonome — la même API sans Shell', () => {
     await expect(app.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
   });
 });
+
+describe('cycle de vie et diagnostic (B5)', () => {
+  it('onDiagnostic : connecting → standalone, état exposé', async () => {
+    const events: any[] = [];
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', standalone: { window: fakeWin() }, onDiagnostic: (e) => events.push(e) });
+    expect(events).toEqual([
+      { type: 'state', state: 'connecting' },
+      { type: 'state', state: 'standalone' },
+    ]);
+    expect(app.state).toBe('standalone');
+    expect(app.diagnose().state).toBe('standalone');
+  });
+
+  it('échec (required) : état failed puis erreur typée', async () => {
+    const sim = createTestHost();
+    const events: any[] = [];
+    await expect(connect({ ...sim.connectOptions, capabilities: ['dialogs'], required: ['dialogs'], onDiagnostic: (e) => events.push(e) })).rejects.toMatchObject({ code: 'DENIED' });
+    expect(events.map((e) => (e.type === 'state' ? e.state : e.error.code))).toEqual(['connecting', 'failed', 'DENIED']);
+    sim.destroy();
+  });
+
+  it('embarqué : ready → active ; un observateur qui lève ne casse pas la connexion', async () => {
+    const sim = createTestHost();
+    const seen: string[] = [];
+    const app = await connect({
+      ...sim.connectOptions,
+      capabilities: ['lifecycle'],
+      onDiagnostic: (e) => {
+        if (e.type === 'state') seen.push(e.state);
+        throw new Error('observateur cassé');
+      },
+    });
+    await app.lifecycle.ready();
+    expect(seen).toEqual(['connecting', 'ready', 'active']);
+    expect(app.state).toBe('active');
+    app.close();
+    sim.destroy();
+  });
+
+  it('autonome : la visibilité locale alimente onVisibility', async () => {
+    const listeners: Record<string, () => void> = {};
+    const win = fakeWin();
+    win.document = { title: '', hidden: false, addEventListener: (n: string, f: () => void) => (listeners[n] = f), removeEventListener: vi.fn() };
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['lifecycle'], standalone: { window: win } });
+    const got: boolean[] = [];
+    await app.lifecycle.onVisibilityChange((v) => got.push(v));
+    win.document.hidden = true;
+    listeners.visibilitychange!();
+    win.document.hidden = false;
+    listeners.visibilitychange!();
+    expect(got).toEqual([false, true]);
+    app.close();
+    expect(win.document.removeEventListener).toHaveBeenCalled();
+  });
+});

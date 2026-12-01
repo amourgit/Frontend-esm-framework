@@ -1,7 +1,10 @@
 import { EgenClient, connectToEgen, type ConnectOptions as EmbeddedOptions } from '@egen-civitas/esm-embed-client';
-import { EmbedError, CAPABILITIES, CAPABILITY_IDS, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, CAPABILITIES, CAPABILITY_IDS, type CapabilityId, type LifecycleState } from '@egen-civitas/esm-embed-protocol';
 import { EgenApp, type EgenMode } from './app.js';
 import { STANDALONE_CAPABILITIES, createStandaloneRuntime, type StandaloneOptions } from './standalone.js';
+
+/** Transitions d'état et erreurs de protocole (spec §6 / §497) : `connecting` et `failed` n'existent qu'ici. */
+export type DiagnosticEvent = { type: 'state'; state: LifecycleState } | { type: 'error'; error: EmbedError };
 
 export interface ConnectOptions extends Omit<EmbeddedOptions, 'hostOrigins'> {
   /** Origines EXACTES du Shell. Obligatoire pour le mode embarqué ; sans elles, `auto` reste en mode autonome. */
@@ -15,6 +18,8 @@ export interface ConnectOptions extends Omit<EmbeddedOptions, 'hostOrigins'> {
   required?: CapabilityId[];
   /** Comportement hors Shell. */
   standalone?: StandaloneOptions;
+  /** Reçoit les transitions d'état (`connecting` → `ready`/`standalone`/`failed` → …) et les erreurs de protocole. */
+  onDiagnostic?: (e: DiagnosticEvent) => void;
 }
 
 const inIframe = (w?: unknown): boolean => {
@@ -50,6 +55,28 @@ function enforceRequired(app: EgenApp, required: CapabilityId[] | undefined): Eg
  * ou si `mode: 'embedded'` est exigé sans Shell (erreurs typées `EgenError`).
  */
 export async function connect(options: ConnectOptions): Promise<EgenApp> {
+  const emit = (e: DiagnosticEvent) => {
+    try {
+      options?.onDiagnostic?.(e);
+    } catch {
+      /* un observateur ne casse jamais la connexion */
+    }
+  };
+  emit({ type: 'state', state: 'connecting' });
+  try {
+    const app = await connectInner(options);
+    emit({ type: 'state', state: app.state });
+    app.client.lifecycle.onStateChange((state) => emit({ type: 'state', state }));
+    app.client.lifecycle.onError((error) => emit({ type: 'error', error }));
+    return app;
+  } catch (e) {
+    emit({ type: 'state', state: 'failed' });
+    if (e instanceof EmbedError) emit({ type: 'error', error: e });
+    throw e;
+  }
+}
+
+async function connectInner(options: ConnectOptions): Promise<EgenApp> {
   if (!options || typeof options.moduleName !== 'string' || !options.moduleName) throw new EmbedError('INVALID_ARGS', 'connect : moduleName est obligatoire');
   const mode = options.mode ?? 'auto';
   const standalone = (note: string) => enforceRequired(new EgenApp(localClient(options), 'standalone', note), options.required);

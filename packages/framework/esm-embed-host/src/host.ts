@@ -50,6 +50,11 @@ export interface EmbedHost {
   mount(container: Element): void;
   /** L'app accepte-t-elle qu'on la quitte ? `true` si non connectée, sans réponse, ou en cas d'erreur (on ne piège jamais l'utilisateur). */
   canLeave(timeoutMs?: number): Promise<boolean>;
+  /**
+   * Fermeture ordonnée : laisse à l'app `lifecycle.closing` (≤ `timeoutMs`, défaut 2 s) pour nettoyer, puis détruit l'hôte.
+   * Au mieux — une app muette ou plus ancienne n'empêche jamais la fermeture. `destroy()` reste la fermeture immédiate.
+   */
+  close(timeoutMs?: number): Promise<void>;
   destroy(): void;
 }
 
@@ -275,6 +280,16 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
       } catch {
         return true;
       }
+    },
+    async close(timeoutMs = 2000) {
+      if (connection.connected) {
+        try {
+          await Promise.race([connection.callApp('lifecycle', 'closing'), new Promise<void>((res) => setTimeout(res, timeoutMs))]);
+        } catch {
+          /* app plus ancienne (UNKNOWN_METHOD), déjà fermée, en erreur : la fermeture continue */
+        }
+      }
+      api.destroy();
     },
     destroy() {
       while (stop.length) stop.pop()!();

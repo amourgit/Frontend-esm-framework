@@ -176,3 +176,8 @@ export interface RouteInfo {
 }
 
 export type NavigationResult = { status: 'done'; path: string } | { status: 'blocked'; reason: 'dirty-declined' | 'forbidden-by-shell' };
+
+/* ───────── Cycle de vie (lifecycle@1, spec §6) ───────── */
+
+/** États communs à tous les modes d'intégration. `standalone` : état unique, aucune transition pilotée par un hôte. */
+export type LifecycleState = 'connecting' | 'ready' | 'active' | 'hidden' | 'closing' | 'closed' | 'failed' | 'standalone';

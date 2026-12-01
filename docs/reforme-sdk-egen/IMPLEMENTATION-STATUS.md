@@ -10,7 +10,7 @@
 | B2 | Codes d'erreur additionnels (repli `INTERNAL`) | **Livré** | `esm-embed-protocol/src/constants.ts` |
 | B3 | Manifeste v2 additif | **Livré** | `esm-embed-protocol/src/manifest.ts` |
 | B4 | Navigation étendue : `navigate(options)`, `current`, `exists`, `back`, `canGoBack`, `intent`, `link` | **Livré** | protocole, client, hôte (`performNavigate`), runtime autonome du SDK |
-| B5 | Cycle de vie étendu | À faire | |
+| B5 | Cycle de vie : états, `onBeforeLeave`, `onClosing` (≤ 2 s), `onError`, `onStateChange`, `host.close()`, `onDiagnostic` | **Livré** | client, hôte, SDK ; `closing` au mieux en iframe |
 | B6 | Événements étendus | À faire | |
 | B10 | Adaptateurs React / Vue | À faire | |
 | B11 | CLI | À faire | |

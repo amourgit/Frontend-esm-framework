@@ -224,7 +224,7 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
     id: 'lifecycle',
     version: 1,
     defaultGrant: true,
-    methods: { ready: m(none), canLeave: m(none, 'host-to-app') },
+    methods: { ready: m(none), canLeave: m(none, 'host-to-app'), closing: m(none, 'host-to-app') },
     events: ['visibility', 'focus'],
     listKeys: {},
     listDefaults: {},

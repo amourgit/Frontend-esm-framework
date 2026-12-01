@@ -1,6 +1,6 @@
 import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
-import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type LifecycleState, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
 export type JsonObject = Record<string, unknown>;
@@ -28,6 +28,9 @@ export interface NotificationInput {
  * Ce dont `EgenClient` a besoin d'un transport : `RpcEndpoint` (iframe, MessageChannel) en est l'implémentation
  * embarquée ; d'autres runtimes (autonome, test) fournissent la même forme — le client ne change pas.
  */
+const CLOSING_BUDGET_MS = 2000;
+const REPORTED_CODES = new Set(['TIMEOUT', 'CLOSED', 'INTERNAL', 'TOO_LARGE', 'RATE_LIMITED']);
+
 export interface RpcLike {
   readonly closed: boolean;
   call<T = unknown>(cap: string, method: string, args?: unknown[]): Promise<T>;
@@ -56,6 +59,11 @@ export class EgenClient {
   private readonly granted: Map<string, CapabilityGranted>;
   private readonly rpc: RpcLike | undefined;
   private beforeLeave: (() => boolean | Promise<boolean>) | undefined;
+  private readonly leaveGuards = new Set<() => boolean | Promise<boolean>>();
+  private readonly closingHandlers = new Set<() => void | Promise<void>>();
+  private readonly errorHandlers = new Set<(e: EmbedError) => void>();
+  private readonly stateHandlers = new Set<(s: LifecycleState) => void>();
+  private _state: LifecycleState;
 
   constructor(init: ClientInit) {
     this.connected = init.connected;
@@ -64,11 +72,67 @@ export class EgenClient {
     this.denied = init.denied;
     this.rpc = init.rpc;
     this.granted = new Map(init.granted.map((g) => [g.id, g]));
+    this._state = init.connected ? 'ready' : 'standalone';
+    // Suivi actif/masqué : abonnement unique, best-effort (jamais bloquant, jamais bruyant).
+    if (init.connected && init.rpc && this.granted.has('lifecycle')) {
+      void init.rpc.subscribe('lifecycle', 'visibility', (v) => this.setState(v ? 'active' : 'hidden')).catch(() => undefined);
+    }
   }
 
-  /** @internal Rappel hôte → app (`lifecycle.canLeave`). */
+  /** @internal Rappel hôte → app (`lifecycle.canLeave`) : la sortie n'est refusée que si un garde répond explicitement `false`. */
   async _canLeave(): Promise<boolean> {
-    return this.beforeLeave ? !!(await this.beforeLeave()) : true;
+    const guards = [...(this.beforeLeave ? [this.beforeLeave] : []), ...this.leaveGuards];
+    const results = await Promise.all(
+      guards.map(async (g) => {
+        try {
+          return !!(await g());
+        } catch (e) {
+          this.emitError(e); // un garde défaillant ne doit jamais bloquer la navigation
+          return true;
+        }
+      }),
+    );
+    return results.every(Boolean);
+  }
+
+  /** @internal Rappel hôte → app (`lifecycle.closing`) : dernière chance de nettoyage, bornée à 2 s. Au mieux en iframe. */
+  async _closing(): Promise<void> {
+    if (this._state === 'closing' || this._state === 'closed') return;
+    this.setState('closing');
+    const run = Promise.allSettled([...this.closingHandlers].map(async (h) => h())).then((rs) => {
+      for (const r of rs) if (r.status === 'rejected') this.emitError(r.reason);
+    });
+    await Promise.race([run, new Promise<void>((res) => (setTimeout(res, CLOSING_BUDGET_MS) as any).unref?.())]);
+  }
+
+  /** @internal Fermeture du transport (bye, heartbeat, local). */
+  _onClosed(reason: string): void {
+    if (reason === 'HEARTBEAT') this.emitError(new EmbedError('TIMEOUT', 'Le Shell ne répond plus (heartbeat)'));
+    this.setState('closed');
+  }
+
+  private setState(next: LifecycleState): void {
+    if (this._state === next || this._state === 'closed') return;
+    if (this._state === 'closing' && next !== 'closed') return;
+    this._state = next;
+    for (const h of [...this.stateHandlers]) {
+      try {
+        h(next);
+      } catch {
+        /* un observateur ne casse pas le cycle de vie */
+      }
+    }
+  }
+
+  private emitError(e: unknown): void {
+    const err = e instanceof EmbedError ? e : new EmbedError('INTERNAL', e instanceof Error ? e.message : String(e));
+    for (const h of [...this.errorHandlers]) {
+      try {
+        h(err);
+      } catch {
+        /* idem */
+      }
+    }
   }
 
   /**
@@ -123,7 +187,10 @@ export class EgenClient {
   private call<T>(cap: CapabilityId, method: string, args: unknown[] = []): Promise<T> {
     if (!this.rpc || this.rpc.closed) return Promise.reject(new EmbedError('DENIED', this.connected ? 'Connexion fermée' : 'Application non connectée au Shell EGEN'));
     if (!this.granted.has(cap)) return Promise.reject(new EmbedError('DENIED', `Capacité non accordée : ${cap}`));
-    return this.rpc.call<T>(cap, method, args);
+    return this.rpc.call<T>(cap, method, args).catch((e) => {
+      if (e instanceof EmbedError && REPORTED_CODES.has(e.code)) this.emitError(e);
+      throw e;
+    });
   }
 
   private async on(cap: CapabilityId, ev: string, cb: (v: any) => void): Promise<Unsubscribe> {
@@ -217,14 +284,43 @@ export class EgenClient {
     log: (level: 'debug' | 'info' | 'warn' | 'error', message: string, ctx?: JsonObject) => this.call<void>('telemetry', 'log', ctx ? [level, message, ctx] : [level, message]),
     metric: (name: string, value: number, tags?: JsonObject) => this.call<void>('telemetry', 'metric', tags ? [name, value, tags] : [name, value]),
   };
-  readonly lifecycle = {
+  readonly lifecycle = ((self: EgenClient) => ({
+    /** État courant (spec §6.1). `connecting`/`failed` n'existent qu'avant l'obtention du client : voir `onDiagnostic` du SDK. */
+    get state(): LifecycleState {
+      return self._state;
+    },
     /** À appeler quand l'app est prête (l'hôte peut alors masquer son indicateur de chargement). */
-    ready: () => this.call<void>('lifecycle', 'ready'),
+    ready: async () => {
+      await this.call<void>('lifecycle', 'ready');
+      if (this._state === 'ready') this.setState('active');
+    },
     onVisibility: (cb: (visible: boolean) => void) => this.on('lifecycle', 'visibility', cb),
     onFocus: (cb: (focused: boolean) => void) => this.on('lifecycle', 'focus', cb),
-    /** L'hôte demande l'autorisation de quitter l'app (modifications non enregistrées). `true` = on peut quitter. */
+    /** Alias de `onVisibility` (nom de la spec). */
+    onVisibilityChange: (cb: (visible: boolean) => void) => this.on('lifecycle', 'visibility', cb),
+    onFocusChange: (cb: (focused: boolean) => void) => this.on('lifecycle', 'focus', cb),
+    /** Historique : un seul garde. Préférer `onBeforeLeave`. */
     setBeforeLeave: (fn: (() => boolean | Promise<boolean>) | undefined) => {
       this.beforeLeave = fn;
     },
-  };
+    /** Garde de sortie : le Shell demande `canLeave` ; la sortie n'est refusée que si un garde répond `false`. */
+    onBeforeLeave: (fn: () => boolean | Promise<boolean>): Unsubscribe => {
+      this.leaveGuards.add(fn);
+      return () => void this.leaveGuards.delete(fn);
+    },
+    /** Dernière chance de nettoyage (≤ 2 s). Au mieux : une iframe détruite ne garantit aucune exécution. */
+    onClosing: (fn: () => void | Promise<void>): Unsubscribe => {
+      this.closingHandlers.add(fn);
+      return () => void this.closingHandlers.delete(fn);
+    },
+    /** Erreurs de transport ou de rappel (TIMEOUT, CLOSED, INTERNAL, TOO_LARGE, RATE_LIMITED, garde défaillant). */
+    onError: (fn: (e: EmbedError) => void): Unsubscribe => {
+      this.errorHandlers.add(fn);
+      return () => void this.errorHandlers.delete(fn);
+    },
+    onStateChange: (fn: (s: LifecycleState) => void): Unsubscribe => {
+      this.stateHandlers.add(fn);
+      return () => void this.stateHandlers.delete(fn);
+    },
+  }))(this);
 }

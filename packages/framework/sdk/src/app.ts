@@ -1,11 +1,12 @@
 import type { EgenClient } from '@egen-civitas/esm-embed-client';
-import type { CapabilityDenied, CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import type { CapabilityDenied, CapabilityId, LifecycleState } from '@egen-civitas/esm-embed-protocol';
 import { SDK_VERSION } from './version.js';
 
 export type EgenMode = 'embedded' | 'standalone';
 
 export interface Diagnosis {
   mode: EgenMode;
+  state: LifecycleState;
   /** `true` seulement si une connexion au Shell est établie. */
   connected: boolean;
   moduleName: string;
@@ -61,6 +62,10 @@ export class EgenApp {
   get connected(): boolean {
     return this.client.connected;
   }
+  /** État du cycle de vie (spec §6.1). */
+  get state(): LifecycleState {
+    return this.client.lifecycle.state;
+  }
   get closed(): boolean {
     return this.client.closed;
   }
@@ -89,7 +94,7 @@ export class EgenApp {
       else if (d.reason === 'VERSION') hints.push(`« ${d.id} » : version de capacité non prise en charge par le Shell.`);
       else hints.push(`« ${d.id} » : inconnue du Shell (SDK plus récent que le Shell ?).`);
     }
-    return { mode: this.mode, connected: this.connected, moduleName: this.moduleName, sdkVersion: this.sdkVersion, protocol: this.client.protocol, granted: this.capabilities.granted, denied, hints };
+    return { mode: this.mode, state: this.state, connected: this.connected, moduleName: this.moduleName, sdkVersion: this.sdkVersion, protocol: this.client.protocol, granted: this.capabilities.granted, denied, hints };
   }
 
   close(): void {

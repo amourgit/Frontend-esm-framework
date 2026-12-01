@@ -34,6 +34,10 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
   const listeners = new Map<string, Set<(v: unknown) => void>>();
   let closed = false;
   let seq = 0;
+  // Visibilité locale (spec §6.2 : `document.visibilitychange` en mode autonome).
+  const doc = win?.document as (Document & { hidden?: boolean }) | undefined;
+  const onVisibility = () => emit('lifecycle', 'visibility', !doc?.hidden);
+  doc?.addEventListener?.('visibilitychange', onVisibility);
   const emit = (cap: string, ev: string, v: unknown) => listeners.get(`${cap}:${ev}`)?.forEach((cb) => cb(v));
   const unsupported = (what: string) => new EmbedError('UNSUPPORTED_IN_MODE', `${what} : indisponible hors du Shell EGEN (mode autonome)`);
 
@@ -125,6 +129,7 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
       return () => void set!.delete(cb);
     },
     close() {
+      doc?.removeEventListener?.('visibilitychange', onVisibility);
       closed = true;
       listeners.clear();
     },

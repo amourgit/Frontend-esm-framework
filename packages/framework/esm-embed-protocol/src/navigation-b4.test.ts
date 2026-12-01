@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCall, validateNavigateOptions } from './index.js';
+import { CAPABILITIES, validateCall, validateNavigateOptions } from './index.js';
 
 const v = (m: string, ...a: unknown[]) => validateCall('navigation', m, a);
 
@@ -37,5 +37,13 @@ describe('navigation@1 étendue (B4)', () => {
     expect(v('intent', 'a-b', 'x')).toContain('params');
     expect(v('intent', 'a-b', { big: 'x'.repeat(9000) })).toContain('8 Ko');
     expect(v('intent', 'a-b', {}, { target: 'x' })).toContain('target');
+  });
+});
+
+describe('lifecycle@1 (B5)', () => {
+  it('closing : méthode hôte → app, comme canLeave', () => {
+    const methods = CAPABILITIES.lifecycle.methods as Record<string, { direction?: string }>;
+    expect(methods.closing?.direction).toBe('host-to-app');
+    expect(methods.canLeave?.direction).toBe('host-to-app');
   });
 });

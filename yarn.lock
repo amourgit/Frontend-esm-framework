@@ -740,9 +740,99 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel"
+  dependencies:
+    "@swc/cli": "npm:0.8.1"
+    "@swc/core": "npm:1.15.21"
+    "@types/node": "npm:^20"
+    concurrently: "npm:^9.2.1"
+    cross-env: "npm:^10.1.0"
+    rimraf: "npm:^6.1.3"
+    typescript: "npm:^5.8.3"
+    vitest: "npm:^4.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@egen-civitas/esm-agent-guide@workspace:packages/framework/esm-agent-guide":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/esm-agent-guide@workspace:packages/framework/esm-agent-guide"
+  dependencies:
+    "@swc/cli": "npm:0.8.1"
+    "@swc/core": "npm:1.15.21"
+    "@types/node": "npm:^20"
+    concurrently: "npm:^9.2.1"
+    cross-env: "npm:^10.1.0"
+    rimraf: "npm:^6.1.3"
+    typescript: "npm:^5.8.3"
+    vitest: "npm:^4.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@egen-civitas/esm-agent-interaction@workspace:packages/framework/esm-agent-interaction":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/esm-agent-interaction@workspace:packages/framework/esm-agent-interaction"
+  dependencies:
+    "@swc/cli": "npm:0.8.1"
+    "@swc/core": "npm:1.15.21"
+    "@types/node": "npm:^20"
+    concurrently: "npm:^9.2.1"
+    cross-env: "npm:^10.1.0"
+    rimraf: "npm:^6.1.3"
+    typescript: "npm:^5.8.3"
+    vitest: "npm:^4.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@egen-civitas/esm-agent-overlay@workspace:packages/framework/esm-agent-overlay":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/esm-agent-overlay@workspace:packages/framework/esm-agent-overlay"
+  dependencies:
+    "@swc/cli": "npm:0.8.1"
+    "@swc/core": "npm:1.15.21"
+    "@types/node": "npm:^20"
+    concurrently: "npm:^9.2.1"
+    cross-env: "npm:^10.1.0"
+    rimraf: "npm:^6.1.3"
+    typescript: "npm:^5.8.3"
+    vitest: "npm:^4.1.2"
+  languageName: unknown
+  linkType: soft
+
 "@egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol"
+  dependencies:
+    "@swc/cli": "npm:0.8.1"
+    "@swc/core": "npm:1.15.21"
+    "@types/node": "npm:^20"
+    concurrently: "npm:^9.2.1"
+    cross-env: "npm:^10.1.0"
+    rimraf: "npm:^6.1.3"
+    typescript: "npm:^5.8.3"
+    vitest: "npm:^4.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@egen-civitas/esm-agent-runs@workspace:packages/framework/esm-agent-runs":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/esm-agent-runs@workspace:packages/framework/esm-agent-runs"
+  dependencies:
+    "@swc/cli": "npm:0.8.1"
+    "@swc/core": "npm:1.15.21"
+    "@types/node": "npm:^20"
+    concurrently: "npm:^9.2.1"
+    cross-env: "npm:^10.1.0"
+    rimraf: "npm:^6.1.3"
+    typescript: "npm:^5.8.3"
+    vitest: "npm:^4.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing"
   dependencies:
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"

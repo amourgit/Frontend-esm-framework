@@ -65,3 +65,25 @@ describe('events@1 étendus (B6)', () => {
     expect(p('app.x', 1, {}, 4)).not.toBeNull();
   });
 });
+
+describe('notifications / dialogs étendus (B7)', () => {
+  const n = (...a: unknown[]) => validateCall('notifications', 'show', a);
+  it('show : action {label, topic} validée', () => {
+    expect(n({ kind: 'info', title: 't', action: { label: 'Annuler', topic: 'app.demo.undo' } })).toBeNull();
+    expect(n({ kind: 'info', title: 't', action: { label: '', topic: 'app.demo.undo' } })).toContain('label');
+    expect(n({ kind: 'info', title: 't', action: { label: 'x', topic: 'Pas Valide' } })).toContain('topic');
+    expect(n({ kind: 'info', title: 't', action: { label: 'x', topic: 'a.b', onClick: 'js' } })).toContain('inconnu');
+    expect(n({ kind: 'info', title: 't', action: 'x' })).toContain('action');
+  });
+  it('dismiss : identifiant de toast', () => {
+    expect(validateCall('notifications', 'dismiss', ['theme.saved'])).toBeNull();
+    expect(validateCall('notifications', 'dismiss', ['a b'])).not.toBeNull();
+    expect(validateCall('notifications', 'dismiss', [])).not.toBeNull();
+  });
+  it('dialogs.alert : title + message seulement (pas de prompt)', () => {
+    expect(validateCall('dialogs', 'alert', [{ title: 't', message: 'm' }])).toBeNull();
+    expect(validateCall('dialogs', 'alert', [{ title: 't' }])).not.toBeNull();
+    expect(validateCall('dialogs', 'alert', [{ title: 't', message: 'm', danger: true }])).toContain('inconnu');
+    expect(validateCall('dialogs', 'prompt', [{ title: 't', message: 'm' }])).not.toBeNull();
+  });
+});

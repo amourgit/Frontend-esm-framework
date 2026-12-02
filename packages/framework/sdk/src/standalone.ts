@@ -15,6 +15,8 @@ export interface StandaloneOptions {
   flags?: Record<string, boolean>;
   /** Remplace `window.confirm` pour `dialogs.confirm`. */
   confirm?: (d: { title: string; message: string; danger?: boolean }) => boolean | Promise<boolean>;
+  /** Remplace `window.alert` pour `dialogs.alert`. */
+  alert?: (d: { title: string; message: string }) => void | Promise<void>;
   /** Reçoit `telemetry.log` / `telemetry.metric` (défaut : ignorés). */
   onTelemetry?: (kind: 'log' | 'metric', data: unknown[]) => void;
   /** Injectables pour les tests / hors navigateur. */
@@ -37,6 +39,7 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
   let closed = false;
   let seq = 0;
   let evtSeq = 0;
+  let toastSeq = 0;
   // Visibilité locale (spec §6.2 : `document.visibilitychange` en mode autonome).
   const doc = win?.document as (Document & { hidden?: boolean }) | undefined;
   const onVisibility = () => emit('lifecycle', 'visibility', !doc?.hidden);
@@ -84,13 +87,20 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
         emit('events', `@${topic as string}`, { topic, payload, meta });
       },
     },
-    notifications: { show: () => ({ displayed: false }) },
+    // Hors Shell, personne n'affiche le toast : `displayed:false` (l'app l'affiche via `notify(toast, local)`) ; `closed` vaut « api ».
+    notifications: { show: ([n]) => ({ displayed: false, id: ((n as Json).id as string | undefined) ?? `n-${++toastSeq}`, reason: 'api' }), dismiss: () => undefined },
     dialogs: {
       confirm: async ([d]) => {
         if (opts.confirm) return !!(await opts.confirm(d as never));
         const g = globalThis as { confirm?: (m: string) => boolean };
         if (typeof g.confirm === 'function') return g.confirm(String((d as Json).message));
         throw unsupported('dialogs.confirm');
+      },
+      alert: async ([d]) => {
+        if (opts.alert) return void (await opts.alert(d as never));
+        const g = globalThis as { alert?: (m: string) => void };
+        if (typeof g.alert === 'function') return void g.alert(String((d as Json).message));
+        throw unsupported('dialogs.alert');
       },
     },
     navigation: {

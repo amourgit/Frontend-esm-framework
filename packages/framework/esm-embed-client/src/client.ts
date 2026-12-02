@@ -1,6 +1,6 @@
 import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
-import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type EgenEvent, type LifecycleState, type PublishOptions, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type EgenEvent, type NotificationAction, type NotificationCloseReason, type LifecycleState, type PublishOptions, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
 export type JsonObject = Record<string, unknown>;
@@ -18,6 +18,8 @@ export interface ExtensionInfo {
 export interface NotificationInput {
   /** Clé de dédoublonnage facultative (un même `id` ne produit pas deux toasts rapprochés). */
   id?: string;
+  /** Bouton du toast : le Shell publie `topic` sur le bus d'événements que l'app écoute (aucun code exécuté par le Shell). */
+  action?: NotificationAction;
   kind: 'info' | 'success' | 'warning' | 'error';
   title: string;
   subtitle?: string;
@@ -35,6 +37,15 @@ const newCorrelationId = (): string => {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   return c?.randomUUID ? c.randomUUID() : `req-${Date.now().toString(36)}-${(++correlationSeq).toString(36)}`;
 };
+
+/** Suivi d'un toast affiché par le Shell. `closed` n'est JAMAIS pendante ni rejetée : elle se résout à la fermeture, ou avec `api` si la connexion tombe. */
+export interface NotificationHandle {
+  readonly id: string;
+  /** `false` : le Shell ne l'a pas affiché (doublon ou absence de Core) ; `closed` est alors déjà résolue. */
+  readonly displayed: boolean;
+  readonly closed: Promise<NotificationCloseReason>;
+  dismiss(): Promise<void>;
+}
 
 /** Sujet d'événements typé (`events.define`). */
 export interface TypedTopic<T> {
@@ -78,6 +89,8 @@ export class EgenClient {
   private readonly closingHandlers = new Set<() => void | Promise<void>>();
   private readonly errorHandlers = new Set<(e: EmbedError) => void>();
   private readonly stateHandlers = new Set<(s: LifecycleState) => void>();
+  private readonly toasts = new Map<string, Array<(r: NotificationCloseReason) => void>>();
+  private toastSub: Promise<boolean> | undefined;
   private _state: LifecycleState;
 
   constructor(init: ClientInit) {
@@ -120,8 +133,19 @@ export class EgenClient {
     await Promise.race([run, new Promise<void>((res) => (setTimeout(res, CLOSING_BUDGET_MS) as any).unref?.())]);
   }
 
+  private onToastClosed(e: { id: string; reason: NotificationCloseReason }): void {
+    const waiters = this.toasts.get(e.id);
+    const first = waiters?.shift();
+    if (!waiters?.length) this.toasts.delete(e.id);
+    first?.(e.reason);
+  }
+
   /** @internal Fermeture du transport (bye, heartbeat, local). */
   _onClosed(reason: string): void {
+    for (const [id, waiters] of [...this.toasts]) {
+      this.toasts.delete(id);
+      waiters.forEach((w) => w('api')); // connexion perdue : plus personne ne fermera le toast
+    }
     if (reason === 'HEARTBEAT') this.emitError(new EmbedError('TIMEOUT', 'Le Shell ne répond plus (heartbeat)'));
     this.setState('closed');
   }
@@ -386,11 +410,39 @@ export class EgenClient {
     };
   })(this);
   readonly notifications = {
-    /** Envoie le toast au Core, qui l'affiche en temps réel, attribué à cette app. `displayed: false` : non affiché (doublon). */
-    show: (n: NotificationInput) => this.call<{ displayed: boolean }>('notifications', 'show', [n]),
+    /**
+     * Envoie le toast au Core, qui l'affiche en temps réel, attribué à cette app. Résout une poignée : `displayed: false` si non
+     * affiché (doublon), `closed` quand il se ferme (`user | timeout | api | deduplicated`), `dismiss()` pour le fermer.
+     */
+    show: async (n: NotificationInput): Promise<NotificationHandle> => {
+      // Abonnement AVANT l'envoi : une fermeture très rapide ne peut pas être manquée.
+      this.toastSub ??= this.on('notifications', 'closed', (e) => this.onToastClosed(e as { id: string; reason: NotificationCloseReason })).then(
+        () => true,
+        () => false, // Shell plus ancien : pas d'événement `closed`
+      );
+      const live = await this.toastSub;
+      const r = await this.call<{ displayed: boolean; id?: string; reason?: NotificationCloseReason } | undefined>('notifications', 'show', [n]);
+      const id = r?.id ?? n.id ?? '';
+      const displayed = r?.displayed !== false;
+      const closed = new Promise<NotificationCloseReason>((resolve) => {
+        if (!displayed) return resolve(r?.reason ?? 'deduplicated');
+        if (!live) {
+          // Sans événement `closed` du Shell, la promesse ne doit pas rester pendante : fermeture estimée à `timeoutMs`.
+          const t = setTimeout(() => resolve('timeout'), n.timeoutMs || 6000);
+          (t as { unref?: () => void }).unref?.();
+          return;
+        }
+        const waiters = this.toasts.get(id) ?? [];
+        waiters.push(resolve);
+        this.toasts.set(id, waiters);
+      });
+      return { id, displayed, closed, dismiss: () => (displayed ? this.call<void>('notifications', 'dismiss', [id]) : Promise.resolve()) };
+    },
   };
   readonly dialogs = {
     confirm: (d: { title: string; message: string; danger?: boolean }) => this.call<boolean>('dialogs', 'confirm', [d]),
+    /** Information à acquitter (pas de choix). Pas de `prompt` : le Shell n'affiche aucun champ de saisie pour une app. */
+    alert: (d: { title: string; message: string }) => this.call<void>('dialogs', 'alert', [d]),
   };
   readonly flags = {
     isEnabled: (name: string) => this.call<boolean>('flags', 'isEnabled', [name]),

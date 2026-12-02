@@ -1,4 +1,4 @@
-import type { PublishOptions } from '@egen-civitas/esm-embed-protocol';
+import type { NotificationCloseReason, PublishOptions } from '@egen-civitas/esm-embed-protocol';
 export type Unsub = () => void;
 
 /** Valeur lisible et observable fournie par le Core. */
@@ -22,6 +22,15 @@ export interface CallerContext {
   moduleName: string;
 }
 
+/** Ce que le Core peut renvoyer de `show` pour suivre son toast (tout est optionnel : renvoyer `void`/`boolean` reste valide). */
+export interface NotificationShown {
+  displayed?: boolean;
+  /** Résolue à la fermeture du toast, avec sa cause. Absente : l'hôte estime la fermeture à `timeoutMs` (6 s par défaut). */
+  closed?: Promise<NotificationCloseReason>;
+  /** Ferme le toast sur demande de l'app (`dismiss`). */
+  dismiss?: () => void;
+}
+
 export interface NotificationInput {
   /** Clé de dédoublonnage facultative : un même `id` ne produit pas deux toasts rapprochés. */
   id?: string;
@@ -29,6 +38,8 @@ export interface NotificationInput {
   title: string;
   subtitle?: string;
   timeoutMs?: number;
+  /** Bouton du toast : le Shell publie `topic` sur le bus d'événements (aucun code n'est exécuté). */
+  action?: { label: string; topic: string };
 }
 
 export interface ExtensionInfo {
@@ -60,8 +71,12 @@ export interface HostProviders {
     subscribe(topic: string, cb: (payload: unknown, meta?: EventMetaIn) => void, ctx?: CallerContext): Unsub;
   };
   /** Affiche le toast dans l'interface du Core ; retourne `false` si non affiché (doublon, etc.). Le Core attribue le toast à son app d'origine. */
-  notifications?: { show(n: NotificationInput, ctx: CallerContext): void | boolean | Promise<void | boolean> };
-  dialogs?: { confirm(d: { title: string; message: string; danger?: boolean }, ctx: CallerContext): boolean | Promise<boolean> };
+  notifications?: { show(n: NotificationInput, ctx: CallerContext): void | boolean | NotificationShown | Promise<void | boolean | NotificationShown> };
+  dialogs?: {
+    confirm(d: { title: string; message: string; danger?: boolean }, ctx: CallerContext): boolean | Promise<boolean>;
+    /** Information à acquitter. Absente : `dialogs.alert` n'est pas servie (`UNKNOWN_METHOD`) — jamais simulée par un `confirm`. */
+    alert?(d: { title: string; message: string }, ctx: CallerContext): void | Promise<void>;
+  };
   /** Extensions attachées à un slot du Core (apps internes, framework, autres apps) : métadonnées seulement, jamais le rendu. */
   extensions?: { list(slot: string): ExtensionInfo[] | Promise<ExtensionInfo[]>; subscribe?(slot: string, cb: (list: ExtensionInfo[]) => void): Unsub };
   telemetry?: {

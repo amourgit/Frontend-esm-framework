@@ -12,8 +12,8 @@ Protocole : **2** · Capacités : **11**
 | [`locale`](#locale) | 1 | oui | `get` | `change` | — |
 | [`navigation`](#navigation) | 1 | oui | `report`, `navigate`, `current`, `exists`, `back`, `canGoBack`, `intent`, `notFound`, `setTitle`, `resize` | `goto` | — |
 | [`events`](#events) | 1 | non | `publish` | *(dynamiques)* | `publish`, `subscribe` |
-| [`notifications`](#notifications) | 1 | non | `show` | — | — |
-| [`dialogs`](#dialogs) | 1 | non | `confirm` | — | — |
+| [`notifications`](#notifications) | 1 | non | `show`, `dismiss` | `closed` | — |
+| [`dialogs`](#dialogs) | 1 | non | `confirm`, `alert` | — | — |
 | [`flags`](#flags) | 1 | non | `isEnabled` | `change` | `names` |
 | [`config`](#config) | 1 | oui | `get` | `change` | — |
 | [`telemetry`](#telemetry) | 1 | oui | `log`, `metric` | — | — |
@@ -86,6 +86,9 @@ Protocole : **2** · Capacités : **11**
 | Méthode | Sens |
 |---|---|
 | `notifications.show` | app → hôte |
+| `notifications.dismiss` | app → hôte |
+
+Événements : `closed`
 
 ## dialogs
 
@@ -95,6 +98,7 @@ Protocole : **2** · Capacités : **11**
 | Méthode | Sens |
 |---|---|
 | `dialogs.confirm` | app → hôte |
+| `dialogs.alert` | app → hôte |
 
 ## flags
 

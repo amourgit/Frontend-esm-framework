@@ -165,14 +165,14 @@ describe('toasts partagés (le Core est l’afficheur)', () => {
     const shown: Array<{ n: any; from: string }> = [];
     const providers: HostProviders = { notifications: { show: (n, ctx) => void shown.push({ n, from: ctx.moduleName }) } };
     const { client } = await h({ providers, requested: ['notifications'], approved: { notifications: {} } });
-    await expect(client.notifications.show({ kind: 'success', title: 'Enregistré', id: 'theme.saved' })).resolves.toEqual({ displayed: true });
+    await expect(client.notifications.show({ kind: 'success', title: 'Enregistré', id: 'theme.saved' })).resolves.toMatchObject({ displayed: true, id: 'theme.saved' });
     expect(shown).toEqual([{ n: { kind: 'success', title: 'Enregistré', id: 'theme.saved' }, from: '@acme/esm-demo-app' }]);
   });
 
   it('un doublon écarté par le Core (provider → false) est signalé : displayed false', async () => {
     const providers: HostProviders = { notifications: { show: () => false } };
     const { client } = await h({ providers, requested: ['notifications'], approved: { notifications: {} } });
-    await expect(client.notifications.show({ kind: 'info', title: 'x', id: 'dup' })).resolves.toEqual({ displayed: false });
+    await expect(client.notifications.show({ kind: 'info', title: 'x', id: 'dup' })).resolves.toMatchObject({ displayed: false, id: 'dup' });
   });
 
   it('anti-spam : au-delà de la fenêtre (rate) → RATE_LIMITED, le Core n’affiche pas', async () => {

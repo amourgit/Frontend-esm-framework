@@ -182,6 +182,17 @@ describe('mode autonome — la même API sans Shell', () => {
     expect(local).toHaveBeenCalledOnce();
   });
 
+  it('notifications étendues : poignée (displayed false, closed « api »), dismiss sans effet ; dialogs.alert', async () => {
+    const seen: unknown[] = [];
+    const { app } = await make({ alert: (d: unknown) => void seen.push(d) });
+    const h = await app.notifications.show({ kind: 'info', title: 'x', action: { label: 'Annuler', topic: 'app.x.undo' } });
+    expect(h).toMatchObject({ displayed: false });
+    await expect(h.closed).resolves.toBe('api');
+    await expect(h.dismiss()).resolves.toBeUndefined();
+    await app.dialogs.alert({ title: 'Info', message: 'Fini' });
+    expect(seen).toEqual([{ title: 'Info', message: 'Fini' }]);
+  });
+
   it('dialogs.confirm : callback fourni, sinon UNSUPPORTED_IN_MODE', async () => {
     const { app } = await make({ confirm: () => true });
     await expect(app.dialogs.confirm({ title: 't', message: 'm' })).resolves.toBe(true);

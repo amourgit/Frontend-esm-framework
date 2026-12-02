@@ -178,11 +178,21 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
           if (!str(o.title, 200)) return 'title : texte ≤ 200 attendu';
           if (o.subtitle !== undefined && !str(o.subtitle, 500)) return 'subtitle : texte ≤ 500 attendu';
           if (o.timeoutMs !== undefined && !(typeof o.timeoutMs === 'number' && o.timeoutMs >= 0 && o.timeoutMs <= 60_000)) return 'timeoutMs : 0 à 60000';
+          // `action` (B7) ne déclenche aucun code : le Shell publie `topic` sur le bus d'événements, que l'app écoute.
+          if (o.action !== undefined) {
+            if (!isPlainObject(o.action)) return 'action : objet attendu';
+            if (!str(o.action.label, 100)) return 'action.label : texte ≤ 100 attendu';
+            if (!isTopic(o.action.topic)) return 'action.topic : sujet attendu (minuscules, chiffres, . _ -)';
+            for (const k of Object.keys(o.action)) if (k !== 'label' && k !== 'topic') return `action : champ inconnu « ${k.slice(0, 20)} »`;
+          }
           return null;
         }),
       ),
+      // Fermeture anticipée d'un toast de cette app (B7) ; sans effet sur un id inconnu.
+      dismiss: m((a) => (a.length === 1 && typeof a[0] === 'string' && /^[A-Za-z0-9._:-]{1,100}$/.test(a[0]) ? null : 'id : [A-Za-z0-9._:-], ≤ 100')),
     },
-    events: [],
+    // `closed` : `{ id, reason }` quand un toast se ferme (user | timeout | api | deduplicated).
+    events: ['closed'],
     listKeys: {},
     listDefaults: {},
   },
@@ -195,6 +205,14 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
         objectArg(a, (o) => {
           if (!str(o.title, 200) || !str(o.message, 2000)) return 'title et message attendus';
           if (o.danger !== undefined && typeof o.danger !== 'boolean') return 'danger : booléen attendu';
+          return null;
+        }),
+      ),
+      // `alert` (B7) : information à acquitter, sans choix. Pas de `prompt` : le Shell n'affiche aucun champ de saisie pour une app.
+      alert: m((a) =>
+        objectArg(a, (o) => {
+          if (!str(o.title, 200) || !str(o.message, 2000)) return 'title et message attendus';
+          for (const k of Object.keys(o)) if (k !== 'title' && k !== 'message') return `champ inconnu « ${k.slice(0, 20)} »`;
           return null;
         }),
       ),

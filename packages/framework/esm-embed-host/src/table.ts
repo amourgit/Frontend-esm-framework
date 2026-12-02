@@ -10,13 +10,14 @@ import {
   type GrantConfig,
   type HandlerTable,
   type NavigateOptions,
+  type NotificationCloseReason,
   type PublishOptions,
   type NavigationResult,
   type RouteInfo,
   type SubscribeHandler,
 } from '@egen-civitas/esm-embed-protocol';
 import type { Bus } from './bus.js';
-import type { CallerContext, HostProviders } from './providers.js';
+import type { CallerContext, HostProviders, NotificationShown } from './providers.js';
 
 /** Actions du Shell pilotées par les capacités `navigation` et `lifecycle`. */
 export interface HostControls {
@@ -103,14 +104,42 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     // Anti-spam : une iframe ne doit pas pouvoir inonder l'interface du Core (ni imiter des messages système en rafale).
     const policy = notificationPolicy(cfgOf.get('notifications'));
     const allow = createSlidingLimiter(policy.rate.max, policy.rate.perSeconds);
+    const open = new Map<string, { dismiss(): void }>(); // toasts encore ouverts de cette app, par id
     table.notifications = {
       show: async (n: any) => {
         if (!allow()) throw new EmbedError('RATE_LIMITED', 'Trop de notifications');
-        return { displayed: (await p.notifications!.show(n, ctx)) !== false };
+        const r = await p.notifications!.show(n, ctx);
+        const shown: NotificationShown = r !== null && typeof r === 'object' ? r : {};
+        const id: string = n.id ?? `n-${++toastSeq}`;
+        if (r === false || shown.displayed === false) return { displayed: false, id, reason: 'deduplicated' as const };
+        let settled = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const finish = (reason: NotificationCloseReason) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          if (open.get(id) === handle) open.delete(id);
+          c.channel.emit('notifications.closed', { id, reason });
+        };
+        const handle = { dismiss: () => (shown.dismiss?.(), finish('api')) };
+        open.set(id, handle);
+        if (shown.closed) shown.closed.then(finish, () => finish('api'));
+        else {
+          // Le Core ne dit pas quand le toast se ferme : fermeture estimée à `timeoutMs` (la promesse `closed` n'est jamais pendante).
+          timer = setTimeout(() => finish('timeout'), n.timeoutMs || DEFAULT_TOAST_MS);
+          (timer as { unref?: () => void }).unref?.();
+        }
+        return { displayed: true, id };
       },
+      dismiss: (id: string) => open.get(id)?.dismiss(),
     };
   }
-  if (cfgOf.has('dialogs') && p.dialogs) table.dialogs = { confirm: async (d: any) => !!(await p.dialogs!.confirm(d, ctx)) };
+  if (cfgOf.has('dialogs') && p.dialogs) {
+    table.dialogs = {
+      confirm: async (d: any) => !!(await p.dialogs!.confirm(d, ctx)),
+      ...(p.dialogs.alert ? { alert: async (d: any) => void (await p.dialogs!.alert!(d, ctx)) } : {}),
+    };
+  }
   if (cfgOf.has('extensions') && p.extensions) {
     const discover = list(cfgOf.get('extensions'), 'discover');
     table.extensions = {
@@ -175,6 +204,8 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
       case 'navigation':
       case 'lifecycle':
         return c.channel.on(ev, emit);
+      case 'notifications':
+        return c.channel.on('notifications.closed', emit);
       default:
         return undefined;
     }
@@ -186,6 +217,8 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
   };
 }
 
+let toastSeq = 0;
+const DEFAULT_TOAST_MS = 6000;
 let idSeq = 0;
 /** Identifiant d'événement quand le bus n'en fournit pas : unique pour la session de l'hôte. */
 function randomId(): string {

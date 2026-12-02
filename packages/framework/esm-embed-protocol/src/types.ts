@@ -208,3 +208,13 @@ export interface EgenEvent<T = unknown> {
   payload: T;
   meta: EventMeta;
 }
+
+/* ───────── Notifications étendues (notifications@1, spec §4.1) ───────── */
+
+export type NotificationCloseReason = 'user' | 'timeout' | 'api' | 'deduplicated';
+
+/** Action d'un toast : ne déclenche AUCUN code, le Shell publie `topic` sur le bus d'événements que l'app écoute. */
+export interface NotificationAction {
+  label: string;
+  topic: string;
+}

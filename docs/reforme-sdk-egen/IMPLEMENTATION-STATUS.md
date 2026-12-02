@@ -14,11 +14,12 @@
 | B6 | Événements étendus : `meta.source` non falsifiable, `to`, `correlationId`, `v`, `on`, `once`, `request`/`respond`, `define`, bus de référence `createEventBus` | **Livré** | protocole, client, hôte, SDK (autonome) ; pont du Core dans `Frontend-esm-core` |
 | B7 | Notifications : `NotificationHandle` (`closed`, `dismiss`), `action`, `dialogs.alert` | **Livré** (hôte, client, SDK) | l'affichage de `action`/`alert` et la fourniture de `closed`/`dismiss` restent à brancher dans l'interface du Core |
 | B8 | Locale (`set`, `fallbackChain`, `format.*`) ; Config (`getValue`, `environment`) | **Livré** | protocole, client, hôte (`locales`, `defaultLocale`, `providers.environment`, `providers.locale.set`), SDK autonome ; branchement de `set`/`environment` dans le Core à faire |
-| B9 | Télémétrie (`error`, `trace`, `health`) | À faire | |
+| B9 | Télémétrie : `error`, `trace`, `health` ; politique opérateur (`levels`, `sampleRate`), plafonds (message 2000, pile 4096, contexte 8 Kio), masquage `redact` ; `diagnose()` enrichi (`rttMs`, `recentErrors`) | **Livré** | protocole (`telemetry.ts`), client, hôte, SDK autonome |
+| A6 | Audit du Shell sans charge utile (`HostProviders.audit`) | **Livré** | hôte (`connection.ts`, `table.ts`), type `AuditEvent` |
 | B10 | Adaptateurs React / Vue | À faire | |
 | B11 | CLI | À faire | |
 | B12 | `createTestShell` | À faire | |
-| A1, A4–A6 | Reste du lot A | À faire | |
+| A1, A4, A5 | Reste du lot A | À faire | |
 
 ## Règles de livraison
 Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests, typescript, nommage, publint et attw verts avant push.
@@ -33,6 +34,10 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 
 - **B8 — `locale.set`** est une demande : refusée (`DENIED`) sans `write: true` dans le grant **approuvé par l'opérateur** (une app ne peut pas se l'attribuer), non servie (`UNKNOWN_METHOD`) si le Core ne sait pas changer la langue. `format.*` utilise la langue du Shell mise en cache à la connexion (préchargement automatique de `locale.get` + `change`).
 - **B8 — `config.environment`** : clés fermées `{ name, appBaseUrl }` (D-09) ; toute autre clé du fournisseur est supprimée, une valeur invalide donne `INTERNAL`. `getValue` est calculé côté client sur `config.get()` ; les chemins `__proto__`/`constructor`/`prototype` et les propriétés héritées sont refusés. La **versionnée** (`configVersion`) de la spec §10 n'est pas faite : elle dépend du manifeste v2 côté Shell.
+
+- **A6 — audit** : les événements décrivent qui/quoi/résultat/durée (`connection.opened|closed`, `call`, `subscribe`), jamais les arguments, valeurs, sujets d'événements ni identifiants de toast (testé sur un secret injecté). Les appels refusés avant d'atteindre l'hôte (capacité non accordée côté client) ne sont pas visibles du Shell.
+- **B9 — `error`/`trace`/`health`** : sans fournisseur dédié, l'hôte les ramène à `log`/`metric` ; les erreurs, avertissements et `health` ne sont jamais échantillonnés. `trace` est « au mieux » : un échec d'envoi ne change jamais le résultat de la fonction mesurée.
+- **B9 — `diagnose()`** : la spec cite aussi les `limits` effectives ; la poignée de main ne les transmet pas, elles ne sont donc pas exposées (à traiter avec une évolution du protocole).
 
 ## Dette connue (hors périmètre des lots)
 - `lint` : règles jest-dom non respectées dans `esm-embed-client/src/react.test.tsx` et `esm-embed-host/src/host.test.ts` (corrections automatiques refusées : elles changent la sémantique des tests).

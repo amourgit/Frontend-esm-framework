@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPABILITIES, buildFallbackChain, validateCall, validateNavigateOptions } from './index.js';
+import { CAPABILITIES, buildFallbackChain, capContext, telemetryPolicy, truncateText, validateCall, validateNavigateOptions, validateTelemetryConfig } from './index.js';
 
 const v = (m: string, ...a: unknown[]) => validateCall('navigation', m, a);
 
@@ -103,5 +103,37 @@ describe('locale / config étendus (B8)', () => {
     expect(buildFallbackChain('fr-GA', { supported: ['fr', 'en'] })).toEqual(['fr', 'en']);
     expect(buildFallbackChain('de-DE', { supported: ['fr'] })).toEqual(['de-DE', 'de', 'en']); // rien de géré : chaîne complète plutôt que vide
     expect(buildFallbackChain('n’importe quoi')).toEqual(['en']);
+  });
+});
+
+describe('telemetry@1 étendue (B9)', () => {
+  const t = (m: string, ...a: unknown[]) => validateCall('telemetry', m, a);
+  it('error / trace / health : formes attendues', () => {
+    expect(t('error', { name: 'TypeError', message: 'x', stack: 's' })).toBeNull();
+    expect(t('error', { name: 'E', message: '' }, { k: 1 })).toBeNull();
+    expect(t('error', { name: '', message: 'x' })).not.toBeNull();
+    expect(t('error', { name: 'E', message: 'x'.repeat(2001) })).not.toBeNull();
+    expect(t('error', { name: 'E', message: 'x', stack: 'x'.repeat(4097) })).not.toBeNull();
+    expect(t('error', 'texte')).not.toBeNull();
+    expect(t('trace', 'chargement', 12.5, true)).toBeNull();
+    expect(t('trace', 'chargement', -1, true)).not.toBeNull();
+    expect(t('trace', 'chargement', 1, 'oui')).not.toBeNull();
+    expect(t('health', 'degraded', 'cache lent')).toBeNull();
+    expect(t('health', 'down')).not.toBeNull();
+    expect(t('health', 'ok', 'x'.repeat(501))).not.toBeNull();
+  });
+  it('politique : valeurs invalides → défaut, jamais d’erreur', () => {
+    expect(telemetryPolicy(undefined)).toEqual({ levels: ['debug', 'info', 'warn', 'error'], sampleRate: 1 });
+    expect(telemetryPolicy({ levels: ['warn', 'error', 'bruit'], sampleRate: 0.25 })).toEqual({ levels: ['warn', 'error'], sampleRate: 0.25 });
+    expect(telemetryPolicy({ sampleRate: 7 }).sampleRate).toBe(1);
+    expect(validateTelemetryConfig({ levels: ['x'], sampleRate: 2 })).toHaveLength(2);
+    expect(validateTelemetryConfig({ levels: ['warn'], sampleRate: 0.5 })).toEqual([]);
+  });
+  it('troncature et plafond de contexte', () => {
+    expect(truncateText('abcdef', 4)).toBe('abc…');
+    expect(truncateText('ab', 4)).toBe('ab');
+    expect(capContext({ a: 1 })).toEqual({ a: 1 });
+    expect(capContext({ big: 'x'.repeat(9000) })).toEqual({ _truncated: true });
+    expect(capContext(undefined)).toBeUndefined();
   });
 });

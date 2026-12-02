@@ -119,6 +119,7 @@ const INTENT_SLUG = /^[a-z0-9]+(-[a-z0-9]+)+$/;
 
 const KINDS = ['info', 'success', 'warning', 'error'];
 const LEVELS = ['debug', 'info', 'warn', 'error'];
+const HEALTH = ['ok', 'degraded', 'failing'];
 
 const m = (validate: Validator, direction?: MethodDescriptor['direction']): MethodDescriptor => ({ validate, direction });
 
@@ -273,6 +274,16 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
     methods: {
       log: m((a) => (a.length >= 2 && a.length <= 3 && LEVELS.includes(a[0] as string) && str(a[1], 2000) && (a[2] === undefined || isPlainObject(a[2])) ? null : 'log(level, message, ctx?)')),
       metric: m((a) => (a.length >= 2 && a.length <= 3 && str(a[0], 100) && typeof a[1] === 'number' && Number.isFinite(a[1]) && (a[2] === undefined || isPlainObject(a[2])) ? null : 'metric(name, value, tags?)')),
+      // B9 — erreur structurée (message ≤ 2000, pile ≤ 4096 tronquées côté client ET hôte), mesure d'une opération, état de santé.
+      error: m((a) => {
+        const e = a[0];
+        if (a.length < 1 || a.length > 2 || !isPlainObject(e)) return 'error({ name, message, stack? }, ctx?)';
+        if (!str(e.name, 100) || typeof e.message !== 'string' || e.message.length > 2000) return 'error : name ≤ 100 et message ≤ 2000 attendus';
+        if (e.stack !== undefined && !(typeof e.stack === 'string' && e.stack.length <= 4096)) return 'error.stack : texte ≤ 4096 attendu';
+        return a[1] === undefined || isPlainObject(a[1]) ? null : 'ctx : objet attendu';
+      }),
+      trace: m((a) => (a.length >= 3 && a.length <= 4 && str(a[0], 100) && typeof a[1] === 'number' && Number.isFinite(a[1]) && a[1] >= 0 && typeof a[2] === 'boolean' && (a[3] === undefined || isPlainObject(a[3])) ? null : 'trace(name, durationMs, ok, ctx?)')),
+      health: m((a) => (a.length >= 1 && a.length <= 2 && HEALTH.includes(a[0] as string) && (a[1] === undefined || (typeof a[1] === 'string' && a[1].length <= 500)) ? null : "health('ok' | 'degraded' | 'failing', detail ≤ 500?)")),
     },
     events: [],
     listKeys: {},

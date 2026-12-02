@@ -1,5 +1,9 @@
 import {
+  TELEMETRY_LIMITS,
   buildFallbackChain,
+  capContext,
+  telemetryPolicy,
+  truncateText,
   CAPABILITIES,
   createSlidingLimiter,
   notificationPolicy,
@@ -11,6 +15,7 @@ import {
   type GrantConfig,
   type HandlerTable,
   type EnvironmentInfo,
+  type AuditOutcome,
   type NavigateOptions,
   type NotificationCloseReason,
   type PublishOptions,
@@ -33,6 +38,8 @@ export interface HostControls {
   canGoBack?(): boolean | Promise<boolean>;
   /** Langues gérées par l'app (`manifest.locales`) et langue par défaut du Shell : alimentent `locale.fallbackChain`. */
   locales?: { supported?: string[]; default?: string };
+  /** Source d'aléa de l'échantillonnage de télémétrie (défaut `Math.random`) ; injectable pour des tests déterministes. */
+  random?: () => number;
   intent?(slug: string, params?: Record<string, unknown>, options?: NavigateOptions): NavigationResult | Promise<NavigationResult>;
   /** L'app signale une page introuvable (`path` : chemin de l'app, absent = page courante). */
   notFound?(path?: string): void;
@@ -183,9 +190,47 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     };
   }
   if (cfgOf.has('telemetry')) {
+    const policy = telemetryPolicy(cfgOf.get('telemetry'));
+    const random = c.random ?? Math.random;
+    const sampled = () => policy.sampleRate >= 1 || random() < policy.sampleRate;
+    /** Plafonne le contexte (8 Kio) puis laisse le Shell le masquer ; si le masquage échoue, les données sont abandonnées. */
+    const clean = (data: Record<string, unknown> | undefined, kind: 'log' | 'metric' | 'error' | 'trace'): Record<string, unknown> | undefined => {
+      const capped = capContext(data);
+      if (!capped || !p.telemetry?.redact) return capped;
+      try {
+        return p.telemetry.redact(capped, kind, ctx);
+      } catch {
+        return undefined;
+      }
+    };
     table.telemetry = {
-      log: (level: any, message: string, extra?: Record<string, unknown>) => void p.telemetry?.log(level, message, extra, ctx),
-      metric: (name: string, value: number, tags?: Record<string, unknown>) => void p.telemetry?.metric(name, value, tags, ctx),
+      log: (level: any, message: string, extra?: Record<string, unknown>) => {
+        if (!policy.levels.includes(level)) return; // niveau non autorisé par l'opérateur : ignoré sans erreur
+        if ((level === 'debug' || level === 'info') && !sampled()) return;
+        p.telemetry?.log(level, truncateText(message, TELEMETRY_LIMITS.message), clean(extra, 'log'), ctx);
+      },
+      metric: (name: string, value: number, tags?: Record<string, unknown>) => {
+        if (!sampled()) return;
+        p.telemetry?.metric(name, value, clean(tags, 'metric'), ctx);
+      },
+      // Erreurs et santé ne sont jamais échantillonnées : on ne perd pas un signal de panne.
+      error: (e: { name: string; message: string; stack?: string }, extra?: Record<string, unknown>) => {
+        const err = { name: truncateText(e.name, 100), message: truncateText(e.message, TELEMETRY_LIMITS.message), ...(e.stack !== undefined ? { stack: truncateText(e.stack, TELEMETRY_LIMITS.stack) } : {}) };
+        const data = clean(extra, 'error');
+        if (p.telemetry?.error) p.telemetry.error(err, data, ctx);
+        else p.telemetry?.log('error', `${err.name}: ${err.message}`, { errorType: err.name, ...(err.stack ? { stack: err.stack } : {}), ...(data ?? {}) }, ctx);
+      },
+      trace: (name: string, durationMs: number, ok: boolean, extra?: Record<string, unknown>) => {
+        if (!sampled()) return;
+        const data = clean(extra, 'trace');
+        if (p.telemetry?.trace) p.telemetry.trace(name, durationMs, ok, data, ctx);
+        else p.telemetry?.metric(`trace.${name}`, durationMs, { ok, ...(data ?? {}) }, ctx);
+      },
+      health: (status: 'ok' | 'degraded' | 'failing', detail?: string) => {
+        const d = detail === undefined ? undefined : truncateText(detail, TELEMETRY_LIMITS.detail);
+        if (p.telemetry?.health) p.telemetry.health(status, d, ctx);
+        else p.telemetry?.log(status === 'ok' ? 'info' : status === 'degraded' ? 'warn' : 'error', `health: ${status}`, d === undefined ? undefined : { detail: d }, ctx);
+      },
     };
   }
   if (cfgOf.has('navigation')) {
@@ -244,9 +289,41 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     }
   };
 
+  const audit = (e: Parameters<NonNullable<HostProviders['audit']>>[0]) => {
+    try {
+      p.audit?.(e);
+    } catch {
+      /* l'audit n'interrompt jamais un appel */
+    }
+  };
+  if (p.audit) {
+    // Chaque méthode servie est enveloppée : qui (module), quoi (capacité.méthode), résultat, durée — jamais les arguments.
+    for (const [capability, methods] of Object.entries(table)) {
+      for (const [method, fn] of Object.entries(methods)) {
+        methods[method] = async (...args: unknown[]) => {
+          const ts = Date.now();
+          let outcome: AuditOutcome = 'ok';
+          try {
+            return await fn(...args);
+          } catch (e) {
+            outcome = e instanceof EmbedError ? e.code : 'INTERNAL';
+            throw e;
+          } finally {
+            audit({ kind: 'call', moduleName: o.moduleName, ts, capability, method, outcome, durationMs: Date.now() - ts });
+          }
+        };
+      }
+    }
+  }
+  const auditedSubscribe: SubscribeHandler = (cap, ev, emit) => {
+    const off = subscribe(cap, ev, emit);
+    audit({ kind: 'subscribe', moduleName: o.moduleName, ts: Date.now(), capability: cap, outcome: off ? 'ok' : 'DENIED' });
+    return off;
+  };
+
   return {
     table,
-    subscribe,
+    subscribe: p.audit ? auditedSubscribe : subscribe,
   };
 }
 

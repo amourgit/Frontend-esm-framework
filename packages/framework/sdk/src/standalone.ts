@@ -22,7 +22,7 @@ export interface StandaloneOptions {
   /** Remplace `window.alert` pour `dialogs.alert`. */
   alert?: (d: { title: string; message: string }) => void | Promise<void>;
   /** Reçoit `telemetry.log` / `telemetry.metric` (défaut : ignorés). */
-  onTelemetry?: (kind: 'log' | 'metric', data: unknown[]) => void;
+  onTelemetry?: (kind: 'log' | 'metric' | 'error' | 'trace' | 'health', data: unknown[]) => void;
   /** Injectables pour les tests / hors navigateur. */
   window?: Pick<Window, 'history' | 'document'> & { navigator?: { language?: string }; location?: Pick<Location, 'pathname' | 'search' | 'hash'>; open?: Window['open'] };
   /** Table des routes locale (`navigation.exists`, `NOT_FOUND`). Absente : `exists` indisponible. */
@@ -87,6 +87,9 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
     telemetry: {
       log: (a) => void opts.onTelemetry?.('log', a),
       metric: (a) => void opts.onTelemetry?.('metric', a),
+      error: (a) => void opts.onTelemetry?.('error', a),
+      trace: (a) => void opts.onTelemetry?.('trace', a),
+      health: (a) => void opts.onTelemetry?.('health', a),
     },
     lifecycle: { ready: () => undefined },
     extensions: { list: () => [] },

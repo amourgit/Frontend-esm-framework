@@ -16,7 +16,7 @@ Protocole : **2** · Capacités : **11**
 | [`dialogs`](#dialogs) | 1 | non | `confirm`, `alert` | — | — |
 | [`flags`](#flags) | 1 | non | `isEnabled` | `change` | `names` |
 | [`config`](#config) | 1 | oui | `get`, `environment` | `change` | — |
-| [`telemetry`](#telemetry) | 1 | oui | `log`, `metric` | — | — |
+| [`telemetry`](#telemetry) | 1 | oui | `log`, `metric`, `error`, `trace`, `health` | — | — |
 | [`extensions`](#extensions) | 1 | non | `list` | *(dynamiques)* | `discover`, `contribute` |
 | [`lifecycle`](#lifecycle) | 1 | oui | `ready`, `canLeave`, `closing` | `visibility`, `focus` | — |
 
@@ -138,6 +138,9 @@ Protocole : **2** · Capacités : **11**
 |---|---|
 | `telemetry.log` | app → hôte |
 | `telemetry.metric` | app → hôte |
+| `telemetry.error` | app → hôte |
+| `telemetry.trace` | app → hôte |
+| `telemetry.health` | app → hôte |
 
 ## extensions
 

@@ -226,3 +226,18 @@ export interface EnvironmentInfo {
   name: 'production' | 'staging' | 'development';
   appBaseUrl: string;
 }
+
+/* ───────── Audit du Shell (A6) : JAMAIS de charge utile ───────── */
+
+export type AuditOutcome = 'ok' | ErrorCode;
+
+/**
+ * Événements d'audit émis par l'hôte vers `HostProviders.audit`. Ils décrivent QUI a fait QUOI et avec quel résultat — jamais les
+ * arguments ni les valeurs retournées (aucune charge utile, aucun message, aucun sujet d'événement) : le journal d'un Shell ne doit
+ * pas devenir une copie des données des apps.
+ */
+export type AuditEvent =
+  | { kind: 'connection.opened'; moduleName: string; ts: number; granted: string[]; denied: Array<{ id: string; reason: string }> }
+  | { kind: 'connection.closed'; moduleName: string; ts: number; reason: string }
+  | { kind: 'call'; moduleName: string; ts: number; capability: string; method: string; outcome: AuditOutcome; durationMs: number }
+  | { kind: 'subscribe'; moduleName: string; ts: number; capability: string; outcome: 'ok' | 'DENIED' };

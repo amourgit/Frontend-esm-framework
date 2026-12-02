@@ -14,6 +14,10 @@ export interface Diagnosis {
   protocol: number | undefined;
   granted: string[];
   denied: CapabilityDenied[];
+  /** Dernière durée aller-retour observée avec le Shell (ms) ; absente avant le premier échange réussi. */
+  rttMs?: number;
+  /** Dernières erreurs de transport (code, date, capacité) — jamais de contenu. */
+  recentErrors: Array<{ code: string; ts: number; capability?: string }>;
   /** Pistes lisibles pour comprendre un comportement inattendu. */
   hints: string[];
 }
@@ -94,7 +98,8 @@ export class EgenApp {
       else if (d.reason === 'VERSION') hints.push(`« ${d.id} » : version de capacité non prise en charge par le Shell.`);
       else hints.push(`« ${d.id} » : inconnue du Shell (SDK plus récent que le Shell ?).`);
     }
-    return { mode: this.mode, state: this.state, connected: this.connected, moduleName: this.moduleName, sdkVersion: this.sdkVersion, protocol: this.client.protocol, granted: this.capabilities.granted, denied, hints };
+    const obs = this.client.diagnostics();
+    return { mode: this.mode, state: this.state, ...(obs.rttMs !== undefined ? { rttMs: obs.rttMs } : {}), recentErrors: [...obs.recentErrors], connected: this.connected, moduleName: this.moduleName, sdkVersion: this.sdkVersion, protocol: this.client.protocol, granted: this.capabilities.granted, denied, hints };
   }
 
   close(): void {

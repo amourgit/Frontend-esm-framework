@@ -10,3 +10,4 @@ export * from './negotiate.js';
 export * from './rpc.js';
 export * from './notifications.js';
 export * from './reference.js';
+export * from './telemetry.js';

@@ -31,6 +31,20 @@ export interface NotificationInput {
  * embarquée ; d'autres runtimes (autonome, test) fournissent la même forme — le client ne change pas.
  */
 const CLOSING_BUDGET_MS = 2000;
+const RECENT_ERRORS = 20;
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const TEXT_MAX = { message: 2000, stack: 4096 };
+const clip = (v: unknown, max: number): string => {
+  const s = typeof v === 'string' ? v : String(v);
+  return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
+};
+const safeString = (v: unknown): string => {
+  try {
+    return typeof v === 'object' && v !== null ? JSON.stringify(v) ?? String(v) : String(v);
+  } catch {
+    return Object.prototype.toString.call(v);
+  }
+};
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 function readPath(obj: unknown, path: string): unknown {
   let cur: unknown = obj;
@@ -101,6 +115,8 @@ export class EgenClient {
   private readonly toasts = new Map<string, Array<(r: NotificationCloseReason) => void>>();
   private toastSub: Promise<boolean> | undefined;
   private _locale: string | undefined;
+  private lastRttMs: number | undefined;
+  private readonly recent: Array<{ code: string; ts: number; capability?: string }> = [];
   private _state: LifecycleState;
 
   constructor(init: ClientInit) {
@@ -187,8 +203,10 @@ export class EgenClient {
     }
   }
 
-  private emitError(e: unknown): void {
+  private emitError(e: unknown, capability?: string): void {
     const err = e instanceof EmbedError ? e : new EmbedError('INTERNAL', e instanceof Error ? e.message : String(e));
+    this.recent.push({ code: err.code, ts: Date.now(), ...(capability ? { capability } : {}) });
+    if (this.recent.length > RECENT_ERRORS) this.recent.shift();
     for (const h of [...this.errorHandlers]) {
       try {
         h(err);
@@ -250,10 +268,17 @@ export class EgenClient {
   private call<T>(cap: CapabilityId, method: string, args: unknown[] = []): Promise<T> {
     if (!this.rpc || this.rpc.closed) return Promise.reject(new EmbedError('DENIED', this.connected ? 'Connexion fermée' : 'Application non connectée au Shell EGEN'));
     if (!this.granted.has(cap)) return Promise.reject(new EmbedError('DENIED', `Capacité non accordée : ${cap}`));
-    return this.rpc.call<T>(cap, method, args).catch((e) => {
-      if (e instanceof EmbedError && REPORTED_CODES.has(e.code)) this.emitError(e);
-      throw e;
-    });
+    const t0 = now();
+    return this.rpc.call<T>(cap, method, args).then(
+      (r) => {
+        this.lastRttMs = Math.round(now() - t0);
+        return r;
+      },
+      (e) => {
+        if (e instanceof EmbedError && REPORTED_CODES.has(e.code)) this.emitError(e, cap);
+        throw e;
+      },
+    );
   }
 
   private async on(cap: CapabilityId, ev: string, cb: (v: any) => void): Promise<Unsubscribe> {
@@ -504,7 +529,40 @@ export class EgenClient {
   readonly telemetry = {
     log: (level: 'debug' | 'info' | 'warn' | 'error', message: string, ctx?: JsonObject) => this.call<void>('telemetry', 'log', ctx ? [level, message, ctx] : [level, message]),
     metric: (name: string, value: number, tags?: JsonObject) => this.call<void>('telemetry', 'metric', tags ? [name, value, tags] : [name, value]),
+    /**
+     * Rapporte une erreur (objet `Error` ou toute valeur). Message et pile sont TRONQUÉS (2000 / 4096) : aucune donnée n'est
+     * transmise en entier. Attention à ne pas mettre de donnée personnelle dans `ctx` : le Shell peut le masquer, pas le deviner.
+     */
+    error: (err: unknown, ctx?: JsonObject) => {
+      const e = err instanceof Error ? err : undefined;
+      const payload = { name: clip(e?.name || 'Error', 100), message: clip(e?.message ?? (typeof err === 'string' ? err : safeString(err)), TEXT_MAX.message), ...(e?.stack ? { stack: clip(e.stack, TEXT_MAX.stack) } : {}) };
+      return this.call<void>('telemetry', 'error', ctx ? [payload, ctx] : [payload]);
+    },
+    /**
+     * Mesure `fn` (durée en ms, succès ou échec) et la rapporte au Shell SANS jamais en gêner le résultat : la valeur (ou l'exception)
+     * de `fn` est rendue telle quelle, l'envoi est « au mieux » et ses échecs sont ignorés.
+     */
+    trace: async <T>(name: string, fn: () => T | Promise<T>, ctx?: JsonObject): Promise<T> => {
+      const t0 = now();
+      let ok = true;
+      try {
+        return await fn();
+      } catch (e) {
+        ok = false;
+        throw e;
+      } finally {
+        const args = [name, Math.max(0, Math.round((now() - t0) * 100) / 100), ok, ...(ctx ? [ctx] : [])];
+        this.call<void>('telemetry', 'trace', args).catch(() => undefined);
+      }
+    },
+    /** État de santé de l'app, vu par l'exploitation (jamais échantillonné). */
+    health: (status: 'ok' | 'degraded' | 'failing', detail?: string) => this.call<void>('telemetry', 'health', detail === undefined ? [status] : [status, clip(detail, 500)]),
   };
+
+  /** Observations locales pour le diagnostic : dernière durée aller-retour et dernières erreurs de transport (jamais de contenu). */
+  diagnostics(): { rttMs: number | undefined; recentErrors: ReadonlyArray<{ code: string; ts: number; capability?: string }> } {
+    return { rttMs: this.lastRttMs, recentErrors: [...this.recent] };
+  }
   readonly lifecycle = ((self: EgenClient) => ({
     /** État courant (spec §6.1). `connecting`/`failed` n'existent qu'avant l'obtention du client : voir `onDiagnostic` du SDK. */
     get state(): LifecycleState {

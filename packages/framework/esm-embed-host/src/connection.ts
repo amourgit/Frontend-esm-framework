@@ -8,6 +8,7 @@ import {
   parseEnvelope,
   validateCall,
   wrapHandshake,
+  type AuditEvent,
   type CapabilityDenied,
   type CapabilityGranted,
   type EffectiveGrants,
@@ -86,16 +87,30 @@ export class HostConnection {
       port: port1,
       handlers: table,
       onSubscribe: subscribe,
-      validate: (cap, method, args) => validateCall(cap, method, args, 'app-to-host'),
+      validate: (cap, method, args) => {
+        const invalid = validateCall(cap, method, args, 'app-to-host');
+        if (invalid) this.audit({ kind: 'call', moduleName: this.o.moduleName, ts: Date.now(), capability: cap, method, outcome: 'INVALID_ARGS', durationMs: 0 });
+        return invalid;
+      },
       limits: this.o.limits,
       onClose: (reason) => {
         if (this.state !== 'closed') this.state = 'idle';
+        this.audit({ kind: 'connection.closed', moduleName: this.o.moduleName, ts: Date.now(), reason });
         this.o.onClose?.(reason);
       },
     });
     this.state = 'connected';
     this.o.post(wrapHandshake(this.o.moduleName, { kind: 'port', nonce: this.nonce!, protocol: EGEN_EMBED_PROTOCOL, granted, denied, hostVersion: this.o.hostVersion }), [port2]);
+    this.audit({ kind: 'connection.opened', moduleName: this.o.moduleName, ts: Date.now(), granted: granted.map((g) => g.id), denied: denied.map((d) => ({ id: d.id, reason: d.reason })) });
     this.o.onConnect?.(granted, denied);
+  }
+
+  private audit(e: AuditEvent): void {
+    try {
+      this.o.providers.audit?.(e);
+    } catch {
+      /* l'audit n'interrompt jamais la connexion */
+    }
   }
 
   /** Appel hôte → app (ex. `lifecycle.canLeave`) ; `undefined` si l'app n'est pas connectée en v2. */

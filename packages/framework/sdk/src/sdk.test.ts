@@ -296,3 +296,17 @@ describe('locale et config étendues (B8), mode autonome', () => {
     await expect(app.config.environment()).rejects.toMatchObject({ code: 'UNSUPPORTED_IN_MODE' });
   });
 });
+
+describe('télémétrie étendue (B9), mode autonome', () => {
+  it('error/trace/health reçus par onTelemetry ; diagnose() expose les observations', async () => {
+    const seen: any[] = [];
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['telemetry'], standalone: { window: fakeWin(), onTelemetry: (k, d) => seen.push([k, d]) } });
+    await app.telemetry.error(new Error('boum'));
+    await expect(app.telemetry.trace('op', () => 7)).resolves.toBe(7);
+    await app.telemetry.health('degraded', 'lent');
+    await tick();
+    expect(seen.map((s) => s[0])).toEqual(['error', 'trace', 'health']);
+    expect(app.diagnose()).toMatchObject({ recentErrors: [] });
+    expect(typeof app.diagnose().rttMs).toBe('number');
+  });
+});

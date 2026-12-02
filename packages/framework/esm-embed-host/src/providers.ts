@@ -1,4 +1,4 @@
-import type { EnvironmentInfo, NotificationCloseReason, PublishOptions } from '@egen-civitas/esm-embed-protocol';
+import type { AuditEvent, EnvironmentInfo, NotificationCloseReason, PublishOptions } from '@egen-civitas/esm-embed-protocol';
 export type Unsub = () => void;
 
 /** Valeur lisible et observable fournie par le Core. */
@@ -63,6 +63,11 @@ export interface HostProviders {
   config?: Watchable<Record<string, unknown>>;
   /** Environnement du Shell pour `config.environment()` : clés FERMÉES (D-09). Absent : non servi (`UNKNOWN_METHOD`). */
   environment?: () => EnvironmentInfo | Promise<EnvironmentInfo>;
+  /**
+   * Journal d'audit du Shell (A6) : reçoit des événements SANS charge utile (voir `AuditEvent`). Synchrone, jamais bloquant :
+   * une exception du récepteur est avalée et ne perturbe jamais l'app.
+   */
+  audit?: (e: AuditEvent) => void;
   flags?: { isEnabled(name: string): boolean | Promise<boolean>; subscribe?(cb: () => void): Unsub };
   /**
    * Bus d'événements du Shell. `publish`/`subscribe` historiques inchangés ; les paramètres ajoutés sont optionnels (un fournisseur
@@ -82,8 +87,17 @@ export interface HostProviders {
   };
   /** Extensions attachées à un slot du Core (apps internes, framework, autres apps) : métadonnées seulement, jamais le rendu. */
   extensions?: { list(slot: string): ExtensionInfo[] | Promise<ExtensionInfo[]>; subscribe?(slot: string, cb: (list: ExtensionInfo[]) => void): Unsub };
+  /**
+   * Télémétrie. `log` et `metric` sont obligatoires ; `error`, `trace` et `health` sont optionnels : absents, l'hôte les ramène
+   * à `log`/`metric` (un fournisseur plus ancien reste valide). Le `moduleName` d'attribution est posé par l'hôte (`from`).
+   * `redact` (optionnel) masque les données d'une app AVANT tout envoi ; s'il lève, les données sont abandonnées.
+   */
   telemetry?: {
     log(level: 'debug' | 'info' | 'warn' | 'error', message: string, ctx: Record<string, unknown> | undefined, from: CallerContext): void;
     metric(name: string, value: number, tags: Record<string, unknown> | undefined, from: CallerContext): void;
+    error?(e: { name: string; message: string; stack?: string }, ctx: Record<string, unknown> | undefined, from: CallerContext): void;
+    trace?(name: string, durationMs: number, ok: boolean, ctx: Record<string, unknown> | undefined, from: CallerContext): void;
+    health?(status: 'ok' | 'degraded' | 'failing', detail: string | undefined, from: CallerContext): void;
+    redact?(data: Record<string, unknown>, kind: 'log' | 'metric' | 'error' | 'trace', from: CallerContext): Record<string, unknown>;
   };
 }

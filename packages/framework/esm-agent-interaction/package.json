@@ -1,7 +1,6 @@
 {
   "name": "@egen-civitas/esm-agent-interaction",
   "version": "0.0.0",
-  "private": true,
   "license": "MPL-2.0",
   "description": "Interaction Runtime : lit l'écran, résout les cibles, exécute les gestes, observe la stabilité et l'intervention de l'utilisateur, applique la garde locale.",
   "type": "module",

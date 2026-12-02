@@ -1,7 +1,6 @@
 {
   "name": "@egen-civitas/esm-agent-overlay",
   "version": "0.0.0",
-  "private": true,
   "license": "MPL-2.0",
   "description": "Overlay isolée (Shadow DOM) du Core : curseur, halos, bulles de commentaire, impulsion tactile, décalage des iframes.",
   "type": "module",

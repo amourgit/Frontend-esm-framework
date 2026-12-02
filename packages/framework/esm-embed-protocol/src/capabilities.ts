@@ -81,6 +81,19 @@ export function validateNavigateOptions(o: unknown): string | null {
   return null;
 }
 
+const MODULE_REF = /^[@A-Za-z0-9][A-Za-z0-9._@/:-]{0,99}$/;
+const CORRELATION_RE = /^[A-Za-z0-9._:-]{1,100}$/;
+
+/** Options de publication (B6) : `to` = nom de module cible ou `shell` ; validées à l'identique côté hôte et côté client. */
+export function validatePublishOptions(o: unknown): string | null {
+  if (!isPlainObject(o)) return 'options : objet attendu';
+  if (o.to !== undefined && !(typeof o.to === 'string' && MODULE_REF.test(o.to))) return 'to : nom de module ou « shell » attendu';
+  if (o.correlationId !== undefined && !(typeof o.correlationId === 'string' && CORRELATION_RE.test(o.correlationId))) return 'correlationId : [A-Za-z0-9._:-]{1,100} attendu';
+  if (o.v !== undefined && !(typeof o.v === 'number' && Number.isInteger(o.v) && o.v >= 1 && o.v <= 1000)) return 'v : entier 1..1000 attendu';
+  for (const k of Object.keys(o)) if (k !== 'to' && k !== 'correlationId' && k !== 'v') return `option inconnue : ${k.slice(0, 20)}`;
+  return null;
+}
+
 const INTENT_SLUG = /^[a-z0-9]+(-[a-z0-9]+)+$/;
 
 const KINDS = ['info', 'success', 'warning', 'error'];
@@ -141,7 +154,13 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
     id: 'events',
     version: 1,
     defaultGrant: false,
-    methods: { publish: m((a) => (a.length >= 1 && a.length <= 2 && isTopic(a[0]) ? null : 'sujet attendu (minuscules, chiffres, . _ -)')) },
+    methods: {
+      // `publish(topic, payload?, options?)` : un 2e argument `undefined` reste permis (payload absent), `options` n'est lu que s'il est fourni.
+      publish: m((a) => {
+        if (a.length < 1 || a.length > 3 || !isTopic(a[0])) return 'sujet attendu (minuscules, chiffres, . _ -)';
+        return a.length === 3 ? validatePublishOptions(a[2]) : null;
+      }),
+    },
     events: [],
     dynamicEvents: true,
     listKeys: { publish: 'pattern', subscribe: 'pattern' },

@@ -1,6 +1,6 @@
 import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
-import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type LifecycleState, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type EgenEvent, type LifecycleState, type PublishOptions, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
 export type JsonObject = Record<string, unknown>;
@@ -29,6 +29,21 @@ export interface NotificationInput {
  * embarquée ; d'autres runtimes (autonome, test) fournissent la même forme — le client ne change pas.
  */
 const CLOSING_BUDGET_MS = 2000;
+const REQUEST_TIMEOUT_MS = 10_000;
+let correlationSeq = 0;
+const newCorrelationId = (): string => {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  return c?.randomUUID ? c.randomUUID() : `req-${Date.now().toString(36)}-${(++correlationSeq).toString(36)}`;
+};
+
+/** Sujet d'événements typé (`events.define`). */
+export interface TypedTopic<T> {
+  readonly topic: string;
+  readonly version: number;
+  publish(payload: T, options?: Omit<PublishOptions, 'v'>): Promise<void>;
+  on(cb: (e: EgenEvent<T>) => void): Promise<Unsubscribe>;
+  once(o?: { timeoutMs?: number }): Promise<EgenEvent<T>>;
+}
 const REPORTED_CODES = new Set(['TIMEOUT', 'CLOSED', 'INTERNAL', 'TOO_LARGE', 'RATE_LIMITED']);
 
 export interface RpcLike {
@@ -261,10 +276,115 @@ export class EgenClient {
      */
     bindHistory: (options?: HistoryAdapterOptions) => bindNavigation(this, createHistoryAdapter(options)),
   };
-  readonly events = {
-    publish: (topic: string, payload?: unknown) => this.call<void>('events', 'publish', payload === undefined ? [topic] : [topic, payload]),
-    subscribe: (topic: string, cb: (payload: unknown) => void) => this.on('events', topic, cb),
-  };
+  readonly events = ((self: EgenClient) => {
+    const publish = (topic: string, payload?: unknown, options?: PublishOptions): Promise<void> => {
+      const args: unknown[] = [topic];
+      if (payload !== undefined || options !== undefined) args.push(payload);
+      if (options !== undefined) args.push(options);
+      return self.call<void>('events', 'publish', args);
+    };
+    /** Abonnement « enveloppe » : reçoit `{ topic, payload, meta }` ; `meta.source` est posé par le Shell. Sujet exact (pas de RegExp : le filtrage a lieu côté Shell). */
+    const onEvent = <T = unknown>(topic: string, cb: (e: EgenEvent<T>) => void): Promise<Unsubscribe> => self.on('events', `@${topic}`, cb);
+    const once = <T = unknown>(topic: string, o?: { timeoutMs?: number }): Promise<EgenEvent<T>> =>
+      new Promise<EgenEvent<T>>((resolve, reject) => {
+        let settled = false;
+        let off: Unsubscribe | undefined;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const finish = (fn: () => void) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          off?.();
+          fn();
+        };
+        onEvent<T>(topic, (e) => finish(() => resolve(e))).then(
+          (u) => {
+            off = u;
+            if (settled) u();
+          },
+          (err) => finish(() => reject(err)),
+        );
+        if (o?.timeoutMs) timer = setTimeout(() => finish(() => reject(new EmbedError('TIMEOUT', `Aucun événement « ${topic} » en ${o.timeoutMs} ms`))), o.timeoutMs);
+      });
+    /** Requête/réponse corrélée : publie sur `topic` avec un `correlationId`, attend `topic.reply` (délai par défaut 10 s, sinon `TIMEOUT`). */
+    const request = async <Res = unknown>(topic: string, payload?: unknown, o?: { timeoutMs?: number; to?: string }): Promise<Res> => {
+      const timeoutMs = o?.timeoutMs ?? REQUEST_TIMEOUT_MS;
+      const correlationId = newCorrelationId();
+      let off: Unsubscribe | undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const reply = new Promise<Res>((resolve, reject) => {
+        timer = setTimeout(() => reject(new EmbedError('TIMEOUT', `Pas de réponse à « ${topic} » en ${timeoutMs} ms`)), timeoutMs);
+        onEvent<unknown>(`${topic}.reply`, (e) => {
+          if (e.meta.correlationId !== correlationId) return;
+          const p = e.payload as { egenError?: { code?: string; message?: string } } | null;
+          if (p && typeof p === 'object' && p.egenError) reject(new EmbedError((p.egenError.code as never) ?? 'INTERNAL', p.egenError.message ?? 'Le répondeur a échoué'));
+          else resolve(e.payload as Res);
+        }).then(
+          (u) => {
+            off = u;
+            // La souscription est établie AVANT la publication : aucune réponse ne peut être manquée.
+            publish(topic, payload, { correlationId, ...(o?.to !== undefined ? { to: o.to } : {}) }).catch(reject);
+          },
+          reject,
+        );
+      });
+      try {
+        return await reply;
+      } finally {
+        if (timer) clearTimeout(timer);
+        off?.();
+      }
+    };
+    /** Côté répondeur de `request` : le résultat de `handler` est publié sur `topic.reply` (une exception devient un rejet côté demandeur). */
+    const respond = <Req = unknown, Res = unknown>(topic: string, handler: (payload: Req, e: EgenEvent<Req>) => Res | Promise<Res>): Promise<Unsubscribe> =>
+      onEvent<Req>(topic, async (e) => {
+        const correlationId = e.meta.correlationId;
+        if (!correlationId) return; // publication ordinaire, pas une requête
+        let out: unknown;
+        try {
+          out = await handler(e.payload, e);
+        } catch (err) {
+          out = { egenError: { code: err instanceof EmbedError ? err.code : 'INTERNAL', message: err instanceof Error ? err.message : String(err) } };
+        }
+        const to = e.meta.source !== 'unknown' ? e.meta.source : undefined;
+        await publish(`${topic}.reply`, out, { correlationId, ...(to !== undefined ? { to } : {}) }).catch((err) => self.emitError(err));
+      });
+    /** Sujet typé : validation LOCALE (le Shell ne connaît aucun schéma applicatif) ; `v` = version du schéma, portée par `meta.v`. */
+    const define = <T>(topic: string, spec: { version: number; validate: (p: unknown) => p is T }): TypedTopic<T> => {
+      const check = (e: EgenEvent<unknown>): e is EgenEvent<T> => {
+        if (e.meta.v !== undefined && e.meta.v !== spec.version) {
+          self.emitError(new EmbedError('INVALID_ARGS', `« ${topic} » : version ${e.meta.v} reçue, ${spec.version} attendue`));
+          return false;
+        }
+        if (!spec.validate(e.payload)) {
+          self.emitError(new EmbedError('INVALID_ARGS', `« ${topic} » : charge utile invalide, événement ignoré`));
+          return false;
+        }
+        return true;
+      };
+      return {
+        topic,
+        version: spec.version,
+        publish: (payload, o) => (spec.validate(payload) ? publish(topic, payload, { ...o, v: spec.version }) : Promise.reject(new EmbedError('INVALID_ARGS', `« ${topic} » : charge utile invalide`))),
+        on: (cb) => onEvent<unknown>(topic, (e) => check(e) && cb(e)),
+        once: (o) =>
+          once<unknown>(topic, o).then((e) => {
+            if (!check(e)) throw new EmbedError('INVALID_ARGS', `« ${topic} » : événement invalide`);
+            return e;
+          }),
+      };
+    };
+    return {
+      publish,
+      /** Historique : reçoit la charge utile seule. Préférer `on` (enveloppe avec `meta`). */
+      subscribe: (topic: string, cb: (payload: unknown) => void) => self.on('events', topic, cb),
+      on: onEvent,
+      once,
+      request,
+      respond,
+      define,
+    };
+  })(this);
   readonly notifications = {
     /** Envoie le toast au Core, qui l'affiche en temps réel, attribué à cette app. `displayed: false` : non affiché (doublon). */
     show: (n: NotificationInput) => this.call<{ displayed: boolean }>('notifications', 'show', [n]),

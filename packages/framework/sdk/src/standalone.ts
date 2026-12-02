@@ -1,10 +1,12 @@
-import { EmbedError, buildInternalHref, validateCall, type CapabilityId, type NavigateOptions } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, validateCall, type CapabilityId, type NavigateOptions, type PublishOptions } from '@egen-civitas/esm-embed-protocol';
 import type { RpcLike } from '@egen-civitas/esm-embed-client';
 
 type Json = Record<string, unknown>;
 
 /** Comportement de l'app HORS Shell (mode `standalone`) : la même application fonctionne sans EGEN (cahier §1). */
 export interface StandaloneOptions {
+  /** Nom du module : `meta.source` des événements publiés localement (défaut : `standalone`). Renseigné par `connect()`. */
+  moduleName?: string;
   tenantId?: string | null;
   locale?: string;
   /** Configuration publique servie par `config.get()`. */
@@ -34,6 +36,7 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
   const listeners = new Map<string, Set<(v: unknown) => void>>();
   let closed = false;
   let seq = 0;
+  let evtSeq = 0;
   // Visibilité locale (spec §6.2 : `document.visibilitychange` en mode autonome).
   const doc = win?.document as (Document & { hidden?: boolean }) | undefined;
   const onVisibility = () => emit('lifecycle', 'visibility', !doc?.hidden);
@@ -65,7 +68,22 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
     },
     lifecycle: { ready: () => undefined },
     extensions: { list: () => [] },
-    events: { publish: ([topic, payload]) => void emit('events', topic as string, payload) },
+    events: {
+      publish: ([topic, payload, o]) => {
+        const options = o as PublishOptions | undefined;
+        // Hors Shell il n'y a qu'une app : un événement ciblé vers un autre module (ou `shell`) n'a pas de destinataire.
+        if (options?.to !== undefined && options.to !== opts.moduleName) return;
+        const meta = {
+          id: `evt-${Date.now().toString(36)}-${(++evtSeq).toString(36)}`,
+          source: opts.moduleName ?? 'standalone',
+          ts: Date.now(),
+          ...(options?.v !== undefined ? { v: options.v } : {}),
+          ...(options?.correlationId !== undefined ? { correlationId: options.correlationId } : {}),
+        };
+        emit('events', topic as string, payload);
+        emit('events', `@${topic as string}`, { topic, payload, meta });
+      },
+    },
     notifications: { show: () => ({ displayed: false }) },
     dialogs: {
       confirm: async ([d]) => {

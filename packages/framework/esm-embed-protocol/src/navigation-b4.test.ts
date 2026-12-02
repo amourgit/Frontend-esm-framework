@@ -47,3 +47,21 @@ describe('lifecycle@1 (B5)', () => {
     expect(methods.canLeave?.direction).toBe('host-to-app');
   });
 });
+
+describe('events@1 étendus (B6)', () => {
+  const p = (...a: unknown[]) => validateCall('events', 'publish', a);
+  it('publish(topic) et publish(topic, payload) restent valides', () => {
+    expect(p('app.x')).toBeNull();
+    expect(p('app.x', { a: 1 })).toBeNull();
+  });
+  it('options : to, correlationId, v', () => {
+    expect(p('app.x', 1, { to: '@acme/app', correlationId: 'c-1', v: 3 })).toBeNull();
+    expect(p('app.x', undefined, { to: 'shell' })).toBeNull();
+    expect(p('app.x', 1, { to: 'a b' })).toContain('to');
+    expect(p('app.x', 1, { correlationId: '' })).toContain('correlationId');
+    expect(p('app.x', 1, { v: 0 })).toContain('v');
+    expect(p('app.x', 1, { source: 'shell' })).toContain('inconnue');
+    expect(p('app.x', 1, 'x')).toContain('objet');
+    expect(p('app.x', 1, {}, 4)).not.toBeNull();
+  });
+});

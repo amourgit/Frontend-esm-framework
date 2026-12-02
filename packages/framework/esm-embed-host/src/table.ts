@@ -10,6 +10,7 @@ import {
   type GrantConfig,
   type HandlerTable,
   type NavigateOptions,
+  type PublishOptions,
   type NavigationResult,
   type RouteInfo,
   type SubscribeHandler,
@@ -91,9 +92,10 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
   if (cfgOf.has('events') && p.events) {
     const pub = list(cfgOf.get('events'), 'publish');
     table.events = {
-      publish: (topic: string, payload?: unknown) => {
+      publish: (topic: string, payload?: unknown, options?: PublishOptions) => {
         if (!topicAllowed(pub, topic)) throw denied(`Publication non autorisée sur : ${topic}`);
-        p.events!.publish(topic, payload, ctx);
+        if (options === undefined) p.events!.publish(topic, payload, ctx);
+        else p.events!.publish(topic, payload, ctx, options);
       },
     };
   }
@@ -144,7 +146,21 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     const cfg = cfgOf.get(cap as CapabilityId);
     const desc = CAPABILITIES[cap as CapabilityId];
     if (!cfg || !desc || !table[cap]) return undefined;
-    if (cap === 'events') return topicAllowed(list(cfg, 'subscribe'), ev) ? p.events!.subscribe(ev, emit) : undefined;
+    if (cap === 'events') {
+      // `@sujet` : abonnement « enveloppe » (EgenEvent avec meta) ; `sujet` : charge utile seule (clients historiques).
+      const envelope = ev.startsWith('@');
+      const topic = envelope ? ev.slice(1) : ev;
+      if (!topicAllowed(list(cfg, 'subscribe'), topic)) return undefined;
+      return p.events!.subscribe(
+        topic,
+        (payload, meta) => {
+          if (meta?.to !== undefined && meta.to !== ctx.moduleName) return; // ciblage : les autres apps ne reçoivent rien
+          if (!envelope) return emit(payload);
+          emit({ topic, payload, meta: { id: meta?.id ?? randomId(), source: meta?.source ?? 'unknown', ts: meta?.ts ?? Date.now(), ...(meta?.v !== undefined ? { v: meta.v } : {}), ...(meta?.correlationId !== undefined ? { correlationId: meta.correlationId } : {}) } });
+        },
+        ctx,
+      );
+    }
     if (cap === 'extensions') return slotAllowed(list(cfg, 'discover'), ev) && p.extensions!.subscribe ? p.extensions!.subscribe(ev, emit as (l: any) => void) : undefined;
     if (!desc.events.includes(ev)) return undefined;
     switch (cap) {
@@ -168,4 +184,11 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     table,
     subscribe,
   };
+}
+
+let idSeq = 0;
+/** Identifiant d'événement quand le bus n'en fournit pas : unique pour la session de l'hôte. */
+function randomId(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  return c?.randomUUID ? c.randomUUID() : `evt-${Date.now().toString(36)}-${(++idSeq).toString(36)}`;
 }

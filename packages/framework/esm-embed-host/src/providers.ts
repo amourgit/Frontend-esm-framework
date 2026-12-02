@@ -1,9 +1,20 @@
+import type { PublishOptions } from '@egen-civitas/esm-embed-protocol';
 export type Unsub = () => void;
 
 /** Valeur lisible et observable fournie par le Core. */
 export interface Watchable<T> {
   get(): T | Promise<T>;
   subscribe?(cb: (value: T) => void): Unsub;
+}
+
+/** Métadonnées fournies par le bus avec chaque événement livré. */
+export interface EventMetaIn {
+  id?: string;
+  source?: string;
+  ts?: number;
+  v?: number;
+  correlationId?: string;
+  to?: string;
 }
 
 export interface CallerContext {
@@ -39,7 +50,15 @@ export interface HostProviders {
   locale?: Watchable<string>;
   config?: Watchable<Record<string, unknown>>;
   flags?: { isEnabled(name: string): boolean | Promise<boolean>; subscribe?(cb: () => void): Unsub };
-  events?: { publish(topic: string, payload: unknown, ctx: CallerContext): void; subscribe(topic: string, cb: (payload: unknown) => void): Unsub };
+  /**
+   * Bus d'événements du Shell. `publish`/`subscribe` historiques inchangés ; les paramètres ajoutés sont optionnels (un fournisseur
+   * plus ancien qui les ignore reste valide : `meta.source` vaut alors `unknown`, `to` n'est pas appliqué).
+   * Le fournisseur DOIT poser `source` lui-même (depuis `ctx.moduleName`, jamais depuis la charge utile).
+   */
+  events?: {
+    publish(topic: string, payload: unknown, ctx: CallerContext, options?: PublishOptions): void;
+    subscribe(topic: string, cb: (payload: unknown, meta?: EventMetaIn) => void, ctx?: CallerContext): Unsub;
+  };
   /** Affiche le toast dans l'interface du Core ; retourne `false` si non affiché (doublon, etc.). Le Core attribue le toast à son app d'origine. */
   notifications?: { show(n: NotificationInput, ctx: CallerContext): void | boolean | Promise<void | boolean> };
   dialogs?: { confirm(d: { title: string; message: string; danger?: boolean }, ctx: CallerContext): boolean | Promise<boolean> };

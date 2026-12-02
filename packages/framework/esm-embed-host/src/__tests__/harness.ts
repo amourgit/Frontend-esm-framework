@@ -6,7 +6,8 @@ export const ORIGIN = 'https://shell.exemple.org';
 export const MODULE = '@acme/esm-demo-app';
 
 /** Banc d'essai : un vrai `HostConnection` face au vrai client SDK, reliés par des fenêtres simulées et un vrai MessageChannel. */
-export async function harness(opts: { providers?: HostProviders; approved?: ApprovedGrants; requested?: Parameters<typeof connectToEgen>[0]['capabilities']; controls?: Partial<HostControls>; grants?: EffectiveGrants; limits?: ConnectionOptions['limits'] } = {}) {
+export async function harness(opts: { providers?: HostProviders; approved?: ApprovedGrants; requested?: Parameters<typeof connectToEgen>[0]['capabilities']; controls?: Partial<HostControls>; grants?: EffectiveGrants; limits?: ConnectionOptions['limits']; moduleName?: string } = {}) {
+  const moduleName = opts.moduleName ?? MODULE;
   const appWindow = new EventTarget();
   const hostWindow: any = {
     postMessage: (message: unknown, targetOrigin: string) => {
@@ -19,7 +20,7 @@ export async function harness(opts: { providers?: HostProviders; approved?: Appr
   const channel = createBus();
   const controls: HostControls = { channel, ...opts.controls };
   const conn: HostConnection = new HostConnection({
-    moduleName: MODULE,
+    moduleName,
     grants: opts.grants ?? effectiveGrants(undefined, opts.approved ?? {}),
     providers: opts.providers ?? {},
     controls,
@@ -34,7 +35,7 @@ export async function harness(opts: { providers?: HostProviders; approved?: Appr
     },
   });
   const client: EgenClient = await new Promise<EgenClient>((resolve) => {
-    connectToEgen({ moduleName: MODULE, hostOrigins: [ORIGIN], window: appWindow as any, host: hostWindow, capabilities: opts.requested, timeoutMs: 400 }).then(resolve);
+    connectToEgen({ moduleName, hostOrigins: [ORIGIN], window: appWindow as any, host: hostWindow, capabilities: opts.requested, timeoutMs: 400 }).then(resolve);
   });
   return { client, conn, channel, sentByApp, close: () => (client.close(), conn.destroy()) };
 }

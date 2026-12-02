@@ -38,7 +38,7 @@ function localClient(options: ConnectOptions): EgenClient {
     .filter((id) => STANDALONE_CAPABILITIES.includes(id))
     .map((id) => ({ id, version: CAPABILITIES[id].version, config: id === 'notifications' ? { exclusive: false } : {} }));
   const denied = [...ids].filter((id) => !STANDALONE_CAPABILITIES.includes(id)).map((id) => ({ id, reason: 'UNAVAILABLE' as const }));
-  return new EgenClient({ connected: false, moduleName: options.moduleName, granted: granted as never, denied, rpc: createStandaloneRuntime(options.standalone) });
+  return new EgenClient({ connected: false, moduleName: options.moduleName, granted: granted as never, denied, rpc: createStandaloneRuntime({ moduleName: options.moduleName, ...options.standalone }) });
 }
 
 function enforceRequired(app: EgenApp, required: CapabilityId[] | undefined): EgenApp {

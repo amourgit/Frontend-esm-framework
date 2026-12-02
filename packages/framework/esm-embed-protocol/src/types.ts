@@ -181,3 +181,30 @@ export type NavigationResult = { status: 'done'; path: string } | { status: 'blo
 
 /** États communs à tous les modes d'intégration. `standalone` : état unique, aucune transition pilotée par un hôte. */
 export type LifecycleState = 'connecting' | 'ready' | 'active' | 'hidden' | 'closing' | 'closed' | 'failed' | 'standalone';
+
+/* ───────── Événements étendus (events@1, spec §5.2) ───────── */
+
+export interface PublishOptions {
+  /** Module destinataire (`moduleName`) ou `shell` : limite la distribution. */
+  to?: string;
+  /** Rattache un événement à une requête (`request`/`respond`). */
+  correlationId?: string;
+  /** Version du schéma de la charge utile (voir `define`). */
+  v?: number;
+}
+
+/** Métadonnées posées par le Shell : `source` vient de la connexion approuvée, jamais du message de l'app. */
+export interface EventMeta {
+  id: string;
+  /** `moduleName` de l'émetteur, `shell` pour le Core, `unknown` si le fournisseur du Core ne l'indique pas. */
+  source: string;
+  ts: number;
+  v?: number;
+  correlationId?: string;
+}
+
+export interface EgenEvent<T = unknown> {
+  topic: string;
+  payload: T;
+  meta: EventMeta;
+}

@@ -142,6 +142,27 @@ describe('mode autonome — la même API sans Shell', () => {
     expect(got).toEqual([1]);
   });
 
+  it('événements étendus : enveloppe + meta, once, request/respond, define, ciblage', async () => {
+    const { app } = await make();
+    const got: any[] = [];
+    await app.events.on('app.demo.x', (e) => got.push(e));
+    await app.events.publish('app.demo.x', 1, { v: 2, correlationId: 'c1' });
+    expect(got[0]).toMatchObject({ topic: 'app.demo.x', payload: 1, meta: { source: '@acme/x', v: 2, correlationId: 'c1' } });
+    await app.events.publish('app.demo.x', 2, { to: '@autre/app' });
+    expect(got).toHaveLength(1);
+    await app.events.respond<number, number>('app.demo.double', (n) => n * 2);
+    await expect(app.events.request('app.demo.double', 21)).resolves.toBe(42);
+    const t = app.events.define('app.demo.doc', { version: 1, validate: (p): p is { id: number } => typeof (p as any)?.id === 'number' });
+    const docs: any[] = [];
+    await t.on((e) => docs.push(e.payload));
+    await t.publish({ id: 7 });
+    await expect(t.publish({ id: 'x' } as any)).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+    expect(docs).toEqual([{ id: 7 }]);
+    const p = app.events.once('app.demo.once');
+    await app.events.publish('app.demo.once', 'ok');
+    await expect(p).resolves.toMatchObject({ payload: 'ok' });
+  });
+
   it('flags, config, telemetry, lifecycle, extensions', async () => {
     const seen: unknown[] = [];
     const { app } = await make({ onTelemetry: (k: string, d: unknown[]) => seen.push([k, d]) });

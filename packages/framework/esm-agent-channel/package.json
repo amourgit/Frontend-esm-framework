@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-agent-channel",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MPL-2.0",
   "description": "Canal WebSocket modulaire du protocole egen-agent.v1 : connexion, reconnexion, négociation, authentification, vérification des ordres signés, catalogue des capacités, reprise des runs.",
   "type": "module",

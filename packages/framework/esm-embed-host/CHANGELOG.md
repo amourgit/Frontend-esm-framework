@@ -1,5 +1,18 @@
 # @egen-civitas/esm-embed-host
 
+## 0.10.0
+
+### Minor Changes
+
+- 259cae8: Événements étendus (B6), additifs : `publish(topic, payload, { to, correlationId, v })`, abonnement enveloppe `events.on` (`EgenEvent` avec `meta.source` posé par le Shell, non falsifiable), `once`, `request`/`respond` (corrélation, délai 10 s, `TIMEOUT`), `define` (sujets typés validés localement). L'hôte applique le ciblage `to` et fournit le bus de référence `createEventBus`. Les fournisseurs et clients plus anciens restent compatibles (`source` vaut `unknown` sans `meta` du fournisseur ; `subscribe` historique inchangé).
+- 186ccfa: Notifications et dialogues étendus (B7), additifs : `notifications.show` renvoie une poignée `{ id, displayed, closed, dismiss }` (`closed` : `user | timeout | api | deduplicated`, jamais pendante) ; `notifications.dismiss` ; action de toast `{ label, topic }` (le Shell publie `topic` sur le bus, aucun code exécuté) ; `dialogs.alert` (servie seulement si le Core la fournit, pas de `prompt`). Nouveau contrat fournisseur optionnel `NotificationShown` (`closed`, `dismiss`) et `dialogs.alert`.
+
+### Patch Changes
+
+- Updated dependencies [259cae8]
+- Updated dependencies [186ccfa]
+  - @egen-civitas/esm-embed-protocol@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes

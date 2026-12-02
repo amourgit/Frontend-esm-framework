@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-agent-runs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MPL-2.0",
   "description": "État des runs côté navigateur : réducteur pur d'événements, sélecteurs, fonctions de contrôle, hooks React.",
   "type": "module",

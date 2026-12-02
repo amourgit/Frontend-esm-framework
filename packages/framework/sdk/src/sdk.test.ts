@@ -277,3 +277,22 @@ describe('cycle de vie et diagnostic (B5)', () => {
     expect(win.document.removeEventListener).toHaveBeenCalled();
   });
 });
+
+describe('locale et config étendues (B8), mode autonome', () => {
+  it('set → change local ; fallbackChain ; format ; getValue ; environment', async () => {
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['locale', 'config'], standalone: { window: fakeWin(), locale: 'fr-GA', locales: ['fr', 'en'], config: { ui: { size: 3 } }, environment: { name: 'development', appBaseUrl: 'http://localhost:3000' } } });
+    const seen: string[] = [];
+    await app.locale.onChange((l) => seen.push(l));
+    await expect(app.locale.fallbackChain()).resolves.toEqual(['fr', 'en']);
+    await app.locale.set('en-GB');
+    expect(seen).toEqual(['en-GB']);
+    await expect(app.locale.get()).resolves.toBe('en-GB');
+    expect(app.locale.format.number(1234.5)).toBe('1,234.5');
+    await expect(app.config.getValue('ui.size')).resolves.toBe(3);
+    await expect(app.config.environment()).resolves.toEqual({ name: 'development', appBaseUrl: 'http://localhost:3000' });
+  });
+  it('environment non fourni hors Shell : UNSUPPORTED_IN_MODE', async () => {
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['config'], standalone: { window: fakeWin() } });
+    await expect(app.config.environment()).rejects.toMatchObject({ code: 'UNSUPPORTED_IN_MODE' });
+  });
+});

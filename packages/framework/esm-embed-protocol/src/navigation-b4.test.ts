@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPABILITIES, validateCall, validateNavigateOptions } from './index.js';
+import { CAPABILITIES, buildFallbackChain, validateCall, validateNavigateOptions } from './index.js';
 
 const v = (m: string, ...a: unknown[]) => validateCall('navigation', m, a);
 
@@ -85,5 +85,23 @@ describe('notifications / dialogs étendus (B7)', () => {
     expect(validateCall('dialogs', 'alert', [{ title: 't' }])).not.toBeNull();
     expect(validateCall('dialogs', 'alert', [{ title: 't', message: 'm', danger: true }])).toContain('inconnu');
     expect(validateCall('dialogs', 'prompt', [{ title: 't', message: 'm' }])).not.toBeNull();
+  });
+});
+
+describe('locale / config étendus (B8)', () => {
+  it('locale.set : étiquette BCP 47 ; fallbackChain sans argument', () => {
+    expect(validateCall('locale', 'set', ['fr-GA'])).toBeNull();
+    expect(validateCall('locale', 'set', ['fr_GA'])).not.toBeNull();
+    expect(validateCall('locale', 'set', [])).not.toBeNull();
+    expect(validateCall('locale', 'fallbackChain', [])).toBeNull();
+    expect(validateCall('config', 'environment', [])).toBeNull();
+  });
+  it('buildFallbackChain', () => {
+    expect(buildFallbackChain('fr-GA')).toEqual(['fr-GA', 'fr', 'en']);
+    expect(buildFallbackChain('en-GB')).toEqual(['en-GB', 'en']);
+    expect(buildFallbackChain('zh-Hant-TW', { default: 'fr' })).toEqual(['zh-Hant-TW', 'zh-Hant', 'zh', 'fr']);
+    expect(buildFallbackChain('fr-GA', { supported: ['fr', 'en'] })).toEqual(['fr', 'en']);
+    expect(buildFallbackChain('de-DE', { supported: ['fr'] })).toEqual(['de-DE', 'de', 'en']); // rien de géré : chaîne complète plutôt que vide
+    expect(buildFallbackChain('n’importe quoi')).toEqual(['en']);
   });
 });

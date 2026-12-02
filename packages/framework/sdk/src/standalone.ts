@@ -1,4 +1,4 @@
-import { EmbedError, buildInternalHref, validateCall, type CapabilityId, type NavigateOptions, type PublishOptions } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildFallbackChain, buildInternalHref, validateCall, type CapabilityId, type EnvironmentInfo, type NavigateOptions, type PublishOptions } from '@egen-civitas/esm-embed-protocol';
 import type { RpcLike } from '@egen-civitas/esm-embed-client';
 
 type Json = Record<string, unknown>;
@@ -9,6 +9,10 @@ export interface StandaloneOptions {
   moduleName?: string;
   tenantId?: string | null;
   locale?: string;
+  /** Langues gérées par l'app (`locales` du manifeste) : restreignent `locale.fallbackChain`. */
+  locales?: string[];
+  /** Environnement servi par `config.environment()` (clés fermées). Absent : indisponible. */
+  environment?: EnvironmentInfo;
   /** Configuration publique servie par `config.get()`. */
   config?: Json;
   /** Drapeaux de fonctionnalité locaux. */
@@ -38,6 +42,7 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
   const listeners = new Map<string, Set<(v: unknown) => void>>();
   let closed = false;
   let seq = 0;
+  let locale = opts.locale ?? win?.navigator?.language ?? 'fr';
   let evtSeq = 0;
   let toastSeq = 0;
   // Visibilité locale (spec §6.2 : `document.visibilitychange` en mode autonome).
@@ -62,8 +67,22 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
 
   const handlers: Record<string, Record<string, Handler>> = {
     tenant: { get: () => ({ id: opts.tenantId ?? null }) },
-    locale: { get: () => opts.locale ?? win?.navigator?.language ?? 'fr' },
-    config: { get: () => ({ ...(opts.config ?? {}) }) },
+    locale: {
+      get: () => locale,
+      // Hors Shell, l'app est sa propre source de langue : la demande est acceptée et notifiée localement.
+      set: ([tag]) => {
+        locale = tag as string;
+        emit('locale', 'change', locale);
+      },
+      fallbackChain: () => buildFallbackChain(locale, { supported: opts.locales }),
+    },
+    config: {
+      get: () => ({ ...(opts.config ?? {}) }),
+      environment: () => {
+        if (!opts.environment) throw unsupported('config.environment');
+        return { name: opts.environment.name, appBaseUrl: opts.environment.appBaseUrl };
+      },
+    },
     flags: { isEnabled: ([name]) => !!opts.flags?.[name as string] },
     telemetry: {
       log: (a) => void opts.onTelemetry?.('log', a),

@@ -1,4 +1,5 @@
 import {
+  buildFallbackChain,
   CAPABILITIES,
   createSlidingLimiter,
   notificationPolicy,
@@ -9,6 +10,7 @@ import {
   type CapabilityId,
   type GrantConfig,
   type HandlerTable,
+  type EnvironmentInfo,
   type NavigateOptions,
   type NotificationCloseReason,
   type PublishOptions,
@@ -29,6 +31,8 @@ export interface HostControls {
   exists?(path: string): boolean | Promise<boolean>;
   back?(result?: unknown): void | Promise<void>;
   canGoBack?(): boolean | Promise<boolean>;
+  /** Langues gérées par l'app (`manifest.locales`) et langue par défaut du Shell : alimentent `locale.fallbackChain`. */
+  locales?: { supported?: string[]; default?: string };
   intent?(slug: string, params?: Record<string, unknown>, options?: NavigateOptions): NavigationResult | Promise<NavigationResult>;
   /** L'app signale une page introuvable (`path` : chemin de l'app, absent = page courante). */
   notFound?(path?: string): void;
@@ -78,8 +82,37 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
   const denied = (msg: string) => new EmbedError('DENIED', msg);
 
   if (cfgOf.has('tenant') && p.tenant) table.tenant = { get: async () => p.tenant!.get() };
-  if (cfgOf.has('locale') && p.locale) table.locale = { get: async () => p.locale!.get() };
-  if (cfgOf.has('config') && p.config) table.config = { get: async () => p.config!.get() };
+  if (cfgOf.has('locale') && p.locale) {
+    const canWrite = (cfgOf.get('locale') as { write?: unknown } | undefined)?.write === true;
+    table.locale = {
+      get: async () => p.locale!.get(),
+      fallbackChain: async () => buildFallbackChain(await p.locale!.get(), { supported: c.locales?.supported, default: c.locales?.default }),
+      // `set` n'est servie que si le Core sait changer la langue ; sans `write` approuvé, la demande est refusée.
+      ...(p.locale.set
+        ? {
+            set: async (tag: string) => {
+              if (!canWrite) throw denied('Changement de langue non autorisé (grant locale : write)');
+              await p.locale!.set!(tag, ctx);
+            },
+          }
+        : {}),
+    };
+  }
+  if (cfgOf.has('config') && p.config) {
+    table.config = {
+      get: async () => p.config!.get(),
+      ...(p.environment
+        ? {
+            environment: async (): Promise<EnvironmentInfo> => {
+              const e = await p.environment!();
+              const ok = e && ENVIRONMENTS.includes(e.name) && typeof e.appBaseUrl === 'string' && e.appBaseUrl.length <= 500 && /^https?:\/\//.test(e.appBaseUrl);
+              if (!ok) throw new EmbedError('INTERNAL', 'Environnement du Shell invalide');
+              return { name: e.name, appBaseUrl: e.appBaseUrl }; // clés fermées : rien d'autre ne sort
+            },
+          }
+        : {}),
+    };
+  }
 
   if (cfgOf.has('flags') && p.flags) {
     const names = list(cfgOf.get('flags'), 'names');
@@ -217,6 +250,7 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
   };
 }
 
+const ENVIRONMENTS = ['production', 'staging', 'development'];
 let toastSeq = 0;
 const DEFAULT_TOAST_MS = 6000;
 let idSeq = 0;

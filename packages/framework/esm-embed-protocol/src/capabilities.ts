@@ -81,6 +81,27 @@ export function validateNavigateOptions(o: unknown): string | null {
   return null;
 }
 
+const LOCALE_TAG_RE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,4}$/;
+export const isLocaleTag = (t: unknown): t is string => typeof t === 'string' && LOCALE_TAG_RE.test(t);
+
+/**
+ * Chaîne de repli d'une langue (spec §11) : `fr-GA` → `['fr-GA', 'fr', 'en']`. Pure et déterministe.
+ * `supported` (le `locales` du manifeste) restreint la chaîne aux langues que l'app gère (exactes ou par préfixe) ;
+ * si aucune ne correspond, la chaîne complète est rendue telle quelle plutôt que vide.
+ */
+export function buildFallbackChain(tag: string, opts: { supported?: string[]; default?: string } = {}): string[] {
+  if (!isLocaleTag(tag)) return [opts.default ?? 'en'];
+  const parts = tag.split('-');
+  const chain: string[] = [];
+  for (let n = parts.length; n >= 1; n--) chain.push(parts.slice(0, n).join('-'));
+  const def = opts.default ?? 'en';
+  if (!chain.some((c) => c.toLowerCase() === def.toLowerCase())) chain.push(def);
+  if (!opts.supported?.length) return chain;
+  const sup = opts.supported.map((x) => x.toLowerCase());
+  const kept = chain.filter((c) => sup.some((x) => x === c.toLowerCase() || x.startsWith(`${c.toLowerCase()}-`)));
+  return kept.length ? kept : chain;
+}
+
 const MODULE_REF = /^[@A-Za-z0-9][A-Za-z0-9._@/:-]{0,99}$/;
 const CORRELATION_RE = /^[A-Za-z0-9._:-]{1,100}$/;
 
@@ -110,7 +131,20 @@ const m = (validate: Validator, direction?: MethodDescriptor['direction']): Meth
  */
 export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> = Object.freeze({
   tenant: { id: 'tenant', version: 1, defaultGrant: true, methods: { get: m(none) }, events: ['change'], listKeys: {}, listDefaults: {} },
-  locale: { id: 'locale', version: 1, defaultGrant: true, methods: { get: m(none) }, events: ['change'], listKeys: {}, listDefaults: {} },
+  locale: {
+    id: 'locale',
+    version: 1,
+    defaultGrant: true,
+    methods: {
+      get: m(none),
+      // `set` (B8) est une DEMANDE : le Shell reste la source de la langue active ; exige `write: true` dans le grant approuvé.
+      set: m((a) => (a.length === 1 && isLocaleTag(a[0]) ? null : 'étiquette BCP 47 attendue (ex. fr-GA)')),
+      fallbackChain: m(none),
+    },
+    events: ['change'],
+    listKeys: {},
+    listDefaults: {},
+  },
   navigation: {
     id: 'navigation',
     version: 1,
@@ -230,7 +264,8 @@ export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> 
     listKeys: { names: 'exact' },
     listDefaults: { names: [] },
   },
-  config: { id: 'config', version: 1, defaultGrant: true, methods: { get: m(none) }, events: ['change'], listKeys: {}, listDefaults: {} },
+  // `environment` (B8, D-09) : liste de clés FERMÉE et minimale — `{ name, appBaseUrl }`, rien d'autre sur l'infrastructure.
+  config: { id: 'config', version: 1, defaultGrant: true, methods: { get: m(none), environment: m(none) }, events: ['change'], listKeys: {}, listDefaults: {} },
   telemetry: {
     id: 'telemetry',
     version: 1,

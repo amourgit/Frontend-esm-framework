@@ -13,7 +13,7 @@
 | B5 | Cycle de vie : états, `onBeforeLeave`, `onClosing` (≤ 2 s), `onError`, `onStateChange`, `host.close()`, `onDiagnostic` | **Livré** | client, hôte, SDK ; `closing` au mieux en iframe |
 | B6 | Événements étendus : `meta.source` non falsifiable, `to`, `correlationId`, `v`, `on`, `once`, `request`/`respond`, `define`, bus de référence `createEventBus` | **Livré** | protocole, client, hôte, SDK (autonome) ; pont du Core dans `Frontend-esm-core` |
 | B7 | Notifications : `NotificationHandle` (`closed`, `dismiss`), `action`, `dialogs.alert` | **Livré** (hôte, client, SDK) | l'affichage de `action`/`alert` et la fourniture de `closed`/`dismiss` restent à brancher dans l'interface du Core |
-| B8 | Locale (`set`, `fallbackChain`, `format.*`) ; Config (`getValue`, `environment`) | À faire | |
+| B8 | Locale (`set`, `fallbackChain`, `format.*`) ; Config (`getValue`, `environment`) | **Livré** | protocole, client, hôte (`locales`, `defaultLocale`, `providers.environment`, `providers.locale.set`), SDK autonome ; branchement de `set`/`environment` dans le Core à faire |
 | B9 | Télémétrie (`error`, `trace`, `health`) | À faire | |
 | B10 | Adaptateurs React / Vue | À faire | |
 | B11 | CLI | À faire | |
@@ -30,6 +30,9 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 
 - **B7 — `closed`** n'est jamais pendante : le Core la fournit (`NotificationShown.closed`) ; sinon l'hôte estime la fermeture à `timeoutMs` (6 s par défaut) ; sans événement du Shell (hôte ancien) le client fait de même ; connexion perdue ⇒ `api`. `dialogs.alert` n'est servie que si le Core la fournit (jamais simulée par un `confirm`).
 - **B7 — `show`** renvoie maintenant une poignée `{ id, displayed, closed, dismiss }` : l'ancien `{ displayed }` reste lisible, mais une égalité stricte sur l'objet complet ne l'est plus.
+
+- **B8 — `locale.set`** est une demande : refusée (`DENIED`) sans `write: true` dans le grant **approuvé par l'opérateur** (une app ne peut pas se l'attribuer), non servie (`UNKNOWN_METHOD`) si le Core ne sait pas changer la langue. `format.*` utilise la langue du Shell mise en cache à la connexion (préchargement automatique de `locale.get` + `change`).
+- **B8 — `config.environment`** : clés fermées `{ name, appBaseUrl }` (D-09) ; toute autre clé du fournisseur est supprimée, une valeur invalide donne `INTERNAL`. `getValue` est calculé côté client sur `config.get()` ; les chemins `__proto__`/`constructor`/`prototype` et les propriétés héritées sont refusés. La **versionnée** (`configVersion`) de la spec §10 n'est pas faite : elle dépend du manifeste v2 côté Shell.
 
 ## Dette connue (hors périmètre des lots)
 - `lint` : règles jest-dom non respectées dans `esm-embed-client/src/react.test.tsx` et `esm-embed-host/src/host.test.ts` (corrections automatiques refusées : elles changent la sémantique des tests).

@@ -9,13 +9,13 @@ Protocole : **2** · Capacités : **11**
 | Capacité | Version | Grant par défaut | Méthodes | Événements | Listes de grant |
 |---|---|---|---|---|---|
 | [`tenant`](#tenant) | 1 | oui | `get` | `change` | — |
-| [`locale`](#locale) | 1 | oui | `get` | `change` | — |
+| [`locale`](#locale) | 1 | oui | `get`, `set`, `fallbackChain` | `change` | — |
 | [`navigation`](#navigation) | 1 | oui | `report`, `navigate`, `current`, `exists`, `back`, `canGoBack`, `intent`, `notFound`, `setTitle`, `resize` | `goto` | — |
 | [`events`](#events) | 1 | non | `publish` | *(dynamiques)* | `publish`, `subscribe` |
 | [`notifications`](#notifications) | 1 | non | `show`, `dismiss` | `closed` | — |
 | [`dialogs`](#dialogs) | 1 | non | `confirm`, `alert` | — | — |
 | [`flags`](#flags) | 1 | non | `isEnabled` | `change` | `names` |
-| [`config`](#config) | 1 | oui | `get` | `change` | — |
+| [`config`](#config) | 1 | oui | `get`, `environment` | `change` | — |
 | [`telemetry`](#telemetry) | 1 | oui | `log`, `metric` | — | — |
 | [`extensions`](#extensions) | 1 | non | `list` | *(dynamiques)* | `discover`, `contribute` |
 | [`lifecycle`](#lifecycle) | 1 | oui | `ready`, `canLeave`, `closing` | `visibility`, `focus` | — |
@@ -39,6 +39,8 @@ Protocole : **2** · Capacités : **11**
 | Méthode | Sens |
 |---|---|
 | `locale.get` | app → hôte |
+| `locale.set` | app → hôte |
+| `locale.fallbackChain` | app → hôte |
 
 Événements : `change`
 
@@ -123,6 +125,7 @@ Protocole : **2** · Capacités : **11**
 | Méthode | Sens |
 |---|---|
 | `config.get` | app → hôte |
+| `config.environment` | app → hôte |
 
 Événements : `change`
 

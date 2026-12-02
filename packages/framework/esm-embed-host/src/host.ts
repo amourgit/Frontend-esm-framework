@@ -26,6 +26,10 @@ export interface EmbedHostOptions {
   navigation?: NavigationOptions;
   /** Navigation demandée par l'app vers le Core (défaut : `singleSpaNavigate`, ou `replaceState` si `options.replace`). */
   onNavigate?: (to: string, options?: NavigateOptions) => void;
+  /** Langues gérées par l'app (`manifest.locales`) : restreignent `locale.fallbackChain`. */
+  locales?: string[];
+  /** Langue de repli du Shell (défaut : `en`). */
+  defaultLocale?: string;
   /** Table des routes du Shell : `navigation.exists` et `NOT_FOUND` sur `navigate`. Absente : `exists` non servie. */
   routeExists?: (path: string) => boolean | Promise<boolean>;
   /** Correspondance d'intents (`objet-action`) → chemin du Shell, gouvernée par l'opérateur. `null` : intent inconnu (`NOT_FOUND`). */
@@ -148,6 +152,7 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
   };
 
   const controls: HostControls = {
+    locales: { supported: opts.locales, default: opts.defaultLocale },
     channel,
     report: (path, o) => reportLocation(path, o),
     navigate: (to, options) => performNavigate(to, options),

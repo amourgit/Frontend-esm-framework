@@ -1,4 +1,4 @@
-import type { NotificationCloseReason, PublishOptions } from '@egen-civitas/esm-embed-protocol';
+import type { EnvironmentInfo, NotificationCloseReason, PublishOptions } from '@egen-civitas/esm-embed-protocol';
 export type Unsub = () => void;
 
 /** Valeur lisible et observable fournie par le Core. */
@@ -58,8 +58,11 @@ export interface ExtensionInfo {
  */
 export interface HostProviders {
   tenant?: Watchable<{ id: string | null }>;
-  locale?: Watchable<string>;
+  /** `set` (optionnel) : demande de changement de langue d'une app ayant `write` dans son grant `locale` ; le Core reste la source. */
+  locale?: Watchable<string> & { set?(tag: string, ctx: CallerContext): void | Promise<void> };
   config?: Watchable<Record<string, unknown>>;
+  /** Environnement du Shell pour `config.environment()` : clés FERMÉES (D-09). Absent : non servi (`UNKNOWN_METHOD`). */
+  environment?: () => EnvironmentInfo | Promise<EnvironmentInfo>;
   flags?: { isEnabled(name: string): boolean | Promise<boolean>; subscribe?(cb: () => void): Unsub };
   /**
    * Bus d'événements du Shell. `publish`/`subscribe` historiques inchangés ; les paramètres ajoutés sont optionnels (un fournisseur

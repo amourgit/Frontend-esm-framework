@@ -1,6 +1,6 @@
 import { createHistoryAdapter, type HistoryAdapterOptions } from './history-adapter.js';
 import { bindNavigation, type NavigationAdapter } from './navigation-sync.js';
-import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type EgenEvent, type NotificationAction, type NotificationCloseReason, type LifecycleState, type PublishOptions, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, buildInternalHref, notificationPolicy, type CapabilityDenied, type EgenEvent, type EnvironmentInfo, type NotificationAction, type NotificationCloseReason, type LifecycleState, type PublishOptions, type NavigateOptions, type NavigationResult, type RouteInfo, type CapabilityGranted, type CapabilityId } from '@egen-civitas/esm-embed-protocol';
 
 export type Unsubscribe = () => void;
 export type JsonObject = Record<string, unknown>;
@@ -31,6 +31,15 @@ export interface NotificationInput {
  * embarquée ; d'autres runtimes (autonome, test) fournissent la même forme — le client ne change pas.
  */
 const CLOSING_BUDGET_MS = 2000;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function readPath(obj: unknown, path: string): unknown {
+  let cur: unknown = obj;
+  for (const key of path.split('.')) {
+    if (!key || FORBIDDEN_KEYS.has(key) || cur === null || typeof cur !== 'object' || !Object.prototype.hasOwnProperty.call(cur, key)) return undefined;
+    cur = (cur as Record<string, unknown>)[key];
+  }
+  return cur;
+}
 const REQUEST_TIMEOUT_MS = 10_000;
 let correlationSeq = 0;
 const newCorrelationId = (): string => {
@@ -91,6 +100,7 @@ export class EgenClient {
   private readonly stateHandlers = new Set<(s: LifecycleState) => void>();
   private readonly toasts = new Map<string, Array<(r: NotificationCloseReason) => void>>();
   private toastSub: Promise<boolean> | undefined;
+  private _locale: string | undefined;
   private _state: LifecycleState;
 
   constructor(init: ClientInit) {
@@ -102,8 +112,22 @@ export class EgenClient {
     this.granted = new Map(init.granted.map((g) => [g.id, g]));
     this._state = init.connected ? 'ready' : 'standalone';
     // Suivi actif/masqué : abonnement unique, best-effort (jamais bloquant, jamais bruyant).
+    if (init.rpc && this.granted.has('locale')) {
+      void init.rpc.call<string>('locale', 'get').then((t) => (this._locale ??= t)).catch(() => undefined);
+      void init.rpc.subscribe('locale', 'change', (t) => (this._locale = t as string)).catch(() => undefined);
+    }
     if (init.connected && init.rpc && this.granted.has('lifecycle')) {
       void init.rpc.subscribe('lifecycle', 'visibility', (v) => this.setState(v ? 'active' : 'hidden')).catch(() => undefined);
+    }
+  }
+
+  /** Langue pour `Intl` : celle du Shell si connue, sinon celle du navigateur, sinon `fr` ; une étiquette invalide ne casse jamais le formatage. */
+  private intlLocale(): string {
+    const cand = this._locale ?? (globalThis as { navigator?: { language?: string } }).navigator?.language ?? 'fr';
+    try {
+      return Intl.getCanonicalLocales(cand)[0] ?? 'fr';
+    } catch {
+      return 'fr';
     }
   }
 
@@ -243,8 +267,26 @@ export class EgenClient {
     onChange: (cb: (t: { id: string | null }) => void) => this.on('tenant', 'change', cb),
   };
   readonly locale = {
-    get: () => this.call<string>('locale', 'get'),
-    onChange: (cb: (l: string) => void) => this.on('locale', 'change', cb),
+    get: async (): Promise<string> => {
+      const tag = await this.call<string>('locale', 'get');
+      this._locale = tag;
+      return tag;
+    },
+    onChange: (cb: (l: string) => void) =>
+      this.on('locale', 'change', (l: string) => {
+        this._locale = l;
+        cb(l);
+      }),
+    /** DEMANDE de changement de langue : le Shell reste la source (accepte, ou `DENIED` sans `write` dans le grant `locale`). */
+    set: (tag: string) => this.call<void>('locale', 'set', [tag]),
+    /** Chaîne de repli de la langue active (ex. `['fr-GA', 'fr', 'en']`), restreinte aux `locales` du manifeste. */
+    fallbackChain: () => this.call<string[]>('locale', 'fallbackChain'),
+    /** Formatage local, sans échange, dans la langue active du Shell (mise en cache à la connexion et à chaque `change`). */
+    format: {
+      date: (d: Date | number, o?: Intl.DateTimeFormatOptions): string => new Intl.DateTimeFormat(this.intlLocale(), o).format(d),
+      number: (n: number, o?: Intl.NumberFormatOptions): string => new Intl.NumberFormat(this.intlLocale(), o).format(n),
+      relativeTime: (v: number, unit: Intl.RelativeTimeFormatUnit): string => new Intl.RelativeTimeFormat(this.intlLocale(), { numeric: 'auto' }).format(v, unit),
+    },
   };
   readonly extensions = {
     /**
@@ -450,6 +492,13 @@ export class EgenClient {
   };
   readonly config = {
     get: () => this.call<JsonObject>('config', 'get'),
+    /** Valeur par chemin pointé (`a.b.c`) dans la configuration publique ; `fallback` si absente. Chemins `__proto__`/`constructor`/`prototype` refusés. */
+    getValue: async <T = unknown>(path: string, fallback?: T): Promise<T> => {
+      const found = readPath(await this.call<JsonObject>('config', 'get'), path);
+      return (found === undefined ? fallback : found) as T;
+    },
+    /** Environnement du Shell : clés FERMÉES `{ name, appBaseUrl }`. `UNKNOWN_METHOD` si le Shell ne le sert pas. */
+    environment: () => this.call<EnvironmentInfo>('config', 'environment'),
     onChange: (cb: (c: JsonObject) => void) => this.on('config', 'change', cb),
   };
   readonly telemetry = {

@@ -218,3 +218,11 @@ export interface NotificationAction {
   label: string;
   topic: string;
 }
+
+/* ───────── Configuration et environnement (config@1, spec §10) ───────── */
+
+/** Clés FERMÉES de `config.environment()` (D-09) : aucune autre information d'infrastructure n'est exposée. */
+export interface EnvironmentInfo {
+  name: 'production' | 'staging' | 'development';
+  appBaseUrl: string;
+}

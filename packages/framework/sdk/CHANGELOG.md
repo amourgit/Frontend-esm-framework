@@ -1,5 +1,17 @@
 # @egen-civitas/sdk
 
+## 0.6.0
+
+### Minor Changes
+
+- 37a82ef: Locale et configuration étendues (B8), additives : `locale.set` (demande, grant `write` approuvé par l'opérateur), `locale.fallbackChain` (restreinte aux `locales` du manifeste), `locale.format.date/number/relativeTime` (local, dans la langue du Shell) ; `config.getValue(path, fallback)` (chemins protégés) et `config.environment()` (clés fermées `{ name, appBaseUrl }`, fournisseur optionnel `environment`). Helpers `buildFallbackChain` et `isLocaleTag`.
+
+### Patch Changes
+
+- Updated dependencies [37a82ef]
+  - @egen-civitas/esm-embed-protocol@0.11.0
+  - @egen-civitas/esm-embed-client@0.12.0
+
 ## 0.5.0
 
 ### Minor Changes

@@ -800,7 +800,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-agent-protocol@npm:^0.1.0, @egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
+"@egen-civitas/esm-agent-protocol@npm:^0.2.0, @egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol"
   dependencies:
@@ -834,7 +834,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing"
   dependencies:
-    "@egen-civitas/esm-agent-protocol": "npm:^0.1.0"
+    "@egen-civitas/esm-agent-protocol": "npm:^0.2.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"

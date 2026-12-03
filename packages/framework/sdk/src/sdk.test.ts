@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestHost, defineConformance } from '@egen-civitas/esm-embed-testing';
+import { createTestHost, defineConformance, defineRuntimeConformance } from '@egen-civitas/esm-embed-testing';
 import { EgenError, SDK_VERSION, connect, connectToEgen, isEgenError } from './index.js';
 
 // La suite de conformité du protocole, exécutée à travers la façade `connect()` (critère de sortie B1).
@@ -310,3 +310,12 @@ describe('télémétrie étendue (B9), mode autonome', () => {
     expect(typeof app.diagnose().rttMs).toBe('number');
   });
 });
+
+// Le mode autonome passe la même conformité de runtime que l'hôte de test et le runtime factice (A4).
+defineRuntimeConformance(
+  {
+    name: 'autonome (SDK)',
+    create: (capabilities) => connect({ moduleName: '@acme/x', mode: 'standalone', capabilities, standalone: { window: fakeWin() } }).then((app) => ({ client: app.client, dispose: () => undefined })),
+  },
+  { describe, it, expect },
+);

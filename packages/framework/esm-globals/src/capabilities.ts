@@ -24,3 +24,15 @@ export function setCapabilityResolver(newResolver: CapabilityResolver | null): v
 export function hasCapability(capability: CapabilityName): boolean {
   return resolver ? resolver(capability) : false;
 }
+
+/**
+ * Vocabulaire (décision D-04) : une capacité de PLATEFORME NATIVE s'appelle « platform feature » ; le mot « capability » est
+ * réservé au protocole du SDK EGEN (`@egen-civitas/sdk`). Ces alias sont les noms à préférer dans la documentation et le code
+ * nouveau ; les noms historiques (`hasCapability`, `setCapabilityResolver`) restent valides — aucune rupture.
+ *
+ * @category Platform
+ */
+export const hasPlatformFeature = hasCapability;
+
+/** Alias de {@link setCapabilityResolver} (voir {@link hasPlatformFeature}). @category Platform */
+export const setPlatformFeatureResolver = setCapabilityResolver;

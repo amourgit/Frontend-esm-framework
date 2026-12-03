@@ -28,8 +28,9 @@
     "test:watch": "cross-env TZ=UTC vitest watch --passWithNoTests",
     "build": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\" --ignore \\\"**/__tests__/**\\\"\" \"tsc --project tsconfig.build.json\"",
     "build:development": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\" --ignore \\\"**/__tests__/**\\\"\" \"tsc --project tsconfig.build.json\"",
-    "typescript": "tsc --project tsconfig.build.json",
-    "lint": "eslint src --ext ts,tsx"
+    "typescript": "tsc --project tsconfig.build.json && tsc --project tsconfig.types.json",
+    "lint": "eslint src --ext ts,tsx",
+    "test:types": "tsc --project tsconfig.types.json"
   },
   "keywords": [
     "egen",

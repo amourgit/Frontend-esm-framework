@@ -70,3 +70,10 @@ Format : contexte → options → **recommandation** → impact → quand tranch
 5. Quelle **politique de support** (versions de SDK acceptées par le Shell) ?
 6. Le SDK doit-il viser les cibles `android`/`ios` d'`esm-globals` ?
 7. Qui **opère** le registre (`external-apps.json`) et selon quel processus de revue ?
+
+## Journal des décisions tranchées
+
+| ID | Décision | Date | Mise en œuvre |
+|---|---|---|---|
+| **D-04** | **Option recommandée retenue** : une capacité de **plateforme native** s'appelle « *platform feature* » ; le mot « *capability* » est réservé au protocole du SDK. **Aucun renommage cassant** : les noms historiques restent valides. | 2026-12-02 | `esm-globals` : `hasPlatformFeature`, `setPlatformFeatureResolver`, `PlatformFeatureName`, `EgenPlatformFeatureExtensions` (alias, même comportement, test d'identité). Le champ de manifeste `requiredCapabilities` n'est **pas** renommé (contrat d'app publié) : il le sera, s'il l'est, par un nouveau champ additif dans un lot dédié. Documentation : employer « platform feature » pour le natif, « capability » pour le SDK. |
+| **D-15** | **Option recommandée retenue** : une **nouvelle façade** `@egen-civitas/sdk` qui dépend de `esm-embed-client` ; `esm-embed-client` n'est ni renommé ni déprécié (`connectToEgen` et `EgenClient` restent exportés par la façade). | 2026-12-02 | Livré avec B1 ; conformité vérifiée par `defineRuntimeConformance` (A4). |

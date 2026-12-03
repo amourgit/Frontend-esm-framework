@@ -19,7 +19,9 @@
 | B10 | Adaptateurs React / Vue | À faire | |
 | B11 | CLI | À faire | |
 | B12 | `createTestShell` | À faire | |
-| A1, A4, A5 | Reste du lot A | À faire | |
+| A4 | Tests de types (`*.test-d.ts`, script `typescript` du SDK) + conformité multi-runtimes `defineRuntimeConformance` | **Livré** | `esm-embed-testing` (embarqué + runtime factice), `sdk` (autonome) |
+| A5 | Décisions D-04 (vocabulaire *platform feature*) et D-15 (nouvelle façade) | **Livré** | doc 12 (journal), `esm-globals` (alias) |
+| A1 | Clore le plan 18 : Playwright sur le simulateur et le Core, revue de sécurité, migration des apps pilotes | **À faire — hors de portée ici** | exige un navigateur réel (Playwright) et les apps pilotes ; à exécuter dans un environnement avec navigateurs |
 
 ## Règles de livraison
 Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests, typescript, nommage, publint et attw verts avant push.
@@ -38,6 +40,8 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 - **A6 — audit** : les événements décrivent qui/quoi/résultat/durée (`connection.opened|closed`, `call`, `subscribe`), jamais les arguments, valeurs, sujets d'événements ni identifiants de toast (testé sur un secret injecté). Les appels refusés avant d'atteindre l'hôte (capacité non accordée côté client) ne sont pas visibles du Shell.
 - **B9 — `error`/`trace`/`health`** : sans fournisseur dédié, l'hôte les ramène à `log`/`metric` ; les erreurs, avertissements et `health` ne sont jamais échantillonnés. `trace` est « au mieux » : un échec d'envoi ne change jamais le résultat de la fonction mesurée.
 - **B9 — `diagnose()`** : la spec cite aussi les `limits` effectives ; la poignée de main ne les transmet pas, elles ne sont donc pas exposées (à traiter avec une évolution du protocole).
+
+- **A4** : le contrat de runtime tolère `UNKNOWN_METHOD`/`DENIED` pour les méthodes **facultatives** (`locale.set`, `config.environment`, `dialogs.alert`…) — un Shell ne les sert que s'il sait les honorer — mais jamais un succès sur un appel invalide. Les tests de types sont des fichiers `*.test-d.ts` compilés par `tsc -p tsconfig.types.json` (sensibles aux régressions : vérifié par mutation).
 
 ## Dette connue (hors périmètre des lots)
 - `lint` : règles jest-dom non respectées dans `esm-embed-client/src/react.test.tsx` et `esm-embed-host/src/host.test.ts` (corrections automatiques refusées : elles changent la sémantique des tests).

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { harness, tick } from './__tests__/harness.js';
+import { harness } from './__tests__/harness.js';
 import type { HostProviders } from './index.js';
 
 const closers: Array<() => void> = [];
@@ -16,7 +16,7 @@ const base = { locale: { get: () => 'fr-GA' }, config: { get: () => ({ ui: { the
 describe('locale étendue (B8)', () => {
   it('format.* : dans la langue du Shell (mise en cache), sans échange', async () => {
     const c = await h(base);
-    await tick();
+    await vi.waitFor(() => expect(c.locale.format.number(1234.5)).toBe(new Intl.NumberFormat('fr-GA').format(1234.5))); // langue du Shell préchargée
     expect(c.locale.format.number(1234567.5)).toBe(new Intl.NumberFormat('fr-GA').format(1234567.5));
     expect(c.locale.format.date(Date.UTC(2026, 11, 2), { timeZone: 'UTC', dateStyle: 'long' })).toBe(new Intl.DateTimeFormat('fr-GA', { timeZone: 'UTC', dateStyle: 'long' }).format(Date.UTC(2026, 11, 2)));
     expect(c.locale.format.relativeTime(-1, 'day')).toBe(new Intl.RelativeTimeFormat('fr-GA', { numeric: 'auto' }).format(-1, 'day'));
@@ -25,11 +25,10 @@ describe('locale étendue (B8)', () => {
   it('change du Shell : le formatage suit la nouvelle langue', async () => {
     let cb: ((v: string) => void) | undefined;
     const c = await h({ ...base, locale: { get: () => 'fr', subscribe: (f) => ((cb = f), () => undefined) } });
-    await tick();
     await c.locale.onChange(() => undefined);
+    await vi.waitFor(() => expect(cb).toBeDefined());
     cb!('en-US');
-    await tick();
-    expect(c.locale.format.number(1234.5)).toBe('1,234.5');
+    await vi.waitFor(() => expect(c.locale.format.number(1234.5)).toBe('1,234.5'));
   });
 
   it('fallbackChain : repli par sous-étiquettes + langue du Shell', async () => {

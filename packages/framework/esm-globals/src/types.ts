@@ -615,4 +615,18 @@ export type CapabilityName =
   | 'camera'
   | 'push'
   | 'biometric'
-  | keyof EgenCapabilityExtensions;
+  | keyof EgenCapabilityExtensions
+  | keyof EgenPlatformFeatureExtensions;
+
+/**
+ * Nom d'une « platform feature » (décision D-04) : alias de {@link CapabilityName}. « Capability » désigne, dans EGEN, le protocole du
+ * SDK (`@egen-civitas/sdk`) ; une fonctionnalité de la plateforme native (caméra, notifications push…) est une « platform feature ».
+ */
+export type PlatformFeatureName = CapabilityName;
+
+/**
+ * Point d'extension au vocabulaire D-04 : une augmentation de cette interface ajoute des noms à {@link PlatformFeatureName}, exactement
+ * comme {@link EgenCapabilityExtensions} (les deux alimentent la même union).
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-empty-interface
+export interface EgenPlatformFeatureExtensions {}

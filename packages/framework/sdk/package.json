@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/sdk",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "license": "MPL-2.0",
   "description": "EGEN Developer SDK — point d'entrée unique pour les applications intégrées au Shell EGEN : connect(), EgenApp, EgenError, modes embarqué et autonome.",
   "type": "module",

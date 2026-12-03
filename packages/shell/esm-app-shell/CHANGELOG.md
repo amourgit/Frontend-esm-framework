@@ -1,5 +1,13 @@
 # @egen-civitas/esm-app-shell
 
+## 4.3.1
+
+### Patch Changes
+
+- Reconstruit automatiquement : le shell embarque dans son bundle `@egen-civitas/esm-globals`, modifiés dans cette version. Sans cette republication, les apps continueraient d'exécuter l'ancienne copie.
+- Updated dependencies [6af1520]
+  - @egen-civitas/esm-globals@2.7.0
+
 ## 4.3.0
 
 ### Minor Changes

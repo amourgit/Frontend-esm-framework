@@ -16,7 +16,7 @@
 | B8 | Locale (`set`, `fallbackChain`, `format.*`) ; Config (`getValue`, `environment`) | **Livré** | protocole, client, hôte (`locales`, `defaultLocale`, `providers.environment`, `providers.locale.set`), SDK autonome ; branchement de `set`/`environment` dans le Core à faire |
 | B9 | Télémétrie : `error`, `trace`, `health` ; politique opérateur (`levels`, `sampleRate`), plafonds (message 2000, pile 4096, contexte 8 Kio), masquage `redact` ; `diagnose()` enrichi (`rttMs`, `recentErrors`) | **Livré** | protocole (`telemetry.ts`), client, hôte, SDK autonome |
 | A6 | Audit du Shell sans charge utile (`HostProviders.audit`) | **Livré** | hôte (`connection.ts`, `table.ts`), type `AuditEvent` |
-| B10 | Adaptateurs React / Vue | À faire | |
+| B10 | Adaptateurs : `@egen-civitas/sdk/react` (provider, hooks, navigation / état / garde de sortie / format), `@egen-civitas/sdk/vue` (plugin + composables), `@egen-civitas/sdk/browser` (bundle ESM autonome pour import map) | **Livré** | `packages/framework/sdk` ; exemples doc 10 §1, §2 et §4 exécutés dans les tests |
 | B11 | CLI | À faire | |
 | B12 | `createTestShell` | À faire | |
 | A4 | Tests de types (`*.test-d.ts`, script `typescript` du SDK) + conformité multi-runtimes `defineRuntimeConformance` | **Livré** | `esm-embed-testing` (embarqué + runtime factice), `sdk` (autonome) |
@@ -42,6 +42,8 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 - **B9 — `diagnose()`** : la spec cite aussi les `limits` effectives ; la poignée de main ne les transmet pas, elles ne sont donc pas exposées (à traiter avec une évolution du protocole).
 
 - **A4** : le contrat de runtime tolère `UNKNOWN_METHOD`/`DENIED` pour les méthodes **facultatives** (`locale.set`, `config.environment`, `dialogs.alert`…) — un Shell ne les sert que s'il sait les honorer — mais jamais un succès sur un appel invalide. Les tests de types sont des fichiers `*.test-d.ts` compilés par `tsc -p tsconfig.types.json` (sensibles aux régressions : vérifié par mutation).
+
+- **B10 — `useEgenEvent`** (React et Vue) : `handler(payload, event)` — la charge utile en premier, comme `esm-embed-client/react`, l'événement complet (`meta.source`…) en second. L'erreur de `connect()` (ex. `required` refusée) est relancée au rendu en React (*error boundary*) et exposée par `useEgenError()` en Vue. Angular (doc 10 §3) et Web Component (§6) ne font pas partie de B10.
 
 ## Dette connue (hors périmètre des lots)
 - `lint` : règles jest-dom non respectées dans `esm-embed-client/src/react.test.tsx` et `esm-embed-host/src/host.test.ts` (corrections automatiques refusées : elles changent la sémantique des tests).

@@ -5,5 +5,5 @@ export { createStandaloneRuntime, STANDALONE_CAPABILITIES, type StandaloneOption
 export { SDK_VERSION } from './version.js';
 // Compatibilité : les apps existantes gardent `connectToEgen` / `EgenClient` (dépréciation : voir roadmap §4).
 export { connectToEgen, EgenClient } from '@egen-civitas/esm-embed-client';
-export type { NotificationHandle, NotificationInput, TypedTopic, Unsubscribe } from '@egen-civitas/esm-embed-client';
+export type { ExtensionInfo, NotificationHandle, NotificationInput, TypedTopic, Unsubscribe } from '@egen-civitas/esm-embed-client';
 export type { EgenEvent, EnvironmentInfo, NavigateOptions, NavigationResult, NotificationCloseReason, PublishOptions, RouteInfo, LifecycleState, CapabilityId, CapabilityDenied, CapabilityGranted } from '@egen-civitas/esm-embed-protocol';

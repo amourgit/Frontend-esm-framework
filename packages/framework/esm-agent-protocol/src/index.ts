@@ -21,3 +21,28 @@ export {
   validateToolCall,
 } from './validators.js';
 export type { ValidationLimits } from './validators.js';
+export {
+  DEFAULT_CLOCK_TOLERANCE_SECONDS,
+  DEFAULT_MAX_TOKEN_AGE_SECONDS,
+  TOOL_CALL_ALGORITHMS,
+  TOOL_CALL_AUDIENCE,
+  TOOL_CALL_JWT_TYPE,
+  checkClaimsTimeWindow,
+  matchSignedPayload,
+  toolCallFromClaims,
+  validateToolCallClaims,
+  validateToolCallJwsHeader,
+} from './signed-call.js';
+export type { ClaimsOptions, TimeWindowOptions, ToolCallClaims } from './signed-call.js';
+export {
+  MAX_TARGET_DEPTH,
+  OBSERVATION_KINDS,
+  SCRIPT_CONDITIONS,
+  SCRIPT_PARAMETER_TYPES,
+  SCRIPT_VISIBILITIES,
+  TARGET_IDENTIFYING_KEYS,
+  TARGET_KEYS,
+  validateObservation,
+  validateScript,
+  validateTarget,
+} from './script-validators.js';

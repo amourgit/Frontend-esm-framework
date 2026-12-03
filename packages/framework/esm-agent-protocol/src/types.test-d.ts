@@ -20,6 +20,9 @@ import type {
   RunCommand,
   RunState,
   Script,
+  ScriptAction,
+  ScriptCondition,
+  ScriptStep,
   ScriptParameter,
   Step,
   StepState,
@@ -162,7 +165,7 @@ describe('Script, ScriptParameter, Tutorial', () => {
   it('Script', () => {
     expectTypeOf<Script['visibility']>().toEqualTypeOf<'private' | 'team' | 'tenant'>();
     expectTypeOf<Script['parameters']>().toEqualTypeOf<ScriptParameter[]>();
-    expectTypeOf<Script['steps']>().toEqualTypeOf<Step[]>();
+    expectTypeOf<Script['steps']>().toEqualTypeOf<ScriptStep[]>();
     expectTypeOf<Script['meta']>().toEqualTypeOf<{
       apps: string[];
       runtimeVersion: string;
@@ -209,5 +212,21 @@ describe('listes d’énumération des validateurs = unions de types', () => {
     expectTypeOf<(typeof RISK_CLASSES)[number]>().toEqualTypeOf<RiskClass>();
     expectTypeOf<(typeof RUN_COMMANDS)[number]>().toEqualTypeOf<RunCommand>();
     expectTypeOf<(typeof JOURNAL_ACTOR_KINDS)[number]>().toEqualTypeOf<JournalEvent['actor']['kind']>();
+  });
+});
+
+describe('ScriptStep et ScriptAction (décision I10)', () => {
+  it('un script décrit une procédure : pas d’état d’exécution dans ses étapes', () => {
+    expectTypeOf<ScriptStep>().not.toHaveProperty('state');
+    expectTypeOf<ScriptStep['actions']>().toEqualTypeOf<ScriptAction[]>();
+    expectTypeOf<ScriptStep['successCriteria']>().toEqualTypeOf<Observation | undefined>();
+    expectTypeOf<ScriptStep['mode']>().toEqualTypeOf<ExecutionMode>();
+  });
+  it('ScriptAction : capacité, cible facultative, paramètres, condition facultative', () => {
+    expectTypeOf<ScriptAction['capability']>().toEqualTypeOf<string>();
+    expectTypeOf<ScriptAction['target']>().toEqualTypeOf<Target | undefined>();
+    expectTypeOf<ScriptAction['params']>().toEqualTypeOf<Record<string, unknown>>();
+    expectTypeOf<ScriptAction['onlyIf']>().toEqualTypeOf<ScriptCondition | undefined>();
+    expectTypeOf<ScriptCondition>().toEqualTypeOf<'ui-field-absent'>();
   });
 });

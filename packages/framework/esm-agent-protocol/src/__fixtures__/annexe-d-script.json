@@ -2,6 +2,8 @@
   "scriptId": "scr_inscription_vacataire",
   "version": 1,
   "title": "Inscrire un vacataire",
+  "owner": "u_awa",
+  "visibility": "private",
   "parameters": [
     { "name": "lastname", "label": "Nom", "type": "text", "required": true, "sample": "Dupont" },
     { "name": "department", "label": "Département", "type": "choice", "required": true, "sample": "Mathématiques" }
@@ -24,5 +26,6 @@
         { "capability": "personnes.vacataire.set_department", "params": { "department": "{{department}}" }, "onlyIf": "ui-field-absent" }
       ]
     }
-  ]
+  ],
+  "meta": { "apps": ["app-personnes"], "runtimeVersion": "1.0.0", "createdAt": "2026-11-25T10:42:17Z" }
 }

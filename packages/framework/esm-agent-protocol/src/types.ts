@@ -158,14 +158,43 @@ export interface Script {
   visibility: 'private' | 'team' | 'tenant';
   needsReview?: boolean;
   parameters: ScriptParameter[];
-  /** Avec cibles à critères multiples. */
-  steps: Step[];
+  /** Étapes rejouables, avec cibles à critères multiples. */
+  steps: ScriptStep[];
   meta: {
     apps: string[];
     runtimeVersion: string;
     createdAt: string;
     appVersions?: Record<string, string>;
   };
+}
+
+/** Condition d'exécution d'une action de script. Seule valeur définie : le champ est absent de l'interface (§9.4). */
+export type ScriptCondition = 'ui-field-absent';
+
+/** Une action d'un script : une capacité, sa cible à l'écran et ses paramètres (`{{nom}}` renvoie à un `ScriptParameter`). */
+export interface ScriptAction {
+  capability: string;
+  target?: Target;
+  params: Record<string, unknown>;
+  /** Action de repli, jouée seulement si la condition est vraie. */
+  onlyIf?: ScriptCondition;
+}
+
+/**
+ * Une étape d'un script enregistré. Contrairement à `Step` (l'étape d'un run en cours), elle ne
+ * porte **pas** d'état d'exécution (`state`) : un script décrit une procédure, pas une exécution.
+ */
+export interface ScriptStep {
+  stepId: string;
+  title: string;
+  /** Sert à la réparation au rejeu. */
+  intent: string;
+  mode: ExecutionMode;
+  modeLocked?: boolean;
+  style?: PresentationStyle;
+  /** Critère de réussite ; facultatif dans un script. */
+  successCriteria?: Observation;
+  actions: ScriptAction[];
 }
 
 export interface ScriptParameter {

@@ -2,7 +2,7 @@
  * Catalogue des messages du canal `egen-agent.v1` : un payload typé par type de message.
  *
  * Sources :
- *  - liste des 20 messages : étape F1.2 du document de suivi ;
+ *  - liste des messages : étape F1.2 du document de suivi (20), complétée par la décision I6 (23) ;
  *  - `run.*` et `conversation.message.options` : §12.5 du document d'architecture ;
  *  - `session.hello` : étape F2.2 ; catalogue (`tools.*`) : §12.2 et F2.6 ; `tool.call` : F2.4 ;
  *  - formes que la documentation ne précise pas encore (`context.update`, `conversation.*`,
@@ -23,6 +23,19 @@ import type {
 import type { Envelope } from './envelope.js';
 
 /* ───────── Session ───────── */
+
+/**
+ * Réponse du serveur à `session.hello` (F2.2) : la session et les capacités **retenues**. Le client
+ * n'utilise que celles-ci. `sessionId` est le `sub` des ordres signés qui suivent.
+ */
+export interface SessionWelcomePayload {
+  sessionId: string;
+  /** Version du protocole retenue par le serveur. */
+  protocol: number;
+  capabilities: string[];
+  /** Intervalle de battement attendu (ms). */
+  heartbeatMs?: number;
+}
 
 /** Premier message après l'ouverture du socket (F2.2). */
 export interface SessionHelloPayload {
@@ -163,6 +176,24 @@ export interface ConversationMessagePayload {
   options?: { executionMode?: ExecutionMode; presentationStyle?: PresentationStyle };
 }
 
+/** Message vocal de l'utilisateur : l'énoncé complet, encodé en base64 (§10, §11.2). */
+export interface ConversationAudioPayload {
+  base64Audio: string;
+  mimeType: string;
+  mode?: string;
+  transcriptHint?: string;
+}
+
+/** Fragment audio de la réponse vocale : PCM 16 bits petit-boutiste, mono, en base64, pour une lecture en direct. */
+export interface ConversationAudioChunkPayload {
+  base64: string;
+  /** Numéro d'ordre du fragment dans la réponse. */
+  seq: number;
+  sampleRate?: number;
+  /** Vrai pour le dernier fragment. */
+  final?: boolean;
+}
+
 /** Fragment de la réponse en cours. */
 export interface ConversationDeltaPayload {
   text: string;
@@ -201,7 +232,7 @@ export interface PongPayload {
   t: number;
 }
 
-/* ───────── Les 20 messages, par sens ───────── */
+/* ───────── Les 23 messages, par sens ───────── */
 
 /** Messages envoyés par le navigateur au backend. */
 export interface ClientMessagePayloads {
@@ -214,17 +245,20 @@ export interface ClientMessagePayloads {
   'run.observation': RunObservationPayload;
   'run.sync': RunSyncPayload;
   'conversation.message': ConversationMessagePayload;
+  'conversation.audio': ConversationAudioPayload;
   'speech.request': SpeechRequestPayload;
   ping: PingPayload;
 }
 
 /** Messages envoyés par le backend au navigateur. */
 export interface ServerMessagePayloads {
+  'session.welcome': SessionWelcomePayload;
   'tool.call': ToolCallPayload;
   'tool.cancel': ToolCancelPayload;
   'run.event': RunEventPayload;
   'run.snapshot': RunSnapshotPayload;
   'conversation.delta': ConversationDeltaPayload;
+  'conversation.audio_chunk': ConversationAudioChunkPayload;
   'conversation.end': ConversationEndPayload;
   'conversation.error': ConversationErrorPayload;
   'speech.audio': SpeechAudioPayload;

@@ -22,10 +22,11 @@ import type {
   TypedEnvelope,
 } from './index.js';
 
-describe('les 20 messages de l’étape F1.2', () => {
-  it('MessageType : exactement les 20 types, ni plus ni moins', () => {
+describe('les 23 messages du catalogue (F1.2 + décision I6)', () => {
+  it('MessageType : exactement les 23 types, ni plus ni moins', () => {
     expectTypeOf<MessageType>().toEqualTypeOf<
       | 'session.hello'
+      | 'session.welcome'
       | 'context.update'
       | 'tools.sync'
       | 'tools.delta'
@@ -38,7 +39,9 @@ describe('les 20 messages de l’étape F1.2', () => {
       | 'run.observation'
       | 'run.sync'
       | 'conversation.message'
+      | 'conversation.audio'
       | 'conversation.delta'
+      | 'conversation.audio_chunk'
       | 'conversation.end'
       | 'conversation.error'
       | 'speech.request'
@@ -61,15 +64,18 @@ describe('les 20 messages de l’étape F1.2', () => {
       | 'run.observation'
       | 'run.sync'
       | 'conversation.message'
+      | 'conversation.audio'
       | 'speech.request'
       | 'ping'
     >();
     expectTypeOf<ServerMessageType>().toEqualTypeOf<
+      | 'session.welcome'
       | 'tool.call'
       | 'tool.cancel'
       | 'run.event'
       | 'run.snapshot'
       | 'conversation.delta'
+      | 'conversation.audio_chunk'
       | 'conversation.end'
       | 'conversation.error'
       | 'speech.audio'
@@ -79,6 +85,30 @@ describe('les 20 messages de l’étape F1.2', () => {
 });
 
 describe('payloads', () => {
+  it('session.welcome : sessionId, protocole retenu, capacités retenues', () => {
+    expectTypeOf<MessagePayloads['session.welcome']>().toEqualTypeOf<{
+      sessionId: string;
+      protocol: number;
+      capabilities: string[];
+      heartbeatMs?: number;
+    }>();
+  });
+
+  it('conversation.audio et conversation.audio_chunk (voix)', () => {
+    expectTypeOf<MessagePayloads['conversation.audio']>().toEqualTypeOf<{
+      base64Audio: string;
+      mimeType: string;
+      mode?: string;
+      transcriptHint?: string;
+    }>();
+    expectTypeOf<MessagePayloads['conversation.audio_chunk']>().toEqualTypeOf<{
+      base64: string;
+      seq: number;
+      sampleRate?: number;
+      final?: boolean;
+    }>();
+  });
+
   it('session.hello (F2.2)', () => {
     expectTypeOf<MessagePayloads['session.hello']>().toEqualTypeOf<{
       clientId: string;

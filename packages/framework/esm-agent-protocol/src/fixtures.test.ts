@@ -20,6 +20,7 @@ import {
   validateRunEvent,
   validateToolCall,
 } from './validators.js';
+import { validateScript } from './script-validators.js';
 import type { ScriptParameter, Target } from './types.js';
 
 type Rec = Record<string, any>;
@@ -226,6 +227,19 @@ const TARGET_KEYS = [
 ] as const satisfies readonly (keyof Target)[];
 
 describe('annexe D : extrait de script', () => {
+  it('est un script valide pour validateScript : propriétaire, visibilité, paramètres, étapes, actions, métadonnées', () => {
+    expect(validateScript(script)).toBeNull();
+  });
+
+  it('un script altéré est refusé (le test est sensible)', () => {
+    const noOwner = structuredClone(script);
+    delete noOwner.owner;
+    expect(validateScript(noOwner)).toContain('script.owner');
+    const ghost = structuredClone(script);
+    ghost.steps[1].actions[0].params.value = '{{departement}}';
+    expect(validateScript(ghost)).toContain('ne renvoie à aucun paramètre déclaré');
+  });
+
   it('a un identifiant, une version entière et un titre', () => {
     expect(script.scriptId).toBe('scr_inscription_vacataire');
     expect(Number.isInteger(script.version)).toBe(true);

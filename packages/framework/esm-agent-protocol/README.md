@@ -29,14 +29,32 @@ Dire, de façon unique et typée, **la forme** de ce que le navigateur et le bac
 
 ### Messages du canal (étape F1.2)
 
-Un payload typé par type de message, par sens. `MessageType` = les **20** messages :
+Un payload typé par type de message, par sens. `MessageType` = les **23** messages :
 
 | Sens | Messages |
 | --- | --- |
-| Navigateur → backend (`ClientMessagePayloads`) | `session.hello`, `context.update`, `tools.sync`, `tools.delta`, `tool.result`, `run.control`, `run.observation`, `run.sync`, `conversation.message`, `speech.request`, `ping` |
-| Backend → navigateur (`ServerMessagePayloads`) | `tool.call`, `tool.cancel`, `run.event`, `run.snapshot`, `conversation.delta`, `conversation.end`, `conversation.error`, `speech.audio`, `pong` |
+| Navigateur → backend (`ClientMessagePayloads`) | `session.hello`, `context.update`, `tools.sync`, `tools.delta`, `tool.result`, `run.control`, `run.observation`, `run.sync`, `conversation.message`, `conversation.audio`, `speech.request`, `ping` |
+| Backend → navigateur (`ServerMessagePayloads`) | `session.welcome`, `tool.call`, `tool.cancel`, `run.event`, `run.snapshot`, `conversation.delta`, `conversation.audio_chunk`, `conversation.end`, `conversation.error`, `speech.audio`, `pong` |
 
 `TypedEnvelope<K>` lie le `type` et son payload ; `ClientMessage`, `ServerMessage` et `AgentMessage` sont des unions discriminées par `type`. `RunControlPayload` a **un membre par commande** : `approve` et `deny` exigent un `approvalId`, `set_style` et `set_mode` exigent leur valeur.
+
+### Ordres signés (contrat de F2.4, décision I14)
+
+Le module `signed-call` décrit **ce qui est signé** dans un ordre `tool.call` et **ce qui doit être contrôlé** autour de la signature (la signature elle-même est vérifiée par le canal). Le frontend **exécute le contenu signé**, jamais les champs en clair.
+
+| Élément | Rôle |
+| --- | --- |
+| `ToolCallClaims` | `aud`, `sub`, `iat`, `exp`, `jti` (= `callId`), `tool`, `arguments`, `timeoutMs?`, `runId?`, `actionId?` |
+| `validateToolCallJwsHeader` | algorithme de la liste blanche (`ES256` ; jamais `none` ni `HS*`) et `typ` dédié `egen-agent-call+jwt` |
+| `validateToolCallClaims` | forme des claims ; durée de vie de 120 secondes au plus |
+| `checkClaimsTimeWindow` | ni daté du futur, ni trop ancien, ni expiré ; dérive d'horloge de 30 secondes tolérée |
+| `matchSignedPayload` | les champs en clair du message sont **identiques** aux claims, sinon refus (altération) |
+| `toolCallFromClaims` | l'ordre à exécuter, tiré des claims |
+| `TOOL_CALL_AUDIENCE`, `TOOL_CALL_JWT_TYPE`, `TOOL_CALL_ALGORITHMS` | constantes du contrat |
+
+### Cibles, observations et scripts (décision I10)
+
+`validateTarget` refuse une cible **sans critère d'identification** ou avec un critère inconnu. `validateObservation` valide chaque forme d'observation. `validateScript` valide un script enregistré (`ScriptStep` : pas d'état d'exécution ; `ScriptAction` : capacité, cible, paramètres, condition) et impose : chaque `{{nom}}` renvoie à un paramètre déclaré ; **un paramètre `sensitive` ne porte ni valeur par défaut ni exemple** (un secret n'est jamais écrit dans un script).
 
 ### Codes d'erreur (étape F1.2)
 
@@ -52,6 +70,7 @@ Fonctions pures, sans dépendance. Convention de `esm-embed-protocol` : elles re
 | `validateToolCall` | un message `tool.call` (forme seulement ; la signature relève de F2.4) |
 | `validateRunEvent` | un message `run.event`, cohérent avec l'événement de journal qu'il porte |
 | `validateRunControl` | un message `run.control` : une règle par commande (`approve`/`deny` exigent `approvalId`, etc.) |
+| `validateScript`, `validateTarget`, `validateObservation` | un script enregistré, une cible, une observation (voir plus bas) |
 | `validateCapabilityDescriptor` | un descripteur de capacité ; `parameters` est un JSON Schema de racine `type: 'object'` |
 
 Règles communes : types, longueurs, tailles et nombres hors bornes refusés ; valeur inconnue d'une énumération fermée refusée ; clés `__proto__`, `constructor`, `prototype` refusées partout ; champs supplémentaires inoffensifs **tolérés** (l'ajout futur d'un champ ne casse aucun client).
@@ -77,7 +96,7 @@ node scripts/sync-fixtures.mjs <chemin du document d'architecture> --check   # �
 
 - `src/*.test-d.ts` : types, vérifiés par `expectTypeOf` (option `typecheck` de `vitest`).
 - `src/error-codes.test.ts` : `ERROR_CODES` contre l'annexe E.
-- `src/validators.test.ts` : cas valides et une mutation par branche d'erreur (couverture 100 %).
+- `src/validators.test.ts`, `src/signed-call.test.ts`, `src/script-validators.test.ts` : cas valides et une mutation par branche d'erreur (couverture 100 %).
 - `src/fixtures.test.ts` et `src/fixtures.test-d.ts` : les exemples du document d'architecture contre les validateurs et les types.
 
 Un écart avec la documentation fait échouer `yarn test`.

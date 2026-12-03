@@ -12,7 +12,7 @@ Permettre de tester **tout le frontend sans backend** : un faux backend qui envo
 
 - Ce n'est **pas un backend** : il ne contient aucune logique d'agent ni de passerelle de capacités ; il rejoue des scénarios.
 - Il n'est pas destiné à être chargé en production.
-- Il ne vérifie pas les signatures à la place du canal : il les **émet** (la vérification est celle de `esm-agent-channel`, étape F2.4). `verifyTestJws` n'existe que pour contrôler les tests.
+- Il ne vérifie pas les signatures à la place du canal : il les **émet** (la vérification est celle de `esm-agent-channel`, étape F2.4, qui s'appuie sur le contrat de `esm-agent-protocol`). `verifyTestJws` n'existe que pour contrôler les tests.
 - Il ne refuse pas encore un ticket de connexion déjà utilisé : cela relève de l'étape F2.3.
 
 ## Simulateur de canal
@@ -31,8 +31,9 @@ await sim.stop();
 
 | Besoin | API |
 | --- | --- |
-| Ordre **signé** (JWS ES256 ; claims `aud`, `sub`, `iat`, `exp`, `jti` = `callId`, `runId`, `actionId`) | `sendToolCall`, `toolCall` (sans envoyer), `sim.signer.jwks` (clé publique) |
-| Ordre invalide à dessein | `signed: false`, `claims: { aud, exp, jti… }`, `signer` (autre clé) |
+| Ordre **signé** (JWS ES256, en-tête `typ` dédié ; claims `aud`, `sub`, `iat`, `exp`, `jti` = `callId`, **`tool`, `arguments`, `timeoutMs`**, `runId`, `actionId`) | `sendToolCall`, `toolCall` (sans envoyer), `sim.signer.jwks` (clé publique) |
+| Ordre invalide à dessein | `signed: false`, `claims: { aud, exp, arguments… }` (contenu signé différent du contenu en clair), `signer` (autre clé) |
+| Accueil | réponse automatique à `session.hello` par `session.welcome` (capacités demandées que le serveur sert ; options `capabilities`, `heartbeatMs`, `autoWelcome`) ; `sessionId` = `subject` = `sub` des ordres |
 | Autres messages du backend | `sendToolCancel`, `sendRunEvent`, `send`, `sendRaw`, `envelope` |
 | **Coupure** de connexion | `dropConnection` (brutale, code 1006 côté navigateur), `closeConnection(code, motif)` |
 | **Latence** | option `latencyMs`, `setLatency(ms)` |
@@ -42,7 +43,7 @@ await sim.stop();
 | Attendre | `waitFor(type ou prédicat, { timeoutMs, since })`, `waitForConnection`, `waitForDisconnect` |
 | **Scénario** (le « planificateur scripté ») | `play([{ toolCall }, { expect: 'tool.result' }, { runEvent }, { delayMs }, { drop: true }…])` |
 
-Le simulateur répond seul à `ping` par `pong` (option `autoPong`). Il n'écoute que sur `127.0.0.1`. Les clés de signature sont **éphémères** : à ne jamais réutiliser hors des tests.
+Le simulateur répond seul à `ping` par `pong` (option `autoPong`). Les tests montrent la **chaîne de vérification** que fera le canal (message valide, signature, claims, destinataire, session, heure, identité entre le contenu en clair et le contenu signé) et que **chaque altération d'un ordre est refusée**. Il n'écoute que sur `127.0.0.1`. Les clés de signature sont **éphémères** : à ne jamais réutiliser hors des tests.
 
 ## Faux navigateur
 

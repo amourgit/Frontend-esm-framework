@@ -30,7 +30,7 @@ export interface ValidationLimits {
   maxTextLength: number;
   /** Nombre maximal d'éléments d'une liste. */
   maxArrayLength: number;
-  /** Longueur maximale d'une signature JWS compacte. */
+  /** Longueur maximale d'un JWS compact (il porte `tool` et `arguments` : au-delà, passer le contenu par référence). */
   maxJwsLength: number;
   /** Délai maximal admis pour `timeoutMs` (ms). */
   maxTimeoutMs: number;
@@ -45,7 +45,7 @@ export const DEFAULT_VALIDATION_LIMITS: Readonly<ValidationLimits> = Object.free
   maxShortTextLength: 256,
   maxTextLength: 8192,
   maxArrayLength: 500,
-  maxJwsLength: 16 * 1024,
+  maxJwsLength: 64 * 1024,
   maxTimeoutMs: 3_600_000,
   maxSchemaBytes: 64 * 1024,
 });
@@ -82,9 +82,11 @@ export const JOURNAL_ACTOR_KINDS = ['agent', 'user', 'system'] as const;
 
 /* ───────── Outils internes ───────── */
 
-type Rec = Record<string, unknown>;
+/** @internal */
+export type Rec = Record<string, unknown>;
 
-function isPlainObject(v: unknown): v is Rec {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function isPlainObject(v: unknown): v is Rec {
   if (v === null || typeof v !== 'object') return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
@@ -94,7 +96,8 @@ function isPlainObject(v: unknown): v is Rec {
  * Parcours borné d'une valeur : refuse la profondeur et le nombre de nœuds excessifs (valeurs
  * profondes ou cycliques), les clés interdites, et estime la taille (octets approximatifs).
  */
-function inspectStructure(value: unknown, maxBytes: number, where: string): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function inspectStructure(value: unknown, maxBytes: number, where: string): string | null {
   let size = 0;
   let nodes = 0;
   const stack: Array<[unknown, number, string]> = [[value, 0, where]];
@@ -119,17 +122,24 @@ function inspectStructure(value: unknown, maxBytes: number, where: string): stri
   return null;
 }
 
-const ISO_8601 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
-const TYPE_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
-const CAPABILITY_ID = /^[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*$/;
-const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
-const JWS_COMPACT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-const ID_CHARS = /^[\x21-\x7E]+$/;
+/** @internal */
+export const ISO_8601 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
+/** @internal */
+export const TYPE_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+/** @internal */
+export const CAPABILITY_ID = /^[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*$/;
+/** @internal */
+export const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+/** @internal */
+export const JWS_COMPACT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+/** @internal */
+export const ID_CHARS = /^[\x21-\x7E]+$/;
 
 const isInt = (n: unknown, min: number, max: number): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
 
-function text(o: Rec, key: string, where: string, max: number, optional = false): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function text(o: Rec, key: string, where: string, max: number, optional = false): string | null {
   const v = o[key];
   if (v === undefined && optional) return null;
   if (typeof v !== 'string' || v.length === 0) return `${where}.${key} : texte non vide attendu`;
@@ -137,7 +147,8 @@ function text(o: Rec, key: string, where: string, max: number, optional = false)
   return null;
 }
 
-function id(o: Rec, key: string, where: string, limits: ValidationLimits, optional = false): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function id(o: Rec, key: string, where: string, limits: ValidationLimits, optional = false): string | null {
   const v = o[key];
   if (v === undefined && optional) return null;
   if (typeof v !== 'string' || v.length === 0) return `${where}.${key} : identifiant non vide attendu`;
@@ -146,28 +157,39 @@ function id(o: Rec, key: string, where: string, limits: ValidationLimits, option
   return null;
 }
 
-function integer(o: Rec, key: string, where: string, min: number, max: number, optional = false): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function integer(o: Rec, key: string, where: string, min: number, max: number, optional = false): string | null {
   const v = o[key];
   if (v === undefined && optional) return null;
   return isInt(v, min, max) ? null : `${where}.${key} : entier entre ${min} et ${max} attendu`;
 }
 
-function bool(o: Rec, key: string, where: string): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function bool(o: Rec, key: string, where: string): string | null {
   return typeof o[key] === 'boolean' ? null : `${where}.${key} : booléen attendu`;
 }
 
-function oneOf(o: Rec, key: string, where: string, allowed: readonly string[]): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function oneOf(o: Rec, key: string, where: string, allowed: readonly string[]): string | null {
   const v = o[key];
   return typeof v === 'string' && allowed.includes(v)
     ? null
     : `${where}.${key} : l'une de ${allowed.map((a) => `« ${a} »`).join(', ')} attendue`;
 }
 
-function object(o: Rec, key: string, where: string): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function object(o: Rec, key: string, where: string): string | null {
   return isPlainObject(o[key]) ? null : `${where}.${key} : objet attendu`;
 }
 
-function stringList(o: Rec, key: string, where: string, limits: ValidationLimits, optional = true): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function stringList(
+  o: Rec,
+  key: string,
+  where: string,
+  limits: ValidationLimits,
+  optional = true,
+): string | null {
   const v = o[key];
   if (v === undefined && optional) return null;
   if (!Array.isArray(v)) return `${where}.${key} : liste de textes attendue`;
@@ -181,7 +203,8 @@ function stringList(o: Rec, key: string, where: string, limits: ValidationLimits
   return null;
 }
 
-function timestampIso(o: Rec, key: string, where: string): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function timestampIso(o: Rec, key: string, where: string): string | null {
   const v = o[key];
   if (typeof v !== 'string' || !ISO_8601.test(v) || Number.isNaN(Date.parse(v))) {
     return `${where}.${key} : date ISO 8601 attendue`;
@@ -190,7 +213,8 @@ function timestampIso(o: Rec, key: string, where: string): string | null {
 }
 
 /** Premier message d'erreur non nul. */
-function firstError(...checks: Array<() => string | null>): string | null {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function firstError(...checks: Array<() => string | null>): string | null {
   for (const check of checks) {
     const e = check();
     if (e !== null) return e;
@@ -198,7 +222,8 @@ function firstError(...checks: Array<() => string | null>): string | null {
   return null;
 }
 
-function limitsOf(partial?: Partial<ValidationLimits>): ValidationLimits {
+/** @internal Réservé aux autres modules de validation du paquet. */
+export function limitsOf(partial?: Partial<ValidationLimits>): ValidationLimits {
   return { ...DEFAULT_VALIDATION_LIMITS, ...partial };
 }
 

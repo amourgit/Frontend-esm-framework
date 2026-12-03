@@ -1,8 +1,18 @@
 import WebSocket from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
-import { validateEnvelope, validateRunEvent, validateToolCall } from '@egen-civitas/esm-agent-protocol';
-import type { Envelope, JournalEvent, ToolCallPayload } from '@egen-civitas/esm-agent-protocol';
+import {
+  TOOL_CALL_AUDIENCE,
+  checkClaimsTimeWindow,
+  matchSignedPayload,
+  toolCallFromClaims,
+  validateEnvelope,
+  validateRunEvent,
+  validateToolCall,
+  validateToolCallClaims,
+} from '@egen-civitas/esm-agent-protocol';
+import type { Envelope, JournalEvent, SessionWelcomePayload, ToolCallPayload } from '@egen-civitas/esm-agent-protocol';
 import { createTestSigner, verifyTestJws } from './signing.js';
+import type { TestSigner } from './signing.js';
 import { ChannelSimulator, createChannelSimulator } from './simulator.js';
 import type { SimulatorOptions } from './simulator.js';
 
@@ -99,17 +109,45 @@ const journalEvent = (seq = 1): JournalEvent => ({
   schemaVersion: 1,
 });
 
+/**
+ * Ce que fera le navigateur d'un ordre reçu (étape F2.4), avec les fonctions du protocole :
+ * message valide, signature et en-tête corrects, claims conformes, destinataire et session, heure,
+ * identité entre le message en clair et ce qui est signé. Renvoie l'ordre à exécuter, tiré des claims.
+ */
+function acceptOrder(
+  order: Envelope<unknown>,
+  context: { jwks: TestSigner['jwks']; sessionId: string; nowMs: number },
+): ReturnType<typeof toolCallFromClaims> {
+  const invalid = validateToolCall(order);
+  if (invalid !== null) throw new Error(`message : ${invalid}`);
+  const payload = order.payload as ToolCallPayload;
+  if (payload.jws === undefined) throw new Error('ordre non signé');
+  const claims = verifyTestJws(payload.jws, context.jwks); // signature, algorithme, type d'en-tête
+  const badClaims = validateToolCallClaims(claims);
+  if (badClaims !== null) throw new Error(badClaims);
+  if (claims.aud !== TOOL_CALL_AUDIENCE) throw new Error('destinataire incorrect');
+  if (claims.sub !== context.sessionId) throw new Error('session incorrecte');
+  const late = checkClaimsTimeWindow(claims, context.nowMs / 1000);
+  if (late !== null) throw new Error(late);
+  const mismatch = matchSignedPayload(payload, claims);
+  if (mismatch !== null) throw new Error(mismatch);
+  return toolCallFromClaims(claims);
+}
+
 /* ───────── La démonstration de F1.7 ───────── */
 
 describe('démonstration : un tool.call envoyé, un tool.result reçu à travers le simulateur', () => {
-  it('de bout en bout, avec un ordre signé que le « navigateur » vérifie avant d’agir', async () => {
+  it('de bout en bout : accueil, ordre signé vérifié avant d’agir, résultat renvoyé', async () => {
     const sim = await startSim();
     const browser = await connect(sim.url);
 
-    // 1. Le navigateur se présente.
-    browser.send('session.hello', { clientId: 'tab-1', protocol: 1, capabilities: ['agent-runs.v1'] });
+    // 1. Le navigateur se présente ; le serveur répond avec la session et les capacités retenues.
+    browser.send('session.hello', { clientId: 'tab-1', protocol: 1, capabilities: ['agent-runs.v1', 'inconnue.v9'] });
     const hello = await sim.waitFor('session.hello');
     expect(hello.payload).toMatchObject({ clientId: 'tab-1', protocol: 1 });
+    const welcome = (await browser.waitFor('session.welcome')) as Envelope<SessionWelcomePayload>;
+    expect(validateEnvelope(welcome)).toBeNull();
+    expect(welcome.payload.capabilities).toEqual(['agent-runs.v1']);
 
     // 2. Le simulateur envoie un ordre signé.
     const sent = await sim.sendToolCall({
@@ -120,16 +158,15 @@ describe('démonstration : un tool.call envoyé, un tool.result reçu à travers
       timeoutMs: 10_000,
     });
 
-    // 3. Le navigateur le reçoit, le valide, vérifie la signature et ses claims.
+    // 3. Le navigateur le reçoit et applique toute la chaîne de vérification ; il exécute le contenu SIGNÉ.
     const order = await browser.waitFor('tool.call');
     expect(order.id).toBe(sent.id);
-    expect(validateToolCall(order)).toBeNull();
-    const payload = order.payload as ToolCallPayload;
-    const claims = verifyTestJws(payload.jws as string, sim.signer.jwks);
-    expect(claims).toMatchObject({
-      aud: 'egen-frontend',
-      sub: 'session-test',
-      jti: payload.callId,
+    const call = acceptOrder(order, { jwks: sim.signer.jwks, sessionId: welcome.payload.sessionId, nowMs: Date.now() });
+    expect(call).toEqual({
+      callId: (order.payload as ToolCallPayload).callId,
+      tool: 'ui.click',
+      arguments: { target: { role: 'button', name: 'Enregistrer' } },
+      timeoutMs: 10_000,
       runId: 'run_01',
       actionId: 'a14',
     });
@@ -137,7 +174,7 @@ describe('démonstration : un tool.call envoyé, un tool.result reçu à travers
     // 4. Il répond par un tool.result normalisé.
     browser.send(
       'tool.result',
-      { callId: payload.callId, result: { ok: true, durationMs: 42, observation: { route: '/personnes/42' } } },
+      { callId: call.callId, result: { ok: true, durationMs: 42, observation: { route: '/personnes/42' } } },
       { replyTo: order.id },
     );
 
@@ -146,7 +183,7 @@ describe('démonstration : un tool.call envoyé, un tool.result reçu à travers
     expect(validateEnvelope(result)).toBeNull();
     expect(result.replyTo).toBe(sent.id);
     expect(result.payload).toEqual({
-      callId: payload.callId,
+      callId: call.callId,
       result: { ok: true, durationMs: 42, observation: { route: '/personnes/42' } },
     });
   });
@@ -215,11 +252,13 @@ describe('ordres signés', () => {
     const order = sim.toolCall({ tool: 'ui.click', callId: 'call-9', runId: 'run_01', actionId: 'a14' });
     const claims = verifyTestJws((order.payload as ToolCallPayload).jws as string, sim.signer.jwks);
     expect(claims).toEqual({
-      aud: 'egen-frontend',
+      aud: 'egen-agent:frontend',
       sub: 'session-test',
       iat: 1_700_000_000,
       exp: 1_700_000_120,
       jti: 'call-9',
+      tool: 'ui.click',
+      arguments: {},
       runId: 'run_01',
       actionId: 'a14',
     });
@@ -642,5 +681,187 @@ describe('construction', () => {
     const a = await startSim();
     const b = await startSim();
     expect(a.url).not.toBe(b.url);
+  });
+});
+
+/* ───────── Sécurité : chaque altération d'un ordre est refusée (décision I14) ───────── */
+
+describe('chaîne de vérification côté navigateur', () => {
+  const now = 1_700_000_000_000;
+  const fixed = () => now;
+
+  async function setup(options: SimulatorOptions = {}) {
+    const sim = await startSim({ clock: fixed, ...options });
+    return { sim, context: { jwks: sim.signer.jwks, sessionId: 'session-test', nowMs: now } };
+  }
+
+  it('accepte un ordre authentique et rend le contenu signé', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({
+      tool: 'ui.type',
+      arguments: { text: 'Mbadinga' },
+      callId: 'c1',
+      runId: 'run_01',
+      actionId: 'a1',
+      timeoutMs: 5000,
+    });
+    expect(acceptOrder(order, context)).toEqual({
+      callId: 'c1',
+      tool: 'ui.type',
+      arguments: { text: 'Mbadinga' },
+      timeoutMs: 5000,
+      runId: 'run_01',
+      actionId: 'a1',
+    });
+  });
+
+  it('refuse un ordre dont les arguments ont été modifiés après la signature', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({ tool: 'ui.type', arguments: { text: 'Mbadinga' } });
+    (order.payload as ToolCallPayload).arguments = { text: 'autre valeur' };
+    expect(() => acceptOrder(order, context)).toThrow('payload.arguments');
+  });
+
+  it('refuse un ordre dont la capacité a été modifiée (ui.click devient ui.upload)', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({ tool: 'ui.click' });
+    (order.payload as ToolCallPayload).tool = 'ui.upload';
+    expect(() => acceptOrder(order, context)).toThrow('payload.tool');
+  });
+
+  it('refuse un ordre dont le délai, le run ou l’action ont été modifiés', async () => {
+    const { sim, context } = await setup();
+    for (const [field, value, expected] of [
+      ['timeoutMs', 3_600_000, 'payload.timeoutMs'],
+      ['runId', 'run_99', 'payload.runId'],
+      ['actionId', 'a99', 'payload.actionId'],
+    ] as const) {
+      const order = sim.toolCall({ tool: 'ui.click', runId: 'run_01', actionId: 'a1', timeoutMs: 5000 });
+      (order.payload as unknown as Record<string, unknown>)[field] = value;
+      expect(() => acceptOrder(order, context), field).toThrow(expected);
+    }
+  });
+
+  it('refuse un ordre rejoué sous un autre callId', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({ tool: 'ui.click', callId: 'c1' });
+    (order.payload as ToolCallPayload).callId = 'c2';
+    expect(() => acceptOrder(order, context)).toThrow('payload.callId');
+  });
+
+  it('refuse un ordre dont le contenu signé diffère du contenu en clair (signature de complaisance)', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({
+      tool: 'ui.click',
+      arguments: { target: { name: 'Annuler' } },
+      claims: { arguments: { target: { name: 'Supprimer tout' } } },
+    });
+    expect(() => acceptOrder(order, context)).toThrow('payload.arguments');
+  });
+
+  it('refuse un ordre non signé', async () => {
+    const { sim, context } = await setup();
+    expect(() => acceptOrder(sim.toolCall({ tool: 'ui.click', signed: false }), context)).toThrow('ordre non signé');
+  });
+
+  it('refuse un ordre signé par une autre clé', async () => {
+    const { sim, context } = await setup();
+    const rogue = createTestSigner({ kid: sim.signer.kid });
+    expect(() => acceptOrder(sim.toolCall({ tool: 'ui.click', signer: rogue }), context)).toThrow('signature invalide');
+  });
+
+  it('refuse un ordre destiné à un autre frontend', async () => {
+    const { sim, context } = await setup({ audience: 'egen-agent:autre' });
+    expect(() => acceptOrder(sim.toolCall({ tool: 'ui.click' }), context)).toThrow('destinataire incorrect');
+  });
+
+  it('refuse un ordre lié à une autre session', async () => {
+    const { sim, context } = await setup({ subject: 'session-autre' });
+    expect(() => acceptOrder(sim.toolCall({ tool: 'ui.click' }), context)).toThrow('session incorrecte');
+  });
+
+  it('refuse un ordre trop ancien, et un ordre daté du futur', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({ tool: 'ui.click' });
+    expect(() => acceptOrder(order, { ...context, nowMs: now + 400_000 })).toThrow('trop ancien');
+    expect(() => acceptOrder(order, { ...context, nowMs: now - 400_000 })).toThrow('futur');
+    expect(() => acceptOrder(order, { ...context, nowMs: now + 30_000 })).not.toThrow(); // dérive tolérée
+  });
+
+  it('refuse un ordre de durée de vie excessive, même signé par la bonne clé', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({ tool: 'ui.click', claims: { exp: now / 1000 + 86_400 } });
+    expect(() => acceptOrder(order, context)).toThrow('durée de vie de 120 secondes au plus');
+  });
+
+  it('refuse un ordre dont la capacité signée n’est pas un identifiant de capacité', async () => {
+    const { sim, context } = await setup();
+    const order = sim.toolCall({ tool: 'ui.click', claims: { tool: 'rm -rf /' } });
+    expect(() => acceptOrder(order, context)).toThrow('claims.tool');
+  });
+});
+
+/* ───────── session.welcome ───────── */
+
+describe('session.welcome', () => {
+  it('annonce la session et ne retient que les capacités demandées que le serveur sert', async () => {
+    const sim = await startSim({
+      subject: 'sess_42',
+      capabilities: ['agent-runs.v1', 'voice.v1'],
+      heartbeatMs: 25_000,
+    });
+    const browser = await connect(sim.url);
+    const hello = browser.send('session.hello', {
+      clientId: 't',
+      protocol: 1,
+      capabilities: ['voice.v1', 'agent-runs.v1', 'inconnue.v9'],
+    });
+    const welcome = await browser.waitFor('session.welcome');
+    expect(validateEnvelope(welcome)).toBeNull();
+    expect(welcome.payload).toEqual({
+      sessionId: 'sess_42',
+      protocol: 1,
+      capabilities: ['voice.v1', 'agent-runs.v1'],
+      heartbeatMs: 25_000,
+    });
+    expect(welcome.replyTo).toBe(hello.id);
+  });
+
+  it('le sessionId annoncé est le sub des ordres signés', async () => {
+    const sim = await startSim({ subject: 'sess_42' });
+    const browser = await connect(sim.url);
+    browser.send('session.hello', { clientId: 't', protocol: 1, capabilities: [] });
+    const welcome = (await browser.waitFor('session.welcome')) as Envelope<SessionWelcomePayload>;
+    const order = sim.toolCall({ tool: 'navigate' });
+    expect(verifyTestJws((order.payload as ToolCallPayload).jws as string, sim.signer.jwks).sub).toBe(
+      welcome.payload.sessionId,
+    );
+  });
+
+  it('sans capacité demandée, aucune capacité n’est retenue ; le battement n’est annoncé que s’il est réglé', async () => {
+    const sim = await startSim();
+    const browser = await connect(sim.url);
+    browser.send('session.hello', { clientId: 't', protocol: 1, capabilities: [] });
+    const welcome = await browser.waitFor('session.welcome');
+    expect(welcome.payload.capabilities).toEqual([]);
+    expect('heartbeatMs' in welcome.payload).toBe(false);
+  });
+
+  it('un hello dont les capacités sont absentes ou mal formées ne fait pas échouer le serveur', async () => {
+    const sim = await startSim();
+    const browser = await connect(sim.url);
+    browser.ws.send(
+      JSON.stringify({ v: 1, id: 'h-1', type: 'session.hello', ts: 1, payload: { clientId: 't', protocol: 1 } }),
+    );
+    expect((await browser.waitFor('session.welcome')).payload.capabilities).toEqual([]);
+  });
+
+  it('autoWelcome: false ne répond pas', async () => {
+    const sim = await startSim({ autoWelcome: false });
+    const browser = await connect(sim.url);
+    browser.send('session.hello', { clientId: 't', protocol: 1, capabilities: ['agent-runs.v1'] });
+    await sim.waitFor('session.hello');
+    await new Promise((r) => setTimeout(r, 150));
+    expect(browser.messages).toHaveLength(0);
   });
 });

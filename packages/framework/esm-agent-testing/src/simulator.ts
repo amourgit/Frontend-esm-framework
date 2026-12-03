@@ -3,7 +3,8 @@
  * sans backend réel. C'est le « faux planificateur scripté » du document d'architecture :
  *
  *  - il écoute sur un port local et parle le protocole (enveloppes validées par `esm-agent-protocol`) ;
- *  - il émet des ordres `tool.call` **signés** (JWS ES256), des `run.event`, des `tool.cancel` ;
+ *  - il répond à `session.hello` par `session.welcome` (capacités retenues) ;
+ *  - il émet des ordres `tool.call` **signés** (JWS ES256, contenu de l'ordre inclus), des `run.event`, des `tool.cancel` ;
  *  - il simule les pannes : coupure de connexion, latence, doublons, message trop gros ;
  *  - il enregistre tout ce que le navigateur lui envoie.
  *
@@ -12,19 +13,26 @@
  */
 import { WebSocketServer } from 'ws';
 import type { RawData, WebSocket } from 'ws';
-import { validateEnvelope } from '@egen-civitas/esm-agent-protocol';
-import type { Envelope, JournalEvent, ToolCallPayload } from '@egen-civitas/esm-agent-protocol';
-import { DEFAULT_ORDER_TTL_SECONDS, createTestSigner } from './signing.js';
-import type { SignedCallClaims, TestSigner } from './signing.js';
+import { DEFAULT_MAX_TOKEN_AGE_SECONDS, TOOL_CALL_AUDIENCE, validateEnvelope } from '@egen-civitas/esm-agent-protocol';
+import type {
+  Envelope,
+  JournalEvent,
+  SessionHelloPayload,
+  SessionWelcomePayload,
+  ToolCallClaims,
+  ToolCallPayload,
+} from '@egen-civitas/esm-agent-protocol';
+import { createTestSigner } from './signing.js';
+import type { TestSigner } from './signing.js';
 
 export interface SimulatorOptions {
   /** Interface d'écoute. Par défaut `127.0.0.1` (jamais exposé hors de la machine). */
   host?: string;
   /** Port d'écoute. Par défaut `0` : un port libre est choisi, lisible dans `url`. */
   port?: number;
-  /** Destinataire (`aud`) des ordres signés. Par défaut `egen-frontend`. */
+  /** Destinataire (`aud`) des ordres signés. Par défaut `egen-agent:frontend`. */
   audience?: string;
-  /** Session (`sub`) des ordres signés. Par défaut `session-test`. */
+  /** Identifiant de session : annoncé par `session.welcome` et utilisé comme `sub` des ordres signés. Par défaut `session-test`. */
   subject?: string;
   /** Signataire des ordres. Par défaut, une paire de clés éphémère. */
   signer?: TestSigner;
@@ -34,6 +42,12 @@ export interface SimulatorOptions {
   latencyMs?: number;
   /** Répond automatiquement à `ping` par `pong`. Par défaut `true`. */
   autoPong?: boolean;
+  /** Répond automatiquement à `session.hello` par `session.welcome`. Par défaut `true`. */
+  autoWelcome?: boolean;
+  /** Capacités que ce serveur sait servir ; `session.welcome` annonce celles que le client a demandées parmi elles. Par défaut `['agent-runs.v1']`. */
+  capabilities?: string[];
+  /** Intervalle de battement annoncé par `session.welcome` (ms). Par défaut non annoncé. */
+  heartbeatMs?: number;
   /** Durée de validité des ordres signés (secondes). Par défaut 120. */
   ttlSeconds?: number;
   /** Horloge, en millisecondes. Par défaut `Date.now`. Permet de tester l'expiration. */
@@ -51,7 +65,7 @@ export interface ToolCallInput {
   /** `false` : n'ajoute aucune signature (ordre non signé). Par défaut `true`. */
   signed?: boolean;
   /** Remplace ou ajoute des claims (ex. `aud` erroné, `exp` dans le passé, `jti` rejoué). */
-  claims?: Partial<SignedCallClaims> & Record<string, unknown>;
+  claims?: Partial<ToolCallClaims> & Record<string, unknown>;
   /** Signe avec une autre clé que celle du simulateur (ex. clé inconnue du frontend). */
   signer?: TestSigner;
 }
@@ -101,7 +115,10 @@ export class ChannelSimulator {
   connectionCount = 0;
 
   private readonly options: Required<
-    Pick<SimulatorOptions, 'host' | 'port' | 'audience' | 'subject' | 'autoPong' | 'ttlSeconds'>
+    Pick<
+      SimulatorOptions,
+      'host' | 'port' | 'audience' | 'subject' | 'autoPong' | 'autoWelcome' | 'capabilities' | 'ttlSeconds'
+    >
   > &
     SimulatorOptions;
   private latency: number;
@@ -114,10 +131,12 @@ export class ChannelSimulator {
     this.options = {
       host: '127.0.0.1',
       port: 0,
-      audience: 'egen-frontend',
+      audience: TOOL_CALL_AUDIENCE,
       subject: 'session-test',
       autoPong: true,
-      ttlSeconds: DEFAULT_ORDER_TTL_SECONDS,
+      autoWelcome: true,
+      capabilities: ['agent-runs.v1'],
+      ttlSeconds: DEFAULT_MAX_TOKEN_AGE_SECONDS,
       ...options,
     };
     this.signer = options.signer ?? createTestSigner();
@@ -198,11 +217,26 @@ export class ChannelSimulator {
     }
     const message = parsed as Envelope<unknown>;
     this.received.push(message);
+    if (this.options.autoWelcome && message.type === 'session.hello') {
+      void this.send(this.welcomeFor(message as Envelope<SessionHelloPayload>)).catch(() => undefined);
+    }
     if (this.options.autoPong && message.type === 'ping') {
       const t = (message.payload as { t?: number }).t;
       void this.send(this.envelope('pong', { t }, { replyTo: message.id })).catch(() => undefined);
     }
     this.notify();
+  }
+
+  /** La réponse à un `session.hello` : les capacités demandées que ce serveur sait servir. */
+  private welcomeFor(hello: Envelope<SessionHelloPayload>): Envelope<SessionWelcomePayload> {
+    const asked = Array.isArray(hello.payload?.capabilities) ? hello.payload.capabilities : [];
+    const payload: SessionWelcomePayload = {
+      sessionId: this.options.subject,
+      protocol: 1,
+      capabilities: asked.filter((c) => this.options.capabilities.includes(c)),
+    };
+    if (this.options.heartbeatMs !== undefined) payload.heartbeatMs = this.options.heartbeatMs;
+    return this.envelope('session.welcome', payload, { replyTo: hello.id });
   }
 
   private notify(): void {
@@ -313,12 +347,15 @@ export class ChannelSimulator {
     if (input.actionId !== undefined) payload.actionId = input.actionId;
     if (input.signed !== false) {
       const iat = Math.floor(this.now() / 1000);
-      const claims: SignedCallClaims & Record<string, unknown> = {
+      const claims: ToolCallClaims & Record<string, unknown> = {
         aud: this.options.audience,
         sub: this.options.subject,
         iat,
         exp: iat + this.options.ttlSeconds,
         jti: callId,
+        tool: input.tool,
+        arguments: payload.arguments,
+        ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
         ...(input.runId !== undefined ? { runId: input.runId } : {}),
         ...(input.actionId !== undefined ? { actionId: input.actionId } : {}),
         ...input.claims,

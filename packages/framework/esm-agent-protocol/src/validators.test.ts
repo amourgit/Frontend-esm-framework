@@ -222,7 +222,7 @@ describe('validateToolCall', () => {
     ['jws à deux segments', (v) => (v.payload.jws = 'aaa.bbb'), 'payload.jws'],
     ['jws sans signature', (v) => (v.payload.jws = 'aaa.bbb.'), 'payload.jws'],
     ['jws avec caractères interdits', (v) => (v.payload.jws = 'aa+a.bb/b.ccc'), 'payload.jws'],
-    ['jws trop long', (v) => (v.payload.jws = `a.b.${'c'.repeat(16 * 1024)}`), 'payload.jws'],
+    ['jws trop long', (v) => (v.payload.jws = `a.b.${'c'.repeat(64 * 1024)}`), 'payload.jws'],
   ]);
 });
 

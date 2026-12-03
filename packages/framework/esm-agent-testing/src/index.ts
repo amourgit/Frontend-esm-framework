@@ -1,5 +1,5 @@
-export { createTestSigner, verifyTestJws, DEFAULT_ORDER_TTL_SECONDS } from './signing.js';
-export type { SignedCallClaims, TestJwk, TestSigner } from './signing.js';
+export { createTestSigner, verifyTestJws } from './signing.js';
+export type { TestJwk, TestSigner } from './signing.js';
 export { ChannelSimulator, createChannelSimulator } from './simulator.js';
 export type {
   InvalidFrame,

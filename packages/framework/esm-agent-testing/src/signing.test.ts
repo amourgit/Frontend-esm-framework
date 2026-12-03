@@ -1,14 +1,22 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { validateToolCall } from '@egen-civitas/esm-agent-protocol';
-import { DEFAULT_ORDER_TTL_SECONDS, createTestSigner, verifyTestJws } from './signing.js';
+import {
+  TOOL_CALL_JWT_TYPE,
+  validateToolCall,
+  validateToolCallClaims,
+  validateToolCallJwsHeader,
+} from '@egen-civitas/esm-agent-protocol';
+import { createTestSigner, verifyTestJws } from './signing.js';
 
 const claims = {
-  aud: 'egen-frontend',
+  aud: 'egen-agent:frontend',
   sub: 'session-test',
   iat: 1_700_000_000,
   exp: 1_700_000_120,
   jti: 'call-1',
+  tool: 'ui.click',
+  arguments: { target: { role: 'button' } },
+  timeoutMs: 10_000,
   runId: 'run_01',
   actionId: 'a14',
 };
@@ -25,7 +33,12 @@ describe('createTestSigner', () => {
 
   it('a un en-tête ES256 avec l’identifiant de clé', () => {
     const header = JSON.parse(Buffer.from(jws.split('.')[0], 'base64url').toString('utf8'));
-    expect(header).toEqual({ alg: 'ES256', typ: 'JWT', kid: 'k1' });
+    expect(header).toEqual({ alg: 'ES256', typ: TOOL_CALL_JWT_TYPE, kid: 'k1' });
+    expect(validateToolCallJwsHeader(header)).toBeNull();
+  });
+
+  it('porte des claims conformes au contrat du protocole, contenu de l’ordre compris', () => {
+    expect(validateToolCallClaims(claims)).toBeNull();
   });
 
   it('porte exactement les claims donnés', () => {
@@ -69,10 +82,6 @@ describe('createTestSigner', () => {
     const other = createTestSigner({ kid: 'k1' });
     expect(other.jwks.keys[0].x).not.toBe(signer.jwks.keys[0].x);
   });
-
-  it('la durée de validité par défaut est de 120 secondes', () => {
-    expect(DEFAULT_ORDER_TTL_SECONDS).toBe(120);
-  });
 });
 
 describe('verifyTestJws', () => {
@@ -98,10 +107,18 @@ describe('verifyTestJws', () => {
     expect(() => verifyTestJws(`${h}.${forged}.${s}`, signer.jwks)).toThrow('signature invalide');
   });
 
-  it('refuse un algorithme autre que ES256, dont « none »', () => {
-    const header = Buffer.from(JSON.stringify({ alg: 'none', kid: 'k1' })).toString('base64url');
+  it('refuse un type d’en-tête autre que le type dédié : un autre jeton ne peut pas servir d’ordre', () => {
+    const header = Buffer.from(JSON.stringify({ alg: 'ES256', typ: 'JWT', kid: 'k1' })).toString('base64url');
     const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
-    expect(() => verifyTestJws(`${header}.${payload}.x`, signer.jwks)).toThrow('algorithme « none » refusé');
+    expect(() => verifyTestJws(`${header}.${payload}.x`, signer.jwks)).toThrow('en-tête.typ');
+  });
+
+  it('refuse un algorithme autre que ES256, dont « none »', () => {
+    const header = Buffer.from(JSON.stringify({ alg: 'none', typ: TOOL_CALL_JWT_TYPE, kid: 'k1' })).toString(
+      'base64url',
+    );
+    const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
+    expect(() => verifyTestJws(`${header}.${payload}.x`, signer.jwks)).toThrow('en-tête.alg : algorithme refusé');
   });
 
   it('refuse un JWS qui n’a pas trois segments', () => {

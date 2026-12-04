@@ -1,5 +1,16 @@
 # @egen-civitas/egen
 
+## 3.3.0
+
+### Minor Changes
+
+- c2b2351: Canal `.env` `EGEN_CTX_*` : deux variables de plus relayées vers `window` — `EGEN_CTX_DEFAULT_SPACE_NAME` (`egenCtxDefaultSpaceName`) et `EGEN_CTX_DEFAULT_SITE_NAME` (`egenCtxDefaultSiteName`), les noms affichés de l'Espace et du Site par défaut du système de contexte (Core). Le framework ne fait que les transporter (aucun défaut, aucune validation : le Core exige leur présence dès que son système est actif).
+
+### Patch Changes
+
+- Updated dependencies [c2b2351]
+  - @egen-civitas/esm-app-shell@4.4.0
+
 ## 3.2.0
 
 ### Minor Changes

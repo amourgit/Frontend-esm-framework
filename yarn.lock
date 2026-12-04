@@ -744,14 +744,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel"
   dependencies:
+    "@egen-civitas/esm-agent-protocol": "npm:^0.2.0"
+    "@egen-civitas/esm-agent-testing": "npm:^0.2.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
+    "@types/ws": "npm:^8.18.1"
     concurrently: "npm:^9.2.1"
     cross-env: "npm:^10.1.0"
     rimraf: "npm:^6.1.3"
     typescript: "npm:^5.8.3"
     vitest: "npm:^4.1.2"
+    ws: "npm:^8.21.1"
   languageName: unknown
   linkType: soft
 
@@ -830,7 +834,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
+"@egen-civitas/esm-agent-testing@npm:^0.2.0, @egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing"
   dependencies:

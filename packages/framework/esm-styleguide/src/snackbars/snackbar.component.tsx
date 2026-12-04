@@ -3,12 +3,13 @@ import React, { useCallback, useState, useEffect } from 'react';
 import classnames from 'classnames';
 import { getCoreTranslation } from '@egen-civitas/esm-translations';
 import { NotificationBanner } from '../ui/index.js';
+import type { SnackbarCloseReason } from './snackbar-lifecycle.js';
 import styles from './snackbar.module.css';
 
 // Design documentation for Snackbars https://egen.alpha.vercel.com/design-system
 export interface SnackbarProps {
   snackbar: SnackbarMeta;
-  closeSnackbar(): void;
+  closeSnackbar(reason?: SnackbarCloseReason): void;
 }
 
 export interface SnackbarDescriptor {
@@ -48,20 +49,26 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
   const [applyAnimation, setApplyAnimation] = useState(true);
   const [isClosing, setIsClosing] = useState(false);
 
-  const closeSnackbar = useCallback(() => {
-    // This is to add a slide out animation before closing the snackbar
-    // The animation lasts for 250ms, thus the timeout
-    setTimeout(removeSnackBarFromDom, 250);
-  }, [removeSnackBarFromDom]);
+  const closeSnackbar = useCallback(
+    (reason: SnackbarCloseReason) => {
+      // This is to add a slide out animation before closing the snackbar
+      // The animation lasts for 250ms, thus the timeout
+      setTimeout(() => removeSnackBarFromDom(reason), 250);
+    },
+    [removeSnackBarFromDom],
+  );
 
-  const onCloseSnackbar = useCallback(() => {
-    setIsClosing(true);
-    closeSnackbar();
-  }, [closeSnackbar]);
+  const onCloseSnackbar = useCallback(
+    (reason: SnackbarCloseReason) => {
+      setIsClosing(true);
+      closeSnackbar(reason);
+    },
+    [closeSnackbar],
+  );
 
   const handleActionClick = () => {
     onActionButtonClick();
-    onCloseSnackbar();
+    onCloseSnackbar('action');
     if (progressActionLabel) {
       setActionText(progressActionLabel);
     }
@@ -69,7 +76,7 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
 
   useEffect(() => {
     if (autoClose) {
-      const timeoutId = setTimeout(onCloseSnackbar, timeoutInMs);
+      const timeoutId = setTimeout(() => onCloseSnackbar('timeout'), timeoutInMs);
       return () => clearTimeout(timeoutId);
     }
   }, [timeoutInMs, autoClose, onCloseSnackbar]);
@@ -93,7 +100,7 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
       })}
       kind={kind as SnackbarType}
       onAction={handleActionClick}
-      onClose={closeSnackbar}
+      onClose={() => closeSnackbar('user')}
       subtitle={subtitle}
       title={title}
     />

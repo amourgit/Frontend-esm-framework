@@ -5,8 +5,10 @@ import { Subject } from 'rxjs';
 
 import type { SnackbarDescriptor, SnackbarMeta } from './snackbar.component.js';
 import ActiveSnackbars from './active-snackbar.component.js';
+import { consumeCancelledBeforeShow, markSnackbarShown, trackSnackbar, type SnackbarHandle } from './snackbar-lifecycle.js';
 
 export { type SnackbarDescriptor, type SnackbarType, type SnackbarMeta } from './snackbar.component.js';
+export { type SnackbarCloseReason, type SnackbarHandle } from './snackbar-lifecycle.js';
 
 const snackbarsSubject = new Subject<SnackbarMeta>();
 let snackbarId = 0;
@@ -30,16 +32,20 @@ function isNotEmpty(title: string) {
 /**
  * Displays a snack bar notification in the UI.
  * @param snackbar The description of the snack bar to display.
+ * @returns A handle to follow (`closed`, resolved with the reason) or close (`close()`) the snack bar; `undefined` when the descriptor is invalid.
+ * Existing callers that ignore the return value are unaffected.
  */
-export function showSnackbar(snackbar: SnackbarDescriptor) {
+export function showSnackbar(snackbar: SnackbarDescriptor): SnackbarHandle | undefined {
   if (snackbar && isNotEmpty(snackbar.title)) {
+    const id = snackbarId++;
+    const handle = trackSnackbar(id);
     setTimeout(() => {
-      snackbarsSubject.next({
-        ...snackbar,
-        id: snackbarId++,
-      });
+      if (consumeCancelledBeforeShow(id)) return;
+      markSnackbarShown(id);
+      snackbarsSubject.next({ ...snackbar, id });
     }, 0);
-  } else {
-    console.error(`showSnackbar must be called with an object having a 'title' property that is a non-empty string`);
+    return handle;
   }
+  console.error(`showSnackbar must be called with an object having a 'title' property that is a non-empty string`);
+  return undefined;
 }

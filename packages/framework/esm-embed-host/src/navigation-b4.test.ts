@@ -96,6 +96,13 @@ describe('navigation étendue (B4) — hôte', () => {
     c.close();
   });
 
+  it('exists() avec une table de routes asynchrone : le résultat de la promesse, jamais la promesse elle-même', async () => {
+    const c = await setup({ routeExists: async (p) => p === '/connue' });
+    await expect(c.navigation.exists('/connue')).resolves.toBe(true);
+    await expect(c.navigation.exists('/inconnue')).resolves.toBe(false);
+    c.close();
+  });
+
   it('exists() non servie sans routeExists : UNKNOWN_METHOD', async () => {
     const c = await setup();
     await expect(c.navigation.exists('/x')).rejects.toMatchObject({ code: 'UNKNOWN_METHOD' });

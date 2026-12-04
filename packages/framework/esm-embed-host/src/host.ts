@@ -164,7 +164,7 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
           },
         }
       : {}),
-    ...(opts.routeExists ? { exists: (path: string) => !!opts.routeExists!(path) } : {}),
+    ...(opts.routeExists ? { exists: async (path: string) => !!(await opts.routeExists!(path)) } : {}),
     back: () => void win.history.back(),
     canGoBack: () => win.history.length > 1,
     ...(opts.intents

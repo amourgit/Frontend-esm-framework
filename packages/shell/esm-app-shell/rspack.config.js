@@ -108,6 +108,8 @@ const egenTenantConfigDef =
 const EGEN_CTX_ENV_TO_WINDOW_KEY = {
   EGEN_CTX_MODE: 'egenCtxMode',
   EGEN_CTX_DEFAULT_SPACE: 'egenCtxDefaultSpace',
+  EGEN_CTX_DEFAULT_SPACE_NAME: 'egenCtxDefaultSpaceName',
+  EGEN_CTX_DEFAULT_SITE_NAME: 'egenCtxDefaultSiteName',
   EGEN_CTX_PRESET: 'egenCtxPreset',
   EGEN_CTX_BOOTSTRAP_URL: 'egenCtxBootstrapUrl',
   EGEN_CTX_ADMIN: 'egenCtxAdmin',

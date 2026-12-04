@@ -55,6 +55,8 @@ const RUNTIME_BRIDGED_VARS: ReadonlyArray<{ envKey: string; windowKey: string; t
   // (esm-app-shell/rspack.config.js), même ordre ; verrouillé par tools/env-bridge-drift.test.ts.
   { envKey: 'EGEN_CTX_MODE', windowKey: 'egenCtxMode', type: 'string' },
   { envKey: 'EGEN_CTX_DEFAULT_SPACE', windowKey: 'egenCtxDefaultSpace', type: 'string' },
+  { envKey: 'EGEN_CTX_DEFAULT_SPACE_NAME', windowKey: 'egenCtxDefaultSpaceName', type: 'string' },
+  { envKey: 'EGEN_CTX_DEFAULT_SITE_NAME', windowKey: 'egenCtxDefaultSiteName', type: 'string' },
   { envKey: 'EGEN_CTX_PRESET', windowKey: 'egenCtxPreset', type: 'string' },
   { envKey: 'EGEN_CTX_BOOTSTRAP_URL', windowKey: 'egenCtxBootstrapUrl', type: 'string' },
   { envKey: 'EGEN_CTX_ADMIN', windowKey: 'egenCtxAdmin', type: 'string' },

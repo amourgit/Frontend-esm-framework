@@ -148,6 +148,8 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     table.notifications = {
       show: async (n: any) => {
         if (!allow()) throw new EmbedError('RATE_LIMITED', 'Trop de notifications');
+        // Le bouton d'un toast publie son sujet : il n'ouvre jamais un droit que l'app n'a pas (`events.publish` du grant approuvé).
+        if (n.action && !topicAllowed(list(cfgOf.get('events'), 'publish'), n.action.topic)) throw denied(`Action de notification non autorisée sur : ${n.action.topic}`);
         const r = await p.notifications!.show(n, ctx);
         const shown: NotificationShown = r !== null && typeof r === 'object' ? r : {};
         const id: string = n.id ?? `n-${++toastSeq}`;

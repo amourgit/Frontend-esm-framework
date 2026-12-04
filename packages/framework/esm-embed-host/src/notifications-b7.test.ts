@@ -65,11 +65,20 @@ describe('notifications étendues (B7)', () => {
     await expect(Promise.all([a.closed, b.closed])).resolves.toEqual(['user', 'timeout']);
   });
 
-  it('action : transmise au Core telle quelle', async () => {
+  it('action : transmise au Core telle quelle quand l’app a le droit de publier ce sujet', async () => {
     const show = vi.fn();
-    const c = await h({ notifications: { show } });
+    const r = await harness({ providers: { notifications: { show }, events: { publish: vi.fn(), subscribe: () => () => undefined } }, approved: { notifications: {}, events: { publish: ['app.demo.*'] } } as any, requested: ['notifications', 'events'] });
+    closers.push(r.close);
+    const c = r.client;
     await c.notifications.show({ kind: 'info', title: 'x', action: { label: 'Annuler', topic: 'app.demo.undo' } });
     expect(show.mock.calls[0]![0]).toMatchObject({ action: { label: 'Annuler', topic: 'app.demo.undo' } });
+  });
+
+  it('action sur un sujet que l’app ne peut pas publier : DENIED, rien n’est affiché', async () => {
+    const show = vi.fn();
+    const c = await h({ notifications: { show } });
+    await expect(c.notifications.show({ kind: 'info', title: 'x', action: { label: 'Go', topic: 'core.admin.reset' } })).rejects.toMatchObject({ code: 'DENIED' });
+    expect(show).not.toHaveBeenCalled();
   });
 
   it('dismiss d’un toast d’une autre app / inconnu : sans effet', async () => {

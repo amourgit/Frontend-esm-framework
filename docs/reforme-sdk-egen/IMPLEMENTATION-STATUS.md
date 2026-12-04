@@ -32,6 +32,7 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 - **B6 — `to`** : le sujet reste gouverné par le grant `publish` ; `to` est validé (nom de module ou `shell`) et appliqué à la livraison par l'hôte.
 
 - **B7 — `closed`** n'est jamais pendante : le Core la fournit (`NotificationShown.closed`) ; sinon l'hôte estime la fermeture à `timeoutMs` (6 s par défaut) ; sans événement du Shell (hôte ancien) le client fait de même ; connexion perdue ⇒ `api`. `dialogs.alert` n'est servie que si le Core la fournit (jamais simulée par un `confirm`).
+- **B7 — `action`** : le sujet doit être couvert par `events.publish` du grant approuvé (sinon `DENIED`) ; le Core publie le sujet en gardant l'app comme source (`meta.source`), jamais `shell`.
 - **B7 — `show`** renvoie maintenant une poignée `{ id, displayed, closed, dismiss }` : l'ancien `{ displayed }` reste lisible, mais une égalité stricte sur l'objet complet ne l'est plus.
 
 - **B8 — `locale.set`** est une demande : refusée (`DENIED`) sans `write: true` dans le grant **approuvé par l'opérateur** (une app ne peut pas se l'attribuer), non servie (`UNKNOWN_METHOD`) si le Core ne sait pas changer la langue. `format.*` utilise la langue du Shell mise en cache à la connexion (préchargement automatique de `locale.get` + `change`).

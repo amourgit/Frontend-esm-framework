@@ -40,6 +40,12 @@ function backendPorts(backend: string): number[] {
 const runner = resolve(import.meta.dirname, `runner.js`);
 const root = resolve(import.meta.dirname, '..');
 
+// Chargées à la demande : `check-app`/`manifest`/`create` embarquent TypeScript et l'outillage du SDK, inutiles (et coûteux au
+// démarrage) pour `start`, `develop`, `build` et `assemble`. Les listes ci-dessous sont vérifiées contre `create.ts` par un test.
+const CREATE_FRAMEWORKS = ['react', 'vue', 'vanilla'] as const;
+const CREATE_INTEGRATIONS = ['embedded', 'native', 'webcomponent'] as const;
+const actions = () => import('./commands/cli-actions');
+
 type Commands = typeof commands;
 type CommandNames = keyof Commands;
 
@@ -394,6 +400,52 @@ export function buildCli(y: Argv) {
           type: 'string',
         }),
     (args) => runCommand('runAssemble', { ...args, configFiles: args['config-file'] }),
+  );
+
+  y.command(
+    'check-app [path]',
+    "Vérifie une app EGEN : conventions natives (nom, browser, ./start, routes.json ↔ exports), déclaration embarquée (egen-config.json), dépréciations et contrôles de sécurité. Code de sortie 1 s'il y a une erreur.",
+    (argv) =>
+      argv
+        .positional('path', { type: 'string', default: '.', describe: "Racine du projet à vérifier." })
+        .option('config', { type: 'string', describe: 'Chemin de la déclaration embarquée (défaut : egen-config.json ou public/egen-config.json).' })
+        .option('shell-origin', { type: 'string', describe: "Origine du Shell (ex. https://egen.exemple.org) : active le contrôle d'intégration en iframe." })
+        .option('probe', { type: 'boolean', default: false, describe: "Interroge l'URL de l'app (frame-ancestors, X-Frame-Options, /egen-config.json)." })
+        .option('allow-insecure-localhost', { type: 'boolean', default: false, describe: 'Accepte http://localhost pour le développement.' })
+        .option('strict', { type: 'boolean', default: false, describe: 'Les avertissements font aussi échouer la commande.' })
+        .option('json', { type: 'boolean', default: false, describe: 'Sortie JSON (CI).' }),
+    async (args) => {
+      process.exitCode = await (await actions()).runCheckApp({ path: args.path, config: args.config, shellOrigin: args['shell-origin'], probe: args.probe, allowInsecureLocalhost: args['allow-insecure-localhost'], strict: args.strict, json: args.json });
+    },
+  );
+
+  y.command(
+    'manifest <action> [file]',
+    'Outils de la déclaration embarquée egen-config.json. Action : validate (même validation que le Shell).',
+    (argv) =>
+      argv
+        .positional('action', { type: 'string', choices: ['validate'] as const, demandOption: true })
+        .positional('file', { type: 'string', default: 'egen-config.json', describe: 'Chemin de la déclaration.' })
+        .option('allow-insecure-localhost', { type: 'boolean', default: false })
+        .option('json', { type: 'boolean', default: false, describe: 'Sortie JSON (CI).' }),
+    async (args) => {
+      process.exitCode = (await actions()).runManifestValidate({ file: args.file, allowInsecureLocalhost: args['allow-insecure-localhost'], json: args.json });
+    },
+  );
+
+  y.command(
+    'create <name>',
+    'Crée une app EGEN à partir d\'un gabarit versionné (embarquée : React, Vue ou JavaScript natif).',
+    (argv) =>
+      argv
+        .positional('name', { type: 'string', demandOption: true, describe: 'Nom du projet et du module (minuscules, chiffres, tirets).' })
+        .option('framework', { type: 'string', choices: [...CREATE_FRAMEWORKS], default: 'react' })
+        .option('integration', { type: 'string', choices: [...CREATE_INTEGRATIONS], default: 'embedded', describe: 'Seule « embedded » est disponible pour le moment.' })
+        .option('dir', { type: 'string', describe: 'Répertoire à créer (défaut : ./<name>).' })
+        .option('title', { type: 'string', describe: 'Titre affiché (défaut : le nom).' }),
+    async (args) => {
+      process.exitCode = (await actions()).runCreate({ name: args.name, framework: args.framework as never, integration: args.integration as never, dir: args.dir, title: args.title });
+    },
   );
 
   y.command(

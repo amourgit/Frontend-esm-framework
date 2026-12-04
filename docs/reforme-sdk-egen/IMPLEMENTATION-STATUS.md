@@ -17,7 +17,7 @@
 | B9 | Télémétrie : `error`, `trace`, `health` ; politique opérateur (`levels`, `sampleRate`), plafonds (message 2000, pile 4096, contexte 8 Kio), masquage `redact` ; `diagnose()` enrichi (`rttMs`, `recentErrors`) | **Livré** | protocole (`telemetry.ts`), client, hôte, SDK autonome |
 | A6 | Audit du Shell sans charge utile (`HostProviders.audit`) | **Livré** | hôte (`connection.ts`, `table.ts`), type `AuditEvent` |
 | B10 | Adaptateurs : `@egen-civitas/sdk/react` (provider, hooks, navigation / état / garde de sortie / format), `@egen-civitas/sdk/vue` (plugin + composables), `@egen-civitas/sdk/browser` (bundle ESM autonome pour import map) | **Livré** | `packages/framework/sdk` ; exemples doc 10 §1, §2 et §4 exécutés dans les tests |
-| B11 | CLI | À faire | |
+| B11 | CLI : `egen check-app` (natives G4 + embarquée + dépréciations + SEC-10), `egen manifest validate`, `egen create` (react, vue, vanilla — embarquée) | **Livré** | `packages/tooling/egen` (`src/commands/{check-app,manifest,create,cli-actions}.ts`, `templates/`) |
 | B12 | `createTestShell` | À faire | |
 | A4 | Tests de types (`*.test-d.ts`, script `typescript` du SDK) + conformité multi-runtimes `defineRuntimeConformance` | **Livré** | `esm-embed-testing` (embarqué + runtime factice), `sdk` (autonome) |
 | A5 | Décisions D-04 (vocabulaire *platform feature*) et D-15 (nouvelle façade) | **Livré** | doc 12 (journal), `esm-globals` (alias) |
@@ -44,6 +44,9 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 - **A4** : le contrat de runtime tolère `UNKNOWN_METHOD`/`DENIED` pour les méthodes **facultatives** (`locale.set`, `config.environment`, `dialogs.alert`…) — un Shell ne les sert que s'il sait les honorer — mais jamais un succès sur un appel invalide. Les tests de types sont des fichiers `*.test-d.ts` compilés par `tsc -p tsconfig.types.json` (sensibles aux régressions : vérifié par mutation).
 
 - **B10 — `useEgenEvent`** (React et Vue) : `handler(payload, event)` — la charge utile en premier, comme `esm-embed-client/react`, l'événement complet (`meta.source`…) en second. L'erreur de `connect()` (ex. `required` refusée) est relancée au rendu en React (*error boundary*) et exposée par `useEgenError()` en Vue. Angular (doc 10 §3) et Web Component (§6) ne font pas partie de B10.
+
+- **B11 — `check-app`** : les contrôles natifs s'appuient sur les conventions réelles du build (`name` → conteneur `var`, `browser`, `peerDependencies`, `main` exposé sous `./start`, `src/routes.json` ↔ exports de l'entrée, analyse syntaxique TypeScript sans exécuter le code ; un `export *` externe rend le verdict « incertain » : avertissement, pas erreur). Codes stables : `N-*` natif, `E-*` embarqué, `D-*` dépréciation, `S-*` sécurité. Sortie `--json`, `--strict` pour la CI.
+- **B11 — `create`** : seul le mode `embedded` est disponible (les gabarits natif et Web Component demandent leurs apps de référence) ; les gabarits sont épinglés sur la version du SDK et de la CLI avec lesquelles ils ont été testés. Chaque gabarit est généré puis vérifié en test (`check-app` sans avertissement, JSON, TypeScript/TSX, SFC Vue) ; faute de navigateur et d'installation réseau dans ce test, ils ne sont pas **compilés** (`vite build`) en CI — à ajouter avec A1.
 
 ## Dette connue (hors périmètre des lots)
 - `lint` : règles jest-dom non respectées dans `esm-embed-client/src/react.test.tsx` et `esm-embed-host/src/host.test.ts` (corrections automatiques refusées : elles changent la sémantique des tests).

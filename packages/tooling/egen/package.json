@@ -9,7 +9,8 @@
     "default-rspack-config.cjs",
     "default-rspack-config.d.cts",
     "default-webpack-config.cjs",
-    "default-webpack-config.d.cts"
+    "default-webpack-config.d.cts",
+    "templates"
   ],
   "bin": {
     "egen": "dist/cli.js",
@@ -61,7 +62,10 @@
   "homepage": "https://github.com/amourgit/Frontend-esm-framework/tree/main/packages/tooling/egen#readme",
   "dependencies": {
     "@egen-civitas/esm-app-shell": "^4.3.0",
+    "@egen-civitas/esm-embed-protocol": "^0.12.0",
+    "@egen-civitas/esm-embed-testing": "^0.8.0",
     "@egen-civitas/rspack-config": "^3.1.0",
+    "@egen-civitas/sdk": "^0.8.0",
     "@egen-civitas/webpack-config": "^2.0.0",
     "@inquirer/prompts": "8.3.2",
     "@pnpm/npm-conf": "^3.0.2",
@@ -107,6 +111,7 @@
     "@types/react": "^18.3.21",
     "@types/semver": "^7",
     "@types/yargs": "^17.0.0",
+    "@vue/compiler-sfc": "^3.5.0",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
     "postcss": "^8.5.8",

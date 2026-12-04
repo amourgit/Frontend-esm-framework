@@ -1,0 +1,25 @@
+{
+  "name": "__NAME__",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "egen check-app"
+  },
+  "dependencies": {
+    "@egen-civitas/sdk": "^__SDK_VERSION__",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@egen-civitas/egen": "^__EGEN_VERSION__",
+    "@vitejs/plugin-vue": "^5.2.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0",
+    "vue-tsc": "^2.2.0"
+  }
+}

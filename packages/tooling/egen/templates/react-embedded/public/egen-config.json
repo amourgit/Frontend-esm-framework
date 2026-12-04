@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 2,
+  "name": "__NAME__",
+  "version": "0.1.0",
+  "title": "__TITLE__",
+  "description": "Application intégrée au Shell EGEN.",
+  "url": "https://__NAME__.example.org",
+  "route": "__NAME__",
+  "technology": "react",
+  "integration": "embedded",
+  "sdk": { "range": "^__SDK_VERSION__" },
+  "navigation": { "mode": "history", "sensitiveParams": ["token", "access_token"] },
+  "locales": ["fr", "en"],
+  "capabilities": { "tenant": {}, "locale": {}, "navigation": {}, "lifecycle": {}, "notifications": {} }
+}

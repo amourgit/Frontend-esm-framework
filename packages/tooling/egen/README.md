@@ -70,6 +70,37 @@ Example:
 npx @egen-civitas/egen assemble
 ```
 
+### `create`
+
+Crée une app EGEN **embarquée** à partir d'un gabarit versionné (épinglé sur la version du SDK avec laquelle il a été testé) :
+
+```bash
+egen create mon-app                       # React + Vite (défaut)
+egen create mon-app --framework vue       # Vue 3 + Vite
+egen create mon-app --framework vanilla   # JavaScript natif, sans bundler (import map)
+```
+
+Seule l'intégration `embedded` (iframe) est disponible pour le moment. Le projet est refusé si le répertoire existe et n'est pas vide.
+
+### `check-app`
+
+Vérifie une app avant de la déployer ; code de sortie `1` s'il y a une erreur (`--strict` : aussi pour un avertissement ; `--json` pour la CI).
+
+```bash
+egen check-app                                   # répertoire courant
+egen check-app ./mon-app --shell-origin https://egen.exemple.org --probe
+```
+
+- **App native** : `name` (et conteneur `var` valide), `browser`, `peerDependencies`, entrée `main` exposée sous `./start`, `src/routes.json` ↔ composants réellement exportés.
+- **App embarquée** : `egen-config.json` (ou `public/egen-config.json`) validé comme le Shell, intégration en iframe (`--shell-origin`, `--probe`), migration v1 → v2.
+- **Dépréciations** (`connectToEgen`) et **sécurité** (bac à sable, `sensitiveParams`, jeton dans `localStorage`).
+
+### `manifest validate`
+
+```bash
+egen manifest validate [egen-config.json] [--allow-insecure-localhost] [--json]
+```
+
 ## Client branding (favicon, PWA icon)
 
 `egen` and the app shell are generic and ship no brand identity, only neutral placeholders. A client project supplies its own favicon and installable-app icon by pointing `EGEN_BRAND_DIR` to a folder containing `favicon.ico` and/or `icon-512.png`:

@@ -19,6 +19,12 @@ export interface TestHostOptions {
   /** Extensions attachées à chaque slot (`{ 'topbar-nav-slot': [...] }`). */
   extensions?: Record<string, ExtensionInfo[]>;
   confirm?: boolean | ((d: { title: string; message: string; danger?: boolean }) => boolean);
+  /**
+   * Fournisseurs du Shell qui remplacent ceux du simulateur (par capacité), y compris les facultatifs que le simulateur ne sert pas
+   * (`environment`, `locale.set`, `dialogs.alert`, `routeExists`, `intents`…). Les facultatifs doivent être fournis AVANT la connexion :
+   * la table des capacités est construite à la poignée de main.
+   */
+  providers?: Partial<HostProviders>;
 }
 
 export interface CallRecord {
@@ -31,6 +37,8 @@ export interface TestHost {
   /** À passer à `connectToEgen({ ...host.connectOptions, capabilities: [...] })`. */
   connectOptions: Pick<ConnectOptions, 'moduleName' | 'hostOrigins' | 'window' | 'host' | 'timeoutMs'>;
   connection: HostConnection;
+  /** Fournisseurs vivants du Shell : `Object.assign(host.providers, …)` remplace le comportement d'une capacité déjà servie, à chaud. */
+  providers: HostProviders;
   /** Droits d'iframe que le Core appliquerait (`demande ∩ plafond`) : de quoi vérifier ce que l'app obtient réellement. */
   iframe: EffectiveIframeRights;
   /** Journal des services du Core sollicités par l'app. */
@@ -47,6 +55,8 @@ export interface TestHost {
     goto(path: string): void;
     visibility(visible: boolean): void;
   };
+  /** Coupe la liaison côté Shell (comme un Shell qui disparaît) : les appels suivants de l'app sont rejetés. */
+  hostDown(): void;
   destroy(): void;
 }
 
@@ -150,6 +160,8 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
     telemetry: { log: (l, m, c) => log('telemetry', 'log', l, m, c), metric: (n, v, t) => log('telemetry', 'metric', n, v, t) },
   };
 
+  if (o.providers) Object.assign(providers, o.providers);
+
   const appWindow = new EventTarget();
   const hostWindow: { postMessage(message: unknown, targetOrigin: string): void } = {
     postMessage: (message) => void queueMicrotask(() => connection.handle(message)),
@@ -181,6 +193,7 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
   return {
     connectOptions: { moduleName, hostOrigins: [origin], window: appWindow as any, host: hostWindow as any, timeoutMs: 500 },
     connection,
+    providers,
     iframe: effectiveIframe(o.manifestIframe, o.approved?.iframe),
     calls,
     notifications,
@@ -197,6 +210,7 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
       goto: (path) => channel.emit('goto', { path, seq: Date.now() }),
       visibility: (v) => channel.emit('visibility', v),
     },
+    hostDown: () => connection.reset(),
     destroy: () => connection.destroy(),
   };
 }

@@ -1871,9 +1871,12 @@ __metadata:
     vitest: "npm:^4.1.2"
     vue: "npm:^3.5.0"
   peerDependencies:
+    "@egen-civitas/esm-embed-testing": ^0.8.0
     react: ">=18"
     vue: ^3.3.0
   peerDependenciesMeta:
+    "@egen-civitas/esm-embed-testing":
+      optional: true
     react:
       optional: true
     vue:

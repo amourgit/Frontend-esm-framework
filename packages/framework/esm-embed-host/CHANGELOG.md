@@ -1,5 +1,12 @@
 # @egen-civitas/esm-embed-host
 
+## 0.12.1
+
+### Patch Changes
+
+- 6e10d7e: Sécurité : le bouton `action` d'une notification est refusé (`DENIED`) si l'app n'a pas le droit `events.publish` sur son sujet. Auparavant seule la forme du sujet était validée : une app pouvait faire publier au Shell un sujet hors de ses droits.
+- 1e5122b: Correctif : `navigation.exists` renvoyait toujours `true` lorsque `routeExists` est asynchrone (la promesse était convertie en booléen au lieu d'être attendue). Le résultat est maintenant celui de la promesse.
+
 ## 0.12.0
 
 ### Minor Changes

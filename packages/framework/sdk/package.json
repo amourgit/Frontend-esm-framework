@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/sdk",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "license": "MPL-2.0",
   "description": "EGEN Developer SDK — point d'entrée unique pour les applications intégrées au Shell EGEN : connect(), EgenApp, EgenError, modes embarqué et autonome.",
   "type": "module",
@@ -70,8 +70,8 @@
     "@egen-civitas/esm-embed-protocol": "^0.12.0"
   },
   "devDependencies": {
-    "@egen-civitas/esm-embed-host": "^0.12.0",
-    "@egen-civitas/esm-embed-testing": "^0.8.0",
+    "@egen-civitas/esm-embed-host": "^0.12.1",
+    "@egen-civitas/esm-embed-testing": "^0.9.0",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",
     "@testing-library/react": "^16.1.0",
@@ -90,7 +90,7 @@
     "vue": "^3.5.0"
   },
   "peerDependencies": {
-    "@egen-civitas/esm-embed-testing": "^0.8.0",
+    "@egen-civitas/esm-embed-testing": "^0.9.0",
     "react": ">=18",
     "vue": "^3.3.0"
   },

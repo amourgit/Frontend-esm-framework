@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/egen",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "license": "MPL-2.0",
   "main": "dist/index.js",
   "files": [
@@ -63,9 +63,9 @@
   "dependencies": {
     "@egen-civitas/esm-app-shell": "^4.4.0",
     "@egen-civitas/esm-embed-protocol": "^0.12.0",
-    "@egen-civitas/esm-embed-testing": "^0.8.0",
+    "@egen-civitas/esm-embed-testing": "^0.9.0",
     "@egen-civitas/rspack-config": "^3.1.0",
-    "@egen-civitas/sdk": "^0.8.0",
+    "@egen-civitas/sdk": "^0.9.0",
     "@egen-civitas/webpack-config": "^2.0.0",
     "@inquirer/prompts": "8.3.2",
     "@pnpm/npm-conf": "^3.0.2",

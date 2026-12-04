@@ -1,5 +1,13 @@
 # @egen-civitas/egen
 
+## 3.3.1
+
+### Patch Changes
+
+- Updated dependencies [94ab5bd]
+  - @egen-civitas/sdk@0.9.0
+  - @egen-civitas/esm-embed-testing@0.9.0
+
 ## 3.3.0
 
 ### Minor Changes

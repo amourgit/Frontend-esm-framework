@@ -138,6 +138,18 @@ declare global {
     /** Espace actif par défaut (identifiant). Depuis EGEN_CTX_DEFAULT_SPACE. */
     egenCtxDefaultSpace?: string;
 
+    /**
+     * Nom affiché de l'Espace par défaut du système. Depuis EGEN_CTX_DEFAULT_SPACE_NAME.
+     * Exigé par le Core dès que le système est actif (la validation se fait côté Core, pas ici).
+     */
+    egenCtxDefaultSpaceName?: string;
+
+    /**
+     * Nom affiché du Site par défaut du système. Depuis EGEN_CTX_DEFAULT_SITE_NAME.
+     * Exigé par le Core en mode complet (la validation se fait côté Core, pas ici).
+     */
+    egenCtxDefaultSiteName?: string;
+
     /** Nom d'un gabarit d'amorçage intégré. Depuis EGEN_CTX_PRESET. */
     egenCtxPreset?: string;
 

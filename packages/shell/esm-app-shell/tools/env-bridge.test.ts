@@ -83,8 +83,8 @@ describe('pont réel EGEN_CTX_* (système de contexte)', () => {
   const ctxKeys = ctxPairs.flat();
   const template = readFileSync(resolve(__dirname, '../src/index.ejs'), 'utf8');
 
-  it('la table est bien extraite (13 variables)', () => {
-    expect(ctxPairs).toHaveLength(13);
+  it('la table est bien extraite (15 variables)', () => {
+    expect(ctxPairs).toHaveLength(15);
   });
 
   it('chaque clé window est le camelCase de la variable (convention egenTenantMode)', () => {

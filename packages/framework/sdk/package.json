@@ -70,7 +70,7 @@
     "@egen-civitas/esm-embed-protocol": "^0.12.0"
   },
   "devDependencies": {
-    "@egen-civitas/esm-embed-host": "^0.12.0",
+    "@egen-civitas/esm-embed-host": "^0.12.1",
     "@egen-civitas/esm-embed-testing": "^0.9.0",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

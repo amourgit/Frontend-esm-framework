@@ -77,7 +77,7 @@
   },
   "dependencies": {
     "@egen-civitas/esm-embed-client": "^0.13.0",
-    "@egen-civitas/esm-embed-host": "^0.12.0",
+    "@egen-civitas/esm-embed-host": "^0.12.1",
     "@egen-civitas/esm-embed-protocol": "^0.12.0"
   },
   "bin": {

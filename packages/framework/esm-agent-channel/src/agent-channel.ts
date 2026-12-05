@@ -20,14 +20,34 @@
  *  - taille maximale refusée **en entrée et en sortie**, avec la même borne que les validateurs ;
  *  - un événement venu d'une ancienne connexion est **ignoré** (génération de socket) ;
  *  - tout est injectable (constructeur WebSocket, hasard) pour des tests déterministes.
+ *
+ * Session (étape F2.2, option `session`) : à **chaque** ouverture, y compris après une reconnexion,
+ * le canal envoie `session.hello` et attend `session.welcome`. Il n'est **prêt** (`ready`, et
+ * `open()` tenu) qu'à ce moment ; avant, `send` refuse (`NOT_READY`) et tout message applicatif reçu
+ * est écarté. Seule l'**intersection** des capacités demandées et retenues est utilisable : un
+ * serveur ne peut pas imposer une capacité qu'on n'a pas demandée. Sans réponse dans le délai, la
+ * connexion est coupée et rétablie ; un protocole **incompatible** ferme sans reconnexion.
  */
-import { validateEnvelope } from '@egen-civitas/esm-agent-protocol';
-import type { Envelope } from '@egen-civitas/esm-agent-protocol';
+import {
+  MAX_HEARTBEAT_MS,
+  MIN_HEARTBEAT_MS,
+  PROTOCOL_VERSION,
+  validateEnvelope,
+  validateSessionHello,
+  validateSessionWelcome,
+} from '@egen-civitas/esm-agent-protocol';
+import type { Envelope, SessionHelloPayload, SessionWelcomePayload } from '@egen-civitas/esm-agent-protocol';
 
 export type ChannelState = 'idle' | 'connecting' | 'open' | 'closing' | 'closed';
 
 /** Pourquoi le canal est passé à `closed`. */
-export type ChannelCloseReason = 'closed-by-client' | 'max-attempts' | 'reconnect-disabled' | 'no-reconnect-code';
+export type ChannelCloseReason =
+  | 'closed-by-client'
+  | 'max-attempts'
+  | 'reconnect-disabled'
+  | 'no-reconnect-code'
+  /** Le serveur parle une autre version du protocole : réessayer ne servirait à rien. */
+  | 'protocol-mismatch';
 
 export type ChannelErrorCode =
   /** `send` appelé alors que le canal n'est pas ouvert. */
@@ -39,7 +59,11 @@ export type ChannelErrorCode =
   /** Échec d'une tentative de connexion. */
   | 'CONNECT_FAILED'
   /** Un abonné a levé une exception (le canal continue). */
-  | 'LISTENER_ERROR';
+  | 'LISTENER_ERROR'
+  /** `send` appelé, ou message reçu, avant `session.welcome`. */
+  | 'NOT_READY'
+  /** Poignée de main échouée : pas de réponse, réponse invalide ou inattendue, protocole incompatible. */
+  | 'HANDSHAKE_FAILED';
 
 export class ChannelError extends Error {
   readonly code: ChannelErrorCode;
@@ -86,7 +110,36 @@ export interface HeartbeatOptions {
   timeoutMs?: number;
 }
 
+export interface SessionOptions {
+  /** Identifiant de ce client (un onglet). */
+  clientId: string;
+  /** Version du protocole parlée. Par défaut celle du paquet `esm-agent-protocol`. */
+  protocol?: number;
+  /** Langue de l'utilisateur : l'agent commente dans cette langue. */
+  locale?: string;
+  /** Capacités demandées (ex. `agent-runs.v1`). Seules celles que le serveur retient sont utilisables. */
+  capabilities: string[];
+  /** Session à reprendre à la première ouverture ; ensuite, la dernière session annoncée par le serveur. */
+  resumeSessionId?: string;
+  /** Délai maximal pour recevoir `session.welcome` (ms). Par défaut 5 000. */
+  welcomeTimeoutMs?: number;
+}
+
+/** Ce que le serveur a retenu pour la connexion courante. */
+export interface SessionInfo {
+  sessionId: string;
+  protocol: number;
+  /** Capacités utilisables : l'intersection de ce qui a été demandé et de ce que le serveur retient. */
+  capabilities: readonly string[];
+  /** Battement annoncé par le serveur (ms), s'il y en a un. */
+  heartbeatMs?: number;
+  /** Vrai si le serveur a repris la session demandée (`resumeSessionId`). */
+  resumed: boolean;
+}
+
 export interface AgentChannelOptions {
+  /** Poignée de main `session.hello` / `session.welcome`. Sans cette option, aucune négociation. */
+  session?: SessionOptions;
   /** Adresse du serveur, ou fonction qui la calcule à **chaque** connexion (utile pour un ticket à usage unique). */
   url: string | (() => string | Promise<string>);
   /** Constructeur de WebSocket. Par défaut celui du navigateur (`globalThis.WebSocket`). */
@@ -141,6 +194,10 @@ const DEFAULTS = {
   heartbeat: { intervalMs: 25_000, timeoutMs: 10_000 },
 } as const;
 
+/** Code de fermeture utilisé quand `session.welcome` n'arrive pas ou est invalide (plage privée 4000-4999). */
+export const HANDSHAKE_FAILED_CLOSE_CODE = 4001;
+/** Code de fermeture utilisé quand le serveur parle une autre version du protocole. */
+export const PROTOCOL_MISMATCH_CLOSE_CODE = 4002;
 /** Code de fermeture utilisé quand le battement détecte une connexion morte (plage privée 4000-4999). */
 export const HEARTBEAT_TIMEOUT_CLOSE_CODE = 4000;
 /** Code de fermeture utilisé quand un message trop gros est reçu (RFC 6455 : « message trop gros »). */
@@ -179,6 +236,18 @@ export class AgentChannel {
   private stableTimer: Timer | undefined;
   private closeTimer: Timer | undefined;
 
+  private readonly session:
+    (Required<Pick<SessionOptions, 'clientId' | 'protocol' | 'welcomeTimeoutMs'>> & SessionOptions) | undefined;
+  private sessionInfo: SessionInfo | undefined;
+  /** Dernière session annoncée par le serveur : proposée à la reprise à la connexion suivante. */
+  private lastSessionId: string | undefined;
+  /** Session que le dernier `session.hello` a demandé à reprendre. */
+  private resumeRequested: string | undefined;
+  private welcomeTimer: Timer | undefined;
+  /** Intervalle de battement en vigueur : celui du réglage, réduit si le serveur en annonce un plus court. */
+  private heartbeatIntervalMs = 0;
+  private readonly sessionListeners = new Set<(info: SessionInfo) => void>();
+
   private openWaiters: Resolvers[] = [];
   private closeWaiters: Array<() => void> = [];
   private readonly stateListeners = new Set<(change: ChannelStateChange) => void>();
@@ -214,6 +283,21 @@ export class AgentChannel {
       this.reconnect = r;
     }
 
+    if (options.session) {
+      const session = { protocol: PROTOCOL_VERSION, welcomeTimeoutMs: 5000, ...options.session };
+      assertPositive('session.welcomeTimeoutMs', session.welcomeTimeoutMs);
+      // Les mêmes validateurs que le serveur : un réglage invalide est refusé tout de suite, pas à la première connexion.
+      const invalid = validateSessionHello({
+        v: 1,
+        id: 'config',
+        type: 'session.hello',
+        ts: 0,
+        payload: this.helloPayload(session),
+      });
+      if (invalid !== null) throw new RangeError(`session : ${invalid}`);
+      this.session = session;
+    }
+
     if (options.heartbeat === false) {
       this.heartbeat = false;
     } else {
@@ -221,6 +305,7 @@ export class AgentChannel {
       assertPositive('heartbeat.intervalMs', h.intervalMs);
       assertPositive('heartbeat.timeoutMs', h.timeoutMs);
       this.heartbeat = h;
+      this.heartbeatIntervalMs = h.intervalMs;
     }
   }
 
@@ -228,6 +313,30 @@ export class AgentChannel {
 
   get state(): ChannelState {
     return this._state;
+  }
+
+  /**
+   * Prêt à échanger des messages applicatifs : le canal est ouvert et, si une session est
+   * configurée, `session.welcome` a été reçu pour **cette** connexion.
+   */
+  get ready(): boolean {
+    return this._state === 'open' && (this.session === undefined || this.sessionInfo !== undefined);
+  }
+
+  /** Ce que le serveur a retenu pour la connexion courante ; `undefined` tant qu'elle n'est pas prête. */
+  get currentSession(): SessionInfo | undefined {
+    return this.sessionInfo;
+  }
+
+  /** Vrai si la capacité a été retenue par le serveur pour la connexion courante. */
+  hasCapability(name: string): boolean {
+    return this.sessionInfo?.capabilities.includes(name) ?? false;
+  }
+
+  /** Abonnement aux sessions établies (à chaque `session.welcome` accepté, reconnexions comprises). */
+  onSession(listener: (info: SessionInfo) => void): () => void {
+    this.sessionListeners.add(listener);
+    return () => this.sessionListeners.delete(listener);
   }
 
   /** Nombre de tentatives de reconnexion consécutives depuis la dernière connexion stable. */
@@ -290,6 +399,7 @@ export class AgentChannel {
     this.clearTimer('stableTimer');
     this.clearTimer('connectTimer');
     this.clearTimer('reconnectTimer');
+    this.clearTimer('welcomeTimer');
     this.closeTimer = setTimeout(() => this.finalize('closed-by-client'), this.closeTimeoutMs);
     try {
       this.socket.close(code, reason);
@@ -309,6 +419,9 @@ export class AgentChannel {
   send(message: Envelope<unknown>): void {
     if (this._state !== 'open' || !this.socket) {
       throw new ChannelError('NOT_OPEN', `Envoi impossible : le canal est « ${this._state} »`);
+    }
+    if (this.session && !this.sessionInfo) {
+      throw new ChannelError('NOT_READY', 'Envoi impossible : session.welcome pas encore reçu');
     }
     const invalid = validateEnvelope(message, { maxPayloadBytes: this.maxMessageBytes });
     if (invalid !== null)
@@ -350,15 +463,17 @@ export class AgentChannel {
       if (!current()) return;
       this.clearTimer('connectTimer');
       this.setState('open');
-      this.startHeartbeat();
       if (this.reconnect) {
         this.stableTimer = setTimeout(() => {
           this.retries = 0;
         }, this.reconnect.stableAfterMs);
       }
-      const waiters = this.openWaiters;
-      this.openWaiters = [];
-      for (const w of waiters) w.resolve();
+      if (this.session) {
+        this.sendHello(socket); // prêt seulement à la réception de session.welcome
+      } else {
+        this.startHeartbeat();
+        this.resolveOpenWaiters();
+      }
     };
     socket.onmessage = (event) => {
       if (current()) this.receive(event.data);
@@ -416,6 +531,8 @@ export class AgentChannel {
     this.clearTimer('heartbeatTimer');
     this.clearTimer('pongTimer');
     this.clearTimer('stableTimer');
+    this.clearTimer('welcomeTimer');
+    this.sessionInfo = undefined; // la session annoncée est celle de la connexion qui vient de finir
     this.socket = undefined;
 
     if (this._state === 'closing') return this.finalize('closed-by-client', code);
@@ -470,6 +587,14 @@ export class AgentChannel {
     }
     const message = parsed as Envelope<unknown>;
     if (message.type === 'pong') return; // battement : traité en interne
+    if (this.session && message.type === 'session.welcome') {
+      this.receiveWelcome(parsed);
+      return; // négociation : traitée en interne (sans option `session`, le message est remis aux abonnés)
+    }
+    if (this.session && !this.sessionInfo) {
+      this.emitError(new ChannelError('NOT_READY', `Message « ${message.type} » reçu avant session.welcome : écarté`));
+      return;
+    }
     for (const listener of [...this.messageListeners]) {
       try {
         listener(message);
@@ -486,11 +611,112 @@ export class AgentChannel {
     this.onSocketClosed(code);
   }
 
+  /* ───────── Session (étape F2.2) ───────── */
+
+  private resolveOpenWaiters(): void {
+    const waiters = this.openWaiters;
+    this.openWaiters = [];
+    for (const w of waiters) w.resolve();
+  }
+
+  private helloPayload(
+    session: Pick<SessionOptions, 'clientId' | 'capabilities' | 'locale' | 'resumeSessionId'> & { protocol: number },
+  ): SessionHelloPayload {
+    return {
+      clientId: session.clientId,
+      protocol: session.protocol,
+      capabilities: session.capabilities,
+      ...(session.locale !== undefined ? { locale: session.locale } : {}),
+      ...(session.resumeSessionId !== undefined ? { resumeSessionId: session.resumeSessionId } : {}),
+    };
+  }
+
+  /** Envoie `session.hello` (à chaque ouverture) et attend `session.welcome` dans le délai. */
+  private sendHello(socket: WebSocketLike): void {
+    const session = this.session as NonNullable<AgentChannel['session']>;
+    this.resumeRequested = this.lastSessionId ?? session.resumeSessionId;
+    const hello: Envelope<SessionHelloPayload> = {
+      v: 1,
+      id: `ch-${++this.messageSeq}`,
+      type: 'session.hello',
+      ts: Date.now(),
+      payload: this.helloPayload({ ...session, resumeSessionId: this.resumeRequested }),
+    };
+    try {
+      socket.send(JSON.stringify(hello));
+    } catch {
+      this.dropAndReconnect(HANDSHAKE_FAILED_CLOSE_CODE, 'poignée de main impossible');
+      return;
+    }
+    this.welcomeTimer = setTimeout(() => {
+      this.welcomeTimer = undefined;
+      this.emitError(
+        new ChannelError('HANDSHAKE_FAILED', `Aucun session.welcome après ${session.welcomeTimeoutMs} ms`),
+      );
+      this.dropAndReconnect(HANDSHAKE_FAILED_CLOSE_CODE, 'poignée de main expirée');
+    }, session.welcomeTimeoutMs);
+  }
+
+  /** Traite `session.welcome` : validation, protocole, intersection des capacités, battement, prêt. */
+  private receiveWelcome(message: unknown): void {
+    const session = this.session as NonNullable<AgentChannel['session']>;
+    if (this.sessionInfo || this.welcomeTimer === undefined) {
+      this.emitError(new ChannelError('HANDSHAKE_FAILED', 'session.welcome inattendu : écarté'));
+      return;
+    }
+    const invalid = validateSessionWelcome(message, { maxPayloadBytes: this.maxMessageBytes });
+    if (invalid !== null) {
+      this.emitError(new ChannelError('HANDSHAKE_FAILED', `session.welcome invalide : ${invalid}`));
+      this.dropAndReconnect(HANDSHAKE_FAILED_CLOSE_CODE, 'session.welcome invalide');
+      return;
+    }
+    const welcome = (message as Envelope<SessionWelcomePayload>).payload;
+    if (welcome.protocol !== session.protocol) {
+      this.emitError(
+        new ChannelError(
+          'HANDSHAKE_FAILED',
+          `Protocole incompatible : le serveur parle la version ${welcome.protocol}, ce client la ${session.protocol}`,
+        ),
+      );
+      this.dropSocket(this.socket, PROTOCOL_MISMATCH_CLOSE_CODE, 'protocole incompatible');
+      this.finalize('protocol-mismatch', PROTOCOL_MISMATCH_CLOSE_CODE);
+      return;
+    }
+    this.clearTimer('welcomeTimer');
+    // Seule l'intersection est utilisable : un serveur ne peut pas imposer une capacité non demandée.
+    const retained = session.capabilities.filter((c) => welcome.capabilities.includes(c));
+    this.sessionInfo = {
+      sessionId: welcome.sessionId,
+      protocol: welcome.protocol,
+      capabilities: retained,
+      ...(welcome.heartbeatMs !== undefined ? { heartbeatMs: welcome.heartbeatMs } : {}),
+      resumed: this.resumeRequested !== undefined && welcome.sessionId === this.resumeRequested,
+    };
+    this.lastSessionId = welcome.sessionId;
+    if (this.heartbeat) {
+      // Le client ne dépasse jamais l'intervalle que le serveur annonce, dans des bornes raisonnables.
+      const announced =
+        welcome.heartbeatMs === undefined
+          ? Infinity
+          : Math.min(MAX_HEARTBEAT_MS, Math.max(MIN_HEARTBEAT_MS, welcome.heartbeatMs));
+      this.heartbeatIntervalMs = Math.min(this.heartbeat.intervalMs, announced);
+      this.startHeartbeat();
+    }
+    this.resolveOpenWaiters();
+    for (const listener of [...this.sessionListeners]) {
+      try {
+        listener(this.sessionInfo);
+      } catch (error) {
+        this.emitError(new ChannelError('LISTENER_ERROR', error instanceof Error ? error.message : String(error)));
+      }
+    }
+  }
+
   /* ───────── Battement ───────── */
 
   private startHeartbeat(): void {
     if (!this.heartbeat) return;
-    this.heartbeatTimer = setTimeout(() => this.sendPing(), this.heartbeat.intervalMs);
+    this.heartbeatTimer = setTimeout(() => this.sendPing(), this.heartbeatIntervalMs);
   }
 
   /** Appelé par la minuterie du battement, qui n'existe que socket ouvert (toutes les sorties d'état l'annulent). */
@@ -553,9 +779,11 @@ export class AgentChannel {
       'pongTimer',
       'stableTimer',
       'closeTimer',
+      'welcomeTimer',
     ] as const)
       this.clearTimer(timer);
     this.dropSocket(this.socket);
+    this.sessionInfo = undefined;
     this.setState('closed', { reason, code });
     const closers = this.closeWaiters;
     this.closeWaiters = [];
@@ -566,7 +794,14 @@ export class AgentChannel {
   }
 
   private clearTimer(
-    name: 'reconnectTimer' | 'connectTimer' | 'heartbeatTimer' | 'pongTimer' | 'stableTimer' | 'closeTimer',
+    name:
+      | 'reconnectTimer'
+      | 'connectTimer'
+      | 'heartbeatTimer'
+      | 'pongTimer'
+      | 'stableTimer'
+      | 'closeTimer'
+      | 'welcomeTimer',
   ): void {
     const timer = this[name];
     if (timer !== undefined) clearTimeout(timer);

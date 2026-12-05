@@ -856,6 +856,13 @@ describe('session.welcome', () => {
     expect((await browser.waitFor('session.welcome')).payload.capabilities).toEqual([]);
   });
 
+  it('annonce la version de protocole réglée : un serveur incompatible se simule', async () => {
+    const sim = await startSim({ protocol: 7 });
+    const browser = await connect(sim.url);
+    browser.send('session.hello', { clientId: 't', protocol: 1, capabilities: [] });
+    expect((await browser.waitFor('session.welcome')).payload.protocol).toBe(7);
+  });
+
   it('autoWelcome: false ne répond pas', async () => {
     const sim = await startSim({ autoWelcome: false });
     const browser = await connect(sim.url);

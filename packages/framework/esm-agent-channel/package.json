@@ -10,7 +10,8 @@
     "src",
     "!src/**/*.test.*",
     "!src/**/*.test-d.*",
-    "!src/**/__fixtures__"
+    "!src/**/__fixtures__",
+    "!src/**/__tests__"
   ],
   "module": "dist/index.js",
   "types": "dist/index.d.ts",

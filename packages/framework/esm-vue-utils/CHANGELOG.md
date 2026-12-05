@@ -1,5 +1,11 @@
 # @egen-civitas/esm-vue-utils
 
+## 0.2.1
+
+### Patch Changes
+
+- 131d274: Nettoyage de lint sans changement de comportement : import dupliqué fusionné (`egen`, `devserver`), commentaire `eslint-disable` visant une règle inexistante retiré (`esm-styleguide`, loader), expression sans effet rendue explicite et exceptions de lint justifiées (`esm-vue-utils`, `esm-styleguide`).
+
 ## 0.2.0
 
 ### Minor Changes

@@ -33,7 +33,7 @@ describe('ToolWindowHeader', () => {
       </aside>,
     );
     const button = within(screen.getByTestId('slot')).getByRole('button', { name: 'Compter 0' });
-    expect(within(screen.getByTestId('body')).queryByRole('button')).toBeNull();
+    expect(within(screen.getByTestId('body')).queryByRole('button')).not.toBeInTheDocument();
     fireEvent.click(button);
     expect(within(screen.getByTestId('slot')).getByRole('button', { name: 'Compter 1' })).toBeInTheDocument();
   });

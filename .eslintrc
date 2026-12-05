@@ -9,6 +9,24 @@
       "extends": ["plugin:testing-library/react"]
     },
     {
+      // Tests de structure DOM du styleguide : ils vérifient des attributs `data-*`, des variables CSS et l'ordre des enveloppes
+      // (aucun rôle accessible à interroger). Les règles « pas d'accès direct au DOM » ne s'y appliquent donc pas ;
+      // les autres règles testing-library et jest-dom restent actives.
+      "files": [
+        "packages/framework/esm-styleguide/src/section/*.test.tsx",
+        "packages/framework/esm-styleguide/src/page-background/*.test.tsx",
+        "packages/framework/esm-styleguide/src/spinner/*.test.tsx",
+        "packages/framework/esm-styleguide/src/staggered-menu/*.test.tsx",
+        "packages/framework/esm-styleguide/src/workbench/*.test.tsx",
+        "packages/framework/esm-styleguide/src/sites/*.test.tsx",
+        "packages/framework/esm-styleguide/src/selections/async-select/*.test.tsx"
+      ],
+      "rules": {
+        "testing-library/no-container": "off",
+        "testing-library/no-node-access": "off"
+      }
+    },
+    {
       "files": ["e2e/**/*.spec.ts"],
       "extends": ["plugin:playwright/recommended"],
       "rules": {

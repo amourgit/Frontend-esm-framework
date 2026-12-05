@@ -1,5 +1,4 @@
-import { resolve } from 'path';
-import { basename } from 'path';
+import { basename, resolve } from 'path';
 import { fork } from 'child_process';
 import { childColorEnv, getLogHub } from './log-hub';
 

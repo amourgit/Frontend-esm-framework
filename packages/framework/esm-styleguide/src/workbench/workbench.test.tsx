@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AssignedExtension } from '@egen-civitas/esm-extensions';
 import { ComponentContext, ExtensionSlot, useAssignedExtensions } from '@egen-civitas/esm-react-utils';
@@ -147,14 +147,14 @@ describe('rails', () => {
       extension('annuaire-global', '@egen/esm-annuaire-app', { title: 'Annuaire global', icon: 'Users', global: true }),
     );
     mounted.apps = ['@egen/esm-sites-app-page-0'];
-    render(<LeftRail />);
+    const view = render(<LeftRail />);
     // Sans `order`, l'ordre est celui du slot : l'option globale vient après `sites-tree`.
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Sites',
       'Annuaire global',
     ]);
     mounted.apps = [];
-    cleanup();
+    view.unmount();
     render(<LeftRail />);
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Annuaire global']);
   });
@@ -315,11 +315,11 @@ describe('poignée de redimensionnement', () => {
 describe('pastilles des boutons de rail', () => {
   it("affiche la pastille publiée pour une fenêtre d'outils et la retire à 0", () => {
     render(<RightRail />);
-    expect(screen.queryByTestId('workbench-badge-notifications')).toBeNull();
+    expect(screen.queryByTestId('workbench-badge-notifications')).not.toBeInTheDocument();
     act(() => setToolWindowBadge('notifications', 3));
-    expect(screen.getByTestId('workbench-badge-notifications').textContent).toBe('3');
+    expect(screen.getByTestId('workbench-badge-notifications')).toHaveTextContent(/^3$/);
     act(() => setToolWindowBadge('notifications', 0));
-    expect(screen.queryByTestId('workbench-badge-notifications')).toBeNull();
+    expect(screen.queryByTestId('workbench-badge-notifications')).not.toBeInTheDocument();
     expect(workbenchBadgeStore.getState()).toEqual({});
   });
 
@@ -409,7 +409,7 @@ describe('icône personnalisée de rail (apps distantes)', () => {
     expect(
       screen.getByRole('button', { name: 'Remote' }).querySelector('span[style*="--egen-rail-icon"]'),
     ).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Bad' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bad' })).not.toBeInTheDocument();
   });
 });
 
@@ -437,7 +437,7 @@ describe('compartiments verticaux des zones latérales', () => {
     expect(screen.getByRole('button', { name: 'Discussion' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Discussion' }));
     expect(workbenchStore.getState().compartments.right).toEqual([]);
-    expect(screen.queryByRole('button', { name: 'Bad' })).toBeNull(); // meta invalide ignorée
+    expect(screen.queryByRole('button', { name: 'Bad' })).not.toBeInTheDocument(); // meta invalide ignorée
   });
 
   it('empile le compartiment par défaut et les compartiments propres, somme = 100 %', () => {

@@ -39,7 +39,6 @@ export function Loader({ visible = true, local = false, size = 160, label }: Loa
       className={`egen-loader-overlay ${local ? 'egen-loader-overlay--local ' : ''}${
         visible ? 'egen-anim-fade-in' : 'egen-anim-fade-out'
       }`}
-      // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: loaderMarkup(size, label) }}
     />
   );

@@ -67,12 +67,14 @@ describe('mountLoadingScreen', () => {
     await act(async () => {
       unmount();
     });
-    expect(target.innerHTML).toBe('');
+    expect(target).toBeEmptyDOMElement();
   });
 });
 
 describe('renderLoadingSpinner', () => {
   it('affiche l’écran de chargement puis le retire après le fondu', async () => {
+    // `renderLoadingSpinner` est une fonction du produit (elle renvoie `close`), pas un `render` de Testing Library.
+    // eslint-disable-next-line testing-library/render-result-naming-convention
     const close = renderLoadingSpinner(document.body);
 
     await waitFor(() => {

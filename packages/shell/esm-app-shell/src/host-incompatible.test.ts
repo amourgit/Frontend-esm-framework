@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PlatformError } from '@egen-civitas/esm-platform';
 import { HostIncompatibleError, isHostIncompatible, renderHostIncompatibleScreen } from './host-incompatible';
@@ -25,16 +26,16 @@ describe('renderHostIncompatibleScreen', () => {
     document.documentElement.lang = 'fr';
     renderHostIncompatibleScreen(new PlatformError('INCOMPATIBLE', 'Host manquant : cible "android"'));
     const screen = document.querySelector('.egen-host-incompatible')!;
-    expect(screen.getAttribute('role')).toBe('alert');
-    expect(screen.querySelector('h1')!.textContent).toContain('Mise à jour');
-    expect(screen.textContent).toContain('Host manquant');
+    expect(screen).toHaveAttribute('role', 'alert');
+    expect(screen.querySelector('h1')).toHaveTextContent('Mise à jour');
+    expect(screen).toHaveTextContent('Host manquant');
     expect(screen.querySelector('button')).not.toBeNull();
   });
 
   it('affiche l’anglais si la langue du document est anglaise', () => {
     document.documentElement.lang = 'en';
     renderHostIncompatibleScreen(new HostIncompatibleError('x'));
-    expect(document.querySelector('h1')!.textContent).toBe('Application update required');
+    expect(document.querySelector('h1')).toHaveTextContent(/^Application update required$/);
   });
 
   it('n’injecte jamais le message d’erreur comme HTML', () => {

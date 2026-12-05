@@ -71,7 +71,7 @@ describe('Section', () => {
       </Section>,
     );
     expect(screen.getByText('barre perso')).toBeInTheDocument();
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
   it('accepte une composition manuelle sans double enveloppe', () => {
@@ -101,7 +101,7 @@ describe('Section', () => {
       fireEvent.click(toggle);
       expect(onChange).toHaveBeenCalledWith(true);
       expect(screen.getByRole('button', { name: 'Déplier la section' })).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByText('pied')).toBeNull();
+      expect(screen.queryByText('pied')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Déplier la section' }));
       expect(screen.getByText('pied')).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AssignedExtension } from '@egen-civitas/esm-extensions';
 import { ExtensionSlot, useAssignedExtensions } from '@egen-civitas/esm-react-utils';
 import { StaggeredMenuPanel } from './staggered-menu-panel.component';
@@ -63,8 +63,6 @@ beforeEach(() => {
   }) as any);
 });
 
-afterEach(cleanup);
-
 /** Une entrée = un slot monté ; on identifie son contenu par le texte rendu dedans. */
 const slotContents = (slot: string) =>
   screen.queryAllByTestId(`slot-${slot}`).map((el) => el.textContent);
@@ -102,27 +100,27 @@ describe('StaggeredMenuPanel — extensions', () => {
 
   it("ne charge le contenu des extensions qu'à la première ouverture, puis le garde monté", () => {
     const { rerender } = render(<StaggeredMenuPanel isOpen={false} />);
-    expect(screen.queryByText('content:annuaire-raccourcis')).toBeNull();
+    expect(screen.queryByText('content:annuaire-raccourcis')).not.toBeInTheDocument();
 
     rerender(<StaggeredMenuPanel isOpen />);
-    expect(screen.getByText('content:annuaire-raccourcis')).toBeTruthy();
+    expect(screen.getByText('content:annuaire-raccourcis')).toBeInTheDocument();
 
     rerender(<StaggeredMenuPanel isOpen={false} />);
-    expect(screen.getByText('content:annuaire-raccourcis')).toBeTruthy();
+    expect(screen.getByText('content:annuaire-raccourcis')).toBeInTheDocument();
   });
 
   it('chaque entrée ne rend que sa propre extension (select par nom)', () => {
     render(<StaggeredMenuPanel isOpen />);
     const slot = screen.getByText('content:annuaire-raccourcis').closest('[data-testid]') as HTMLElement;
-    expect(within(slot).getByText('content:annuaire-raccourcis')).toBeTruthy();
-    expect(within(slot).queryByText('content:annuaire-recherche')).toBeNull();
+    expect(within(slot).getByText('content:annuaire-raccourcis')).toBeInTheDocument();
+    expect(within(slot).queryByText('content:annuaire-recherche')).not.toBeInTheDocument();
   });
 
   it("ne rend aucun habillage : ni section, ni titre — l'app fournit tout", () => {
     const { container } = render(<StaggeredMenuPanel isOpen />);
     expect(container.querySelector('.sm-ext')).toBeNull();
     expect(container.querySelector('.sm-ext-title')).toBeNull();
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
   it('respecte maxExtensions en écartant les moins prioritaires', () => {
@@ -137,11 +135,11 @@ describe('StaggeredMenuPanel — extensions', () => {
   });
 
   it('un autre slot isole le panneau ; false désactive les extensions', () => {
-    render(<StaggeredMenuPanel isOpen extensionSlot="autre-slot" />);
+    const view = render(<StaggeredMenuPanel isOpen extensionSlot="autre-slot" />);
     expect(slotContents('autre-slot')).toEqual(['content:autre']);
     expect(slotContents('staggered-menu-slot')).toEqual([]);
 
-    cleanup();
+    view.unmount();
     render(<StaggeredMenuPanel isOpen extensionSlot={false} />);
     expect(slotContents('autre-slot')).toEqual([]);
     expect(slotContents('staggered-menu-slot')).toEqual([]);
@@ -159,9 +157,9 @@ describe('StaggeredMenuPanel — extensions', () => {
   it("rend le panneau inerte tant qu'il est fermé", () => {
     const { container, rerender } = render(<StaggeredMenuPanel isOpen={false} />);
     const panel = container.querySelector('aside') as HTMLElement;
-    expect(panel.hasAttribute('inert')).toBe(true);
+    expect(panel).toHaveAttribute('inert');
     rerender(<StaggeredMenuPanel isOpen />);
-    expect(panel.hasAttribute('inert')).toBe(false);
+    expect(panel).not.toHaveAttribute('inert');
   });
 });
 
@@ -169,9 +167,7 @@ describe('StaggeredMenuPanel — closeOnClickAway', () => {
   it('ferme au clic hors du panneau', () => {
     const onClose = vi.fn();
     render(<StaggeredMenuPanel isOpen onClose={onClose} />);
-    act(() => {
-      fireEvent.mouseDown(document.body);
-    });
+    fireEvent.mouseDown(document.body);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -188,10 +184,8 @@ describe('StaggeredMenuPanel — closeOnClickAway', () => {
         </div>
       </>,
     );
-    act(() => {
-      fireEvent.mouseDown(screen.getByText('option'));
-      fireEvent.mouseDown(screen.getByText('x'));
-    });
+    fireEvent.mouseDown(screen.getByText('option'));
+    fireEvent.mouseDown(screen.getByText('x'));
     expect(onClose).not.toHaveBeenCalled();
   });
 });
@@ -206,7 +200,7 @@ describe('StaggeredMenuPanel — bouton de fermeture', () => {
 
   it('se place dans le cadre du panneau, du côté de son ouverture', () => {
     const { container, rerender } = render(<StaggeredMenuPanel isOpen onClose={() => {}} position="right" />);
-    expect(container.querySelector('.sm-close-frame')?.parentElement?.getAttribute('data-position')).toBe('right');
+    expect(container.querySelector('.sm-close-frame')?.parentElement).toHaveAttribute('data-position', 'right');
     expect(container.querySelector('style')?.textContent).toMatch(/\.sm-close-frame \{[^}]*right: 0;/);
     expect(container.querySelector('style')?.textContent).toMatch(/\.sm-close-btn \{[^}]*right: 0\.75rem;/);
 
@@ -217,14 +211,14 @@ describe('StaggeredMenuPanel — bouton de fermeture', () => {
 
   it("suit l'état ouvert/fermé (masqué quand le panneau est fermé)", () => {
     const { container, rerender } = render(<StaggeredMenuPanel isOpen={false} onClose={() => {}} />);
-    expect(container.querySelector('.sm-close-frame')?.getAttribute('data-open')).toBe('false');
+    expect(container.querySelector('.sm-close-frame')).toHaveAttribute('data-open', 'false');
     rerender(<StaggeredMenuPanel isOpen onClose={() => {}} />);
-    expect(container.querySelector('.sm-close-frame')?.getAttribute('data-open')).toBe('true');
+    expect(container.querySelector('.sm-close-frame')).toHaveAttribute('data-open', 'true');
   });
 
   it('accepte un nom accessible, et se désactive (showCloseButton=false) ou manque sans onClose', () => {
     const { container, rerender } = render(<StaggeredMenuPanel isOpen onClose={() => {}} closeButtonLabel="Close" />);
-    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
 
     rerender(<StaggeredMenuPanel isOpen onClose={() => {}} showCloseButton={false} />);
     expect(container.querySelector('.sm-close-btn')).toBeNull();

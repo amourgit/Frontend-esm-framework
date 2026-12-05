@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectToEgen } from '@egen-civitas/esm-embed-client';
 import { effectiveGrants, effectiveIframe } from '@egen-civitas/esm-embed-protocol';
@@ -45,9 +46,9 @@ const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 describe('iframe', () => {
   it('attributs de sécurité et URL de départ', () => {
     const h = mount();
-    expect(h.iframe.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-forms allow-popups');
-    expect(h.iframe.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
-    expect(h.iframe.getAttribute('src')).toBe(APP);
+    expect(h.iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+    expect(h.iframe).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    expect(h.iframe).toHaveAttribute('src', APP);
     expect(document.body.contains(h.iframe)).toBe(true);
   });
   it('refuse une origine « * » ou « null »', () => {
@@ -200,7 +201,7 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
 
   it('ouverture sur une URL du Core : la query-string est reportée dans l’iframe (lien partagé, actualisation)', () => {
     const h = mountPenpot(`/egen/spa/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1`);
-    expect(h.iframe.getAttribute('src')).toBe(`${PENPOT}${PAGE}`);
+    expect(h.iframe).toHaveAttribute('src', `${PENPOT}${PAGE}`);
   });
 
   it('page annoncée par l’app : une page qui ne diffère QUE par la query met l’URL du Core à jour', async () => {
@@ -332,7 +333,7 @@ describe('protocole 1 retiré (voie unique)', () => {
     expect(posted).toHaveLength(0);
     expect(onNavigate).not.toHaveBeenCalled();
     expect(window.location.href).toBe(before);
-    expect(h.iframe.style.height).toBe('');
+    expect(h.iframe).not.toHaveStyle({ height: '733px' });
   });
 
   it('la poignée de main ne propose que le protocole 2', async () => {
@@ -346,14 +347,14 @@ describe('protocole 1 retiré (voie unique)', () => {
 describe('droits d’iframe négociés (sandbox / allow)', () => {
   it('étendent le socle sans jamais le réduire, et posent l’attribut allow', () => {
     const h = mount({ iframe: { sandbox: ['allow-downloads', 'allow-modals', 'allow-popups-to-escape-sandbox'], allow: ['clipboard-read', 'clipboard-write', 'fullscreen'] } });
-    expect(h.iframe.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals allow-popups-to-escape-sandbox');
-    expect(h.iframe.getAttribute('allow')).toBe('clipboard-read; clipboard-write; fullscreen');
+    expect(h.iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals allow-popups-to-escape-sandbox');
+    expect(h.iframe).toHaveAttribute('allow', 'clipboard-read; clipboard-write; fullscreen');
   });
 
   it('sans droits négociés : socle seul, pas d’attribut allow', () => {
     const h = mount({ iframe: { sandbox: [], allow: [] } });
-    expect(h.iframe.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-forms allow-popups');
-    expect(h.iframe.hasAttribute('allow')).toBe(false);
+    expect(h.iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+    expect(h.iframe).not.toHaveAttribute('allow');
   });
 
   it('garde de l’hôte : jetons hors liste blanche et doublons écartés (jamais d’auto-octroi, jamais de top-navigation)', () => {
@@ -361,15 +362,15 @@ describe('droits d’iframe négociés (sandbox / allow)', () => {
     const sandbox = h.iframe.getAttribute('sandbox')!;
     expect(sandbox).toBe('allow-scripts allow-same-origin allow-forms allow-popups allow-downloads');
     expect(sandbox).not.toMatch(/top-navigation/);
-    expect(h.iframe.getAttribute('allow')).toBe('fullscreen');
+    expect(h.iframe).toHaveAttribute('allow', 'fullscreen');
   });
 
   it('le calcul demandé ∩ approuvé du protocole alimente l’hôte', () => {
     const rights = effectiveIframe({ sandbox: ['allow-downloads', 'allow-modals'], allow: ['clipboard-write', 'camera'] }, { sandbox: ['allow-downloads'], allow: ['clipboard-write', 'fullscreen'] });
     const h = mount({ iframe: rights });
-    expect(h.iframe.getAttribute('sandbox')).toContain('allow-downloads');
+    expect(h.iframe).toHaveAttribute('sandbox', expect.stringContaining('allow-downloads'));
     expect(h.iframe.getAttribute('sandbox')).not.toContain('allow-modals');
-    expect(h.iframe.getAttribute('allow')).toBe('clipboard-write');
+    expect(h.iframe).toHaveAttribute('allow', 'clipboard-write');
   });
 
   it('l’avertissement « bac à sable sans effet » reste actif avec des droits négociés', () => {

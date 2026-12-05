@@ -75,14 +75,14 @@ describe('Section — en-tête collant', () => {
       .mockImplementation(() => ({ position: 'sticky', top: '48px' }) as unknown as CSSStyleDeclaration);
     const { container } = render(<Section title="Actualités">x</Section>);
     expect(container.querySelector('[data-section-part="sticky-sentinel"]')).toBeInTheDocument();
-    expect(header(container).getAttribute('data-stuck')).toBe('false');
+    expect(header(container)).toHaveAttribute('data-stuck', 'false');
     expect(ioOptions?.rootMargin).toBe('-48px 0px 0px 0px');
 
     act(() => ioCallback?.([{ isIntersecting: false }]));
-    expect(header(container).getAttribute('data-stuck')).toBe('true');
+    expect(header(container)).toHaveAttribute('data-stuck', 'true');
 
     act(() => ioCallback?.([{ isIntersecting: true }]));
-    expect(header(container).getAttribute('data-stuck')).toBe('false');
+    expect(header(container)).toHaveAttribute('data-stuck', 'false');
     spy.mockRestore();
   });
 });

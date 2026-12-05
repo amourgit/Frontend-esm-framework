@@ -88,7 +88,7 @@ export function useTranslation() {
   const version = ref(0);
   stopWithScope(watchTranslations(() => version.value++));
   const t = (key: string, defaultValue?: string, options?: Record<string, unknown>) => {
-    version.value; // dépendance réactive
+    void version.value; // dépendance réactive
     return translate(key, defaultValue, options);
   };
   return { t };

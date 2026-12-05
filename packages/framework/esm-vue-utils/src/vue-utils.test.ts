@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import { createApp, defineComponent, h, nextTick } from 'vue';
@@ -91,7 +92,7 @@ describe('contrat des exports', () => {
     pageContainer('a-page-0');
     await lc.bootstrap({ name: 'a-page-0' });
     await lc.mount({ name: 'a-page-0' });
-    expect(document.body.textContent).toContain('async');
+    expect(document.body).toHaveTextContent('async');
   });
   it('options invalides : « Invalid options »', () => {
     expect(() => getLifecycle(defineComponent({ render: () => null }), { moduleName: 'x' } as any)).toThrow('Invalid options');
@@ -113,16 +114,18 @@ describe('montage comme page (Single-SPA)', () => {
     const props = { name: 'p-page-0', who: 'EGEN', singleSpa: {}, mountParcel: () => {} };
     await lc.bootstrap(props);
     await lc.mount(props);
-    expect(el.textContent).toContain('salut EGEN');
+    expect(el).toHaveTextContent('salut EGEN');
     expect(seen[0].attrs).toEqual({}); // props Single-SPA internes non transmises
     await lc.unmount(props);
-    expect(el.textContent).toBe('');
+    expect(el).toHaveTextContent(/^$/);
   });
 });
 
 describe('montage comme parcel (extension / modale)', () => {
   it('utilise domElement et expose _extensionContext via useComponentContext', async () => {
     let ctx: any;
+    // `useComponentContext` est un composable Vue appelé dans `setup()`, pas un hook React.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     const Comp = defineComponent({ setup: () => { ctx = useComponentContext(); return () => h('b', 'ext'); } });
     const lc: any = getLifecycle(Comp, opts);
     const dom = document.createElement('div');
@@ -130,7 +133,7 @@ describe('montage comme parcel (extension / modale)', () => {
     const extCtx = { extensionId: 'e1', extensionSlotName: 's', extensionSlotModuleName: '@acme/host' };
     const props = { name: 's/e1-0', domElement: dom, _extensionContext: extCtx };
     await lc.mount(props);
-    expect(dom.textContent).toContain('ext');
+    expect(dom).toHaveTextContent('ext');
     expect(ctx).toEqual({ moduleName: '@acme/vue-app', featureName: 'demo', extension: extCtx });
     await lc.unmount(props);
   });
@@ -140,10 +143,10 @@ describe('montage comme parcel (extension / modale)', () => {
     const dom = document.createElement('div');
     document.body.appendChild(dom);
     await lc.mount({ name: 'u-0', domElement: dom, n: 1 });
-    expect(dom.textContent).toContain('n=1');
+    expect(dom).toHaveTextContent('n=1');
     await lc.update({ name: 'u-0', domElement: dom, n: 2 });
     await flush();
-    expect(dom.textContent).toContain('n=2');
+    expect(dom).toHaveTextContent('n=2');
     await lc.unmount({ name: 'u-0', domElement: dom });
   });
   it('plugins et configure sont appliqués avant le montage', async () => {
@@ -167,7 +170,7 @@ describe('gestion d’erreur', () => {
     document.body.appendChild(dom);
     await lc.mount({ name: 'e-0', domElement: dom });
     await flush();
-    expect(dom.textContent).toContain('An error has occurred');
+    expect(dom).toHaveTextContent('An error has occurred');
     await lc.unmount({ name: 'e-0', domElement: dom });
   });
   it('throwErrorsToConsole : l’erreur est relancée de façon asynchrone', async () => {
@@ -191,31 +194,31 @@ describe('composables', () => {
   }
   it('useConfig : null puis configuration chargée', async () => {
     const dom = await mountProbe(() => { const c = useConfig<{ color: string }>(); return () => h('p', c.value ? c.value.color : 'vide'); });
-    expect(dom.textContent).toBe('vide');
+    expect(dom).toHaveTextContent(/^vide$/);
     m.config['@acme/vue-app'].setState({ loaded: true, config: { color: 'rouge' } });
     await flush();
-    expect(dom.textContent).toBe('rouge');
+    expect(dom).toHaveTextContent(/^rouge$/);
   });
   it('useSession', async () => {
     const dom = await mountProbe(() => { const s = useSession(); return () => h('p', (s.value as any)?.user ?? 'anon'); });
-    expect(dom.textContent).toBe('anon');
+    expect(dom).toHaveTextContent(/^anon$/);
     m.session.setState({ loaded: true, session: { user: 'ada' } });
     await flush();
-    expect(dom.textContent).toBe('ada');
+    expect(dom).toHaveTextContent(/^ada$/);
   });
   it('useFeatureFlag', async () => {
     const dom = await mountProbe(() => { const f = useFeatureFlag('beta'); return () => h('p', String(f.value)); });
-    expect(dom.textContent).toBe('false');
+    expect(dom).toHaveTextContent(/^false$/);
     m.flags.setState({ flags: { beta: { enabled: true } } });
     await flush();
-    expect(dom.textContent).toBe('true');
+    expect(dom).toHaveTextContent(/^true$/);
   });
   it('useStore avec sélecteur', async () => {
     const store = createStore(() => ({ a: 1, b: 1 }));
     const dom = await mountProbe(() => { const a = useStore(store, (s) => s.a); return () => h('p', `a=${a.value}`); });
     store.setState({ a: 5 });
     await flush();
-    expect(dom.textContent).toBe('a=5');
+    expect(dom).toHaveTextContent(/^a=5$/);
   });
   it('useTranslation : espace de noms du module, réactive au changement de langue', async () => {
     const handlers: Record<string, () => void> = {};
@@ -226,13 +229,15 @@ describe('composables', () => {
       off: vi.fn(),
     };
     const dom = await mountProbe(() => { const { t } = useTranslation(); return () => h('p', t('hello', 'Bonjour')); });
-    expect(dom.textContent).toBe('@acme/vue-app|fr|hello');
+    expect(dom).toHaveTextContent(/^@acme\/vue-app\|fr\|hello$/);
     lang = 'en';
     handlers.languageChanged();
     await flush();
-    expect(dom.textContent).toBe('@acme/vue-app|en|hello');
+    expect(dom).toHaveTextContent(/^@acme\/vue-app\|en\|hello$/);
   });
   it('useComponentContext hors lifecycle EGEN : erreur explicite', () => {
+    // `useComponentContext` est un composable Vue appelé dans `setup()`, pas un hook React.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     const app = createApp(defineComponent({ setup: () => { useComponentContext(); return () => null; } }));
     const errors: unknown[] = [];
     app.config.errorHandler = (e) => errors.push(e);
@@ -296,7 +301,7 @@ describe('ExtensionSlot et Extension', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await lc.mount({ name: 'h-1', domElement: dom });
     await flush();
-    expect(dom.textContent).toContain('An error has occurred');
+    expect(dom).toHaveTextContent('An error has occurred');
     warn.mockRestore();
   });
 });

@@ -49,12 +49,14 @@ describe('renderWorkbench', () => {
       }),
     ) as unknown as Parameters<typeof renderWorkbench>[0];
 
+    // Racine React montée par le produit (`renderWorkbench`), hors de Testing Library : `act` est nécessaire.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
       renderWorkbench(targets);
     });
 
     for (const id of ['railLeft', 'railRight', 'zone-left', 'zone-right', 'zone-bottom']) {
-      expect(document.querySelector(`[data-testid="${id}"]`)?.textContent).toBe('@egen-civitas/esm-styleguide');
+      expect(document.querySelector(`[data-testid="${id}"]`)).toHaveTextContent(/^@egen-civitas\/esm-styleguide$/);
     }
   });
 });

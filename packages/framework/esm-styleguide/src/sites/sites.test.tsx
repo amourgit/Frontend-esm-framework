@@ -74,7 +74,7 @@ describe('SiteCarousel', () => {
     const otherName = other.getAttribute('aria-label');
     click(other);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(center().getAttribute('aria-label')).toBe(otherName);
+    expect(center()).toHaveAttribute('aria-label', otherName);
   });
 });
 
@@ -95,10 +95,10 @@ describe('SiteTabbedLayout', () => {
     );
     const tabs = el.querySelectorAll('[role="tab"]');
     expect(tabs).toHaveLength(2);
-    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     click(tabs[1]);
     expect(onTabChange).toHaveBeenCalledWith('b');
-    expect(el.textContent).toContain('contenu');
+    expect(el).toHaveTextContent('contenu');
   });
 });
 
@@ -107,8 +107,8 @@ describe('SiteSearchBar', () => {
     const el = mount(
       <SiteSearchBar value="" onChange={() => {}} filterPanel={<div>FILTRES</div>} filtersOpen activeFilterCount={2} />,
     );
-    expect(el.textContent).toContain('FILTRES');
-    expect(el.textContent).toContain('2');
+    expect(el).toHaveTextContent('FILTRES');
+    expect(el).toHaveTextContent('2');
   });
 });
 
@@ -128,10 +128,10 @@ describe('SiteTasksPanel', () => {
   it('filtre par statut et remonte le changement de statut', () => {
     const onToggle = vi.fn();
     const el = mount(<SiteTasksPanel siteName="DSI" tasks={[task, { ...task, id: 't2', title: 'Autre', status: 'done' }]} onToggleStatus={onToggle} onCreate={() => {}} />);
-    expect(el.textContent).toContain('Valider le bordereau');
+    expect(el).toHaveTextContent('Valider le bordereau');
     click(Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.startsWith('Terminées')));
-    expect(el.textContent).not.toContain('Valider le bordereau');
-    expect(el.textContent).toContain('Autre');
+    expect(el).not.toHaveTextContent('Valider le bordereau');
+    expect(el).toHaveTextContent('Autre');
     click(Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.startsWith('Toutes')));
     click(el.querySelector('[aria-label="Changer le statut de Valider le bordereau"]'));
     expect(onToggle).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
@@ -146,13 +146,13 @@ describe('SiteMembersPanel', () => {
 
   it('filtre par équipe et lettre', () => {
     const el = mount(<SiteMembersPanel siteName="DSI" members={members} teams={[{ id: 't1', name: 'Équipe 1' }, { id: 't2', name: 'Équipe 2' }]} />);
-    expect(el.textContent).toContain('Claire D');
+    expect(el).toHaveTextContent('Claire D');
     click(Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'Équipe 1'));
-    expect(el.textContent).not.toContain('Claire D');
+    expect(el).not.toHaveTextContent('Claire D');
     click(Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'Toutes les équipes'));
     click(Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'C'));
-    expect(el.textContent).not.toContain('Alain B');
-    expect(el.textContent).toContain('Claire D');
+    expect(el).not.toHaveTextContent('Alain B');
+    expect(el).toHaveTextContent('Claire D');
   });
 });
 

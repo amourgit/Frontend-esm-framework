@@ -1,4 +1,5 @@
 import '@angular/compiler';
+import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import { Component, ErrorHandler, inject, type Type } from '@angular/core';
@@ -111,7 +112,7 @@ describe('contrat des exports', () => {
     await lc.bootstrap({ name: 'a-page-0' });
     await lc.mount({ name: 'a-page-0' });
     await flush();
-    expect(el.textContent).toContain('async');
+    expect(el).toHaveTextContent('async');
   });
   it('options invalides : « Invalid options »', () => {
     expect(() => getLifecycle(comp('<p></p>'), { moduleName: 'x' } as any)).toThrow('Invalid options');
@@ -131,15 +132,15 @@ describe('montage', () => {
     await lc.bootstrap(props);
     await lc.mount(props);
     await flush();
-    expect(el.textContent).toContain('salut Angular');
+    expect(el).toHaveTextContent('salut Angular');
     await lc.unmount(props);
-    expect(el.textContent).toBe('');
+    expect(el).toHaveTextContent(/^$/);
   });
   it('parcel : domElement + _extensionContext via injectComponentContext', async () => {
     let ctx: any;
     const extCtx = { extensionId: 'e1', extensionSlotName: 's', extensionSlotModuleName: '@acme/host' };
     const { lc, dom, props } = await mountAsParcel(comp('<b>ext</b>', () => { ctx = injectComponentContext(); }), 's/e1-0', { _extensionContext: extCtx });
-    expect(dom.textContent).toContain('ext');
+    expect(dom).toHaveTextContent('ext');
     expect(ctx).toEqual({ moduleName: '@acme/ng-app', featureName: 'demo', extension: extCtx });
     await lc.unmount(props);
   });
@@ -149,10 +150,10 @@ describe('montage', () => {
       'u-0',
       { n: 1 },
     );
-    expect(dom.textContent).toContain('n=1');
+    expect(dom).toHaveTextContent('n=1');
     await lc.update({ ...props, n: 2 });
     await flush();
-    expect(dom.textContent).toContain('n=2');
+    expect(dom).toHaveTextContent('n=2');
     await lc.unmount(props);
   });
   it('props Single-SPA internes non exposées', async () => {
@@ -186,42 +187,42 @@ describe('gestion d’erreur', () => {
 describe('fonctions inject*', () => {
   it('injectConfig : null puis configuration chargée', async () => {
     const { dom } = await mountAsParcel(comp('<p>{{ c()?.color ?? "vide" }}</p>', (s) => { s.c = injectConfig<{ color: string }>(); }), 'k-0');
-    expect(dom.textContent).toBe('vide');
+    expect(dom).toHaveTextContent(/^vide$/);
     m.config['@acme/ng-app'].setState({ loaded: true, config: { color: 'rouge' } });
     await flush();
-    expect(dom.textContent).toBe('rouge');
+    expect(dom).toHaveTextContent(/^rouge$/);
   });
   it('injectSession', async () => {
     const { dom } = await mountAsParcel(comp('<p>{{ s()?.user ?? "anon" }}</p>', (x) => { x.s = injectSession(); }), 'k-1');
-    expect(dom.textContent).toBe('anon');
+    expect(dom).toHaveTextContent(/^anon$/);
     m.session.setState({ loaded: true, session: { user: 'ada' } });
     await flush();
-    expect(dom.textContent).toBe('ada');
+    expect(dom).toHaveTextContent(/^ada$/);
   });
   it('injectFeatureFlag', async () => {
     const { dom } = await mountAsParcel(comp('<p>{{ f() }}</p>', (x) => { x.f = injectFeatureFlag('beta'); }), 'k-2');
-    expect(dom.textContent).toBe('false');
+    expect(dom).toHaveTextContent(/^false$/);
     m.flags.setState({ flags: { beta: { enabled: true } } });
     await flush();
-    expect(dom.textContent).toBe('true');
+    expect(dom).toHaveTextContent(/^true$/);
   });
   it('injectStore avec sélecteur', async () => {
     const store = createStore(() => ({ a: 1, b: 1 }));
     const { dom } = await mountAsParcel(comp('<p>a={{ a() }}</p>', (x) => { x.a = injectStore(store, (s) => s.a); }), 'k-3');
     store.setState({ a: 5 });
     await flush();
-    expect(dom.textContent).toBe('a=5');
+    expect(dom).toHaveTextContent(/^a=5$/);
   });
   it('injectTranslate : espace de noms du module, réactive au changement de langue', async () => {
     const handlers: Record<string, () => void> = {};
     let lang = 'fr';
     (window as any).i18next = { t: (k: string, o: any) => `${o.ns}|${lang}|${k}`, on: (e: string, cb: () => void) => { handlers[e] = cb; }, off: vi.fn() };
     const { dom } = await mountAsParcel(comp('<p>{{ t("hello", "Bonjour") }}</p>', (x) => { x.t = injectTranslate(); }), 'k-4');
-    expect(dom.textContent).toBe('@acme/ng-app|fr|hello');
+    expect(dom).toHaveTextContent(/^@acme\/ng-app\|fr\|hello$/);
     lang = 'en';
     handlers.languageChanged();
     await flush();
-    expect(dom.textContent).toBe('@acme/ng-app|en|hello');
+    expect(dom).toHaveTextContent(/^@acme\/ng-app\|en\|hello$/);
   });
   it('injectComponentContext hors lifecycle EGEN : erreur explicite', async () => {
     const { createEnvironmentInjector, EnvironmentInjector, runInInjectionContext } = await import('@angular/core');

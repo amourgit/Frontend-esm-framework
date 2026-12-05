@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import '@testing-library/jest-dom/vitest';
 import { createElement } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,18 +18,18 @@ describe('liaison React', () => {
   it('connecte, fournit le client et lit le tenant', async () => {
     const shell = new FakeShell();
     render(createElement(EgenProvider, { options: { moduleName: shell.moduleName, hostOrigins: [shell.origin], window: shell.appWindow as any, host: shell.hostWindow as any, timeoutMs: 500 }, loading: createElement('i', null, 'chargement') }, createElement(Who)));
-    expect(screen.getByText('chargement')).toBeTruthy();
+    expect(screen.getByText('chargement')).toBeInTheDocument();
     await act(async () => {
       shell.hello();
       shell.accept([grant('tenant')], { tenant: { get: () => ({ id: 'acme' }) } }, 'nonce-0123456789', { subscribe: () => () => undefined });
     });
-    await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('on:acme'));
+    await waitFor(() => expect(screen.getByTestId('who')).toHaveTextContent(/^on:acme$/));
   });
 
   it('mode autonome : les enfants sont rendus, le tenant est absent', async () => {
     const shell = new FakeShell();
     render(createElement(EgenProvider, { options: { moduleName: shell.moduleName, hostOrigins: [shell.origin], window: shell.appWindow as any, host: shell.hostWindow as any, timeoutMs: 50 } }, createElement(Who)));
-    await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('off:anon'));
+    await waitFor(() => expect(screen.getByTestId('who')).toHaveTextContent(/^off:anon$/));
   });
 
   it('useEgen hors provider lève une erreur explicite', () => {
@@ -60,7 +61,7 @@ describe('useEgenNotify', () => {
       shell.accept([grant('notifications')], { notifications: { show: shown } });
     });
     const btn = await screen.findByRole('button', { name: 'notifier' });
-    expect(screen.queryByTestId('local-toaster')).toBeNull();
+    expect(screen.queryByTestId('local-toaster')).not.toBeInTheDocument();
     await act(async () => btn.click());
     await waitFor(() => expect(shown).toHaveBeenCalledTimes(1));
     expect(local).not.toHaveBeenCalled();
@@ -71,7 +72,7 @@ describe('useEgenNotify', () => {
     const local = vi.fn();
     render(createElement(EgenProvider, { options: { moduleName: shell.moduleName, hostOrigins: [shell.origin], window: shell.appWindow as any, host: shell.hostWindow as any, timeoutMs: 40 } }, createElement(Toaster, { local })));
     const btn = await screen.findByRole('button', { name: 'notifier' });
-    expect(screen.getByTestId('local-toaster')).not.toBeNull();
+    expect(screen.getByTestId('local-toaster')).toBeInTheDocument();
     await act(async () => btn.click());
     expect(local).toHaveBeenCalledTimes(1);
   });

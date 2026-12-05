@@ -114,6 +114,8 @@ export const ExtensionSlot = defineComponent({
     }
     const stateRef = shallowRef(props.state);
     watch(() => props.state, (s) => (stateRef.value = s));
+    // `useExtensionSlot` est un composable Vue appelé dans `setup()`, pas un hook React : la règle ne s'applique pas.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     const { extensions, extensionSlotName, extensionSlotModuleName } = useExtensionSlot(props.name, stateRef);
 
     return () => {

@@ -60,6 +60,6 @@ describe('SectionSlot', () => {
       />,
     );
     expect(screen.getByTestId('wrap-news')).toBeInTheDocument();
-    expect(screen.getAllByTestId('ext')[0].getAttribute('data-state')).toBe('{"locale":"fr"}');
+    expect(screen.getAllByTestId('ext')[0]).toHaveAttribute('data-state', '{"locale":"fr"}');
   });
 });

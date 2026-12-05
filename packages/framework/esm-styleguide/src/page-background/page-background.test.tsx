@@ -17,6 +17,8 @@ async function mount(node: React.ReactNode) {
   document.body.appendChild(host);
   const root = createRoot(host);
   mounted.push({ root, host });
+  // Racines React montées par le produit (`createRoot`), hors de Testing Library : `act` est nécessaire.
+  // eslint-disable-next-line testing-library/no-unnecessary-act
   await act(async () => root.render(node));
   return { root, host };
 }
@@ -34,7 +36,7 @@ afterEach(async () => {
 describe('page-background : store global partagé entre racines React', () => {
   it("n'affiche rien tant qu'aucune page n'a déclaré de fond (fallback=\"none\")", async () => {
     const shell = await mount(<GlobalPageBackground fallback="none" />);
-    expect(shell.host.innerHTML).toBe('');
+    expect(shell.host).toBeEmptyDOMElement();
   });
 
   it("le fond déclaré par <PageBackground> dans une autre racine s'affiche dans le rendu global", async () => {
@@ -42,7 +44,7 @@ describe('page-background : store global partagé entre racines React', () => {
     await mount(<PageBackground imageSrc="/a.jpg" imageAlt="Fond A" />);
     const img = shell.host.querySelector('img[alt="Fond A"]');
     expect(img).not.toBeNull();
-    expect(img?.getAttribute('src')).toBe('/a.jpg');
+    expect(img).toHaveAttribute('src', '/a.jpg');
   });
 
   it('le fond disparaît du rendu global quand la page est démontée', async () => {
@@ -50,7 +52,7 @@ describe('page-background : store global partagé entre racines React', () => {
     const page = await mount(<PageBackground imageSrc="/a.jpg" imageAlt="Fond A" />);
     expect(shell.host.querySelector('img')).not.toBeNull();
     await unmount(page);
-    expect(shell.host.innerHTML).toBe('');
+    expect(shell.host).toBeEmptyDOMElement();
   });
 
   it("un démontage tardif de l'ancienne page n'efface pas le fond de la nouvelle (changement d'app)", async () => {
@@ -67,6 +69,8 @@ describe('page-background : store global partagé entre racines React', () => {
     const seen: Array<string | null> = [];
     const unsubscribe = pageBackgroundStore.subscribe((s) => seen.push(s.config?.imageSrc ?? null));
     const page = await mount(<PageBackground imageSrc="/a.jpg" />);
+    // Racines React montées par le produit (`createRoot`), hors de Testing Library : `act` est nécessaire.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => page.root.render(<PageBackground imageSrc="/b.jpg" />));
     unsubscribe();
     expect(seen).toEqual(['/a.jpg', '/b.jpg']);
@@ -75,13 +79,15 @@ describe('page-background : store global partagé entre racines React', () => {
   it('renderPageBackground(conteneur) monte le rendu global du shell', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
+    // Racines React montées par le produit (`createRoot`), hors de Testing Library : `act` est nécessaire.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => renderPageBackground(host));
-    expect(host.innerHTML).not.toBe(''); // fond système animé par défaut
+    expect(host).not.toBeEmptyDOMElement(); // fond système animé par défaut
 
     const page = await mount(<PageBackground imageSrc="/shell.jpg" imageAlt="Via le shell" />);
     expect(host.querySelector('img[alt="Via le shell"]')).not.toBeNull();
     await unmount(page);
-    expect(host.innerHTML).not.toBe(''); // le fond système reprend le relais
+    expect(host).not.toBeEmptyDOMElement(); // le fond système reprend le relais
     host.remove();
   });
 
@@ -102,6 +108,6 @@ describe('page-background : store global partagé entre racines React', () => {
   it('customComponent est rendu tel quel dans le fond global', async () => {
     const shell = await mount(<GlobalPageBackground fallback="none" />);
     await mount(<PageBackground customComponent={<span data-testid="custom">fond perso</span>} />);
-    expect(shell.host.textContent).toContain('fond perso');
+    expect(shell.host).toHaveTextContent('fond perso');
   });
 });

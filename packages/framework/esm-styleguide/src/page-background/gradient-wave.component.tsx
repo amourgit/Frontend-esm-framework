@@ -40,6 +40,8 @@ class MiniGl {
     this.gl = gl;
 
     const context = this.gl;
+    // Capture de l'instance pour les classes imbriquées (leur `this` est celui de la classe interne).
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const _miniGl = this;
 
     this.Uniform = class {
@@ -164,6 +166,8 @@ class MiniGl {
         fragments: string,
         uniforms: any = {}
       ) {
+        // Capture pour les fonctions imbriquées qui ne sont pas des flèches.
+        // eslint-disable-next-line @typescript-eslint/no-this-alias
         const material = this;
 
         function getShader(type: number, source: string): WebGLShader {

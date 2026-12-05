@@ -9,7 +9,7 @@
     "lint": "eslint .storybook mocks"
   },
   "devDependencies": {
-    "@egen-civitas/esm-api": "^3.0.1",
+    "@egen-civitas/esm-api": "^3.1.0",
     "@egen-civitas/esm-config": "^2.0.0",
     "@egen-civitas/esm-data-api": "^3.0.0",
     "@egen-civitas/esm-error-handling": "^1.0.2",

@@ -894,7 +894,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-api@npm:^3.0.0, @egen-civitas/esm-api@npm:^3.0.1, @egen-civitas/esm-api@workspace:packages/framework/esm-api":
+"@egen-civitas/esm-api@npm:^3.0.0, @egen-civitas/esm-api@npm:^3.0.1, @egen-civitas/esm-api@npm:^3.1.0, @egen-civitas/esm-api@workspace:packages/framework/esm-api":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-api@workspace:packages/framework/esm-api"
   dependencies:
@@ -930,7 +930,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-app-shell@workspace:packages/shell/esm-app-shell"
   dependencies:
-    "@egen-civitas/esm-api": "npm:^3.0.1"
+    "@egen-civitas/esm-api": "npm:^3.1.0"
     "@egen-civitas/esm-config": "npm:^2.0.0"
     "@egen-civitas/esm-framework": "npm:^6.1.0"
     "@egen-civitas/esm-globals": "npm:^2.8.0"
@@ -1888,7 +1888,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/storybook@workspace:packages/tooling/storybook"
   dependencies:
-    "@egen-civitas/esm-api": "npm:^3.0.1"
+    "@egen-civitas/esm-api": "npm:^3.1.0"
     "@egen-civitas/esm-config": "npm:^2.0.0"
     "@egen-civitas/esm-data-api": "npm:^3.0.0"
     "@egen-civitas/esm-error-handling": "npm:^1.0.2"

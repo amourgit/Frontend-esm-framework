@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-app-shell",
-  "version": "4.4.2",
+  "version": "4.4.3",
   "license": "MPL-2.0",
   "files": [
     "dist",
@@ -42,7 +42,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@egen-civitas/esm-api": "^3.0.1",
+    "@egen-civitas/esm-api": "^3.1.0",
     "@egen-civitas/esm-config": "^2.0.0",
     "@egen-civitas/esm-framework": "^6.1.0",
     "@egen-civitas/esm-globals": "^2.8.0",

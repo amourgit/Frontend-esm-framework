@@ -1,5 +1,13 @@
 # @egen-civitas/esm-app-shell
 
+## 4.4.3
+
+### Patch Changes
+
+- Reconstruit automatiquement : le shell embarque dans son bundle `@egen-civitas/esm-api`, modifiés dans cette version. Sans cette republication, les apps continueraient d'exécuter l'ancienne copie.
+- Updated dependencies [d8a8e14]
+  - @egen-civitas/esm-api@3.1.0
+
 ## 4.4.2
 
 ### Patch Changes

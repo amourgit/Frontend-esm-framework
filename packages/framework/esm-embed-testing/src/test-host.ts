@@ -1,4 +1,4 @@
-import { effectiveGrants, effectiveIframe, type ApprovedGrants, type CapabilityId, type EffectiveIframeRights, type GrantConfig, type IframeRights } from '@egen-civitas/esm-embed-protocol';
+import { effectiveGrants, effectiveIframe, EmbedError, type ApprovedGrants, type CapabilityId, type EffectiveIframeRights, type GrantConfig, type IframeRights } from '@egen-civitas/esm-embed-protocol';
 import type { ConnectOptions } from '@egen-civitas/esm-embed-client';
 import { createBus, HostConnection, type ExtensionInfo, type HostProviders } from '@egen-civitas/esm-embed-host';
 
@@ -25,6 +25,11 @@ export interface TestHostOptions {
    * la table des capacités est construite à la poignée de main.
    */
   providers?: Partial<HostProviders>;
+  /**
+   * Table d'intents du Shell simulé : `objet-action` → chemin du Shell, ou `null` (intent inconnu : `NOT_FOUND`).
+   * Absente : `navigation.intent` n'est pas servie (`UNKNOWN_METHOD`), comme sur un Shell sans table d'intents.
+   */
+  intents?: (slug: string, params: Record<string, unknown>) => string | null | Promise<string | null>;
 }
 
 export interface CallRecord {
@@ -174,6 +179,17 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
       channel,
       report: (p) => log('navigation', 'report', p),
       navigate: (t) => log('navigation', 'navigate', t),
+      ...(o.intents
+        ? {
+            intent: async (slug: string, params?: Record<string, unknown>) => {
+              log('navigation', 'intent', { slug, params: params ?? {} });
+              const target = await o.intents!(slug, params ?? {});
+              if (target === null) throw new EmbedError('NOT_FOUND', `Intent inconnu : ${slug}`);
+              log('navigation', 'navigate', target);
+              return { status: 'done' as const, path: target };
+            },
+          }
+        : {}),
       notFound: (p) => log('navigation', 'notFound', p ?? null),
       setTitle: (t) => log('navigation', 'setTitle', t),
       resize: (h) => log('navigation', 'resize', h),

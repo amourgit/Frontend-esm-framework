@@ -6,6 +6,7 @@ export * from './capabilities.js';
 export * from './patterns.js';
 export * from './iframe.js';
 export * from './manifest.js';
+export * from './intents.js';
 export * from './negotiate.js';
 export * from './rpc.js';
 export * from './notifications.js';

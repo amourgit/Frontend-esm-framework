@@ -89,6 +89,39 @@ describe('createTestShell — embarqué', () => {
   });
 });
 
+describe('createTestShell — intents', () => {
+  const withProvides = { ...manifest, provides: [{ intent: 'dossier-ouvrir', path: '/dossiers/:id' }, { intent: 'accueil-ouvrir', path: '/' }] };
+
+  it('sert les intents déclarés par le manifeste, sous la route de l’app', async () => {
+    const shell = await createTestShell({ manifest: withProvides });
+    await expect(shell.app.navigation.intent('dossier-ouvrir', { id: 7 })).resolves.toMatchObject({ status: 'done', path: '/demo/dossiers/7' });
+    await expect(shell.app.navigation.intent('accueil-ouvrir')).resolves.toMatchObject({ path: '/demo' });
+    expect(shell.calls.some((c) => c.method === 'intent')).toBe(true);
+    shell.destroy();
+  });
+
+  it('intent inconnu : NOT_FOUND ; paramètre manquant : INVALID_ARGS', async () => {
+    const shell = await createTestShell({ manifest: withProvides });
+    await expect(shell.app.navigation.intent('dossier-supprimer')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(shell.app.navigation.intent('dossier-ouvrir', {})).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+    shell.destroy();
+  });
+
+  it('sans provides ni table, ou avec intents:false : non servi (UNKNOWN_METHOD)', async () => {
+    for (const opts of [{ manifest }, { manifest: withProvides, intents: false as const }]) {
+      const shell = await createTestShell(opts);
+      await expect(shell.app.navigation.intent('dossier-ouvrir', { id: 1 })).rejects.toMatchObject({ code: 'UNKNOWN_METHOD' });
+      shell.destroy();
+    }
+  });
+
+  it('table fournie par l’appelant', async () => {
+    const shell = await createTestShell({ manifest, intents: (slug) => (slug === 'a-b' ? '/autre/x' : null) });
+    await expect(shell.app.navigation.intent('a-b')).resolves.toMatchObject({ path: '/autre/x' });
+    shell.destroy();
+  });
+});
+
 describe('createTestShell — autonome', () => {
   it('même app hors Shell ; emit/hostDown/provide : UNSUPPORTED_IN_MODE', async () => {
     const shell = await createTestShell({ manifest, mode: 'standalone', locale: 'fr', tenant: { id: 'solo' } });

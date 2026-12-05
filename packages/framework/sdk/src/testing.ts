@@ -1,4 +1,4 @@
-import { EmbedError, validateManifest } from '@egen-civitas/esm-embed-protocol';
+import { EmbedError, expandIntentPath, validateManifest } from '@egen-civitas/esm-embed-protocol';
 import type { ApprovedGrants, CapabilityId, EmbedManifest, GrantConfig } from '@egen-civitas/esm-embed-protocol';
 import { createTestHost } from '@egen-civitas/esm-embed-testing';
 import type { CallRecord, TestHost, TestHostOptions } from '@egen-civitas/esm-embed-testing';
@@ -8,7 +8,7 @@ import type { StandaloneOptions } from './standalone.js';
 
 export type { CallRecord, TestHostOptions };
 
-export interface TestShellOptions extends Omit<TestHostOptions, 'moduleName' | 'manifestCapabilities' | 'manifestIframe' | 'approved' | 'config'> {
+export interface TestShellOptions extends Omit<TestHostOptions, 'moduleName' | 'manifestCapabilities' | 'manifestIframe' | 'approved' | 'config' | 'intents'> {
   /** Manifeste de l'app, validé comme le fait le Shell (`validateManifest`) : un manifeste invalide fait échouer `createTestShell`. */
   manifest: EmbedManifest;
   /** `embedded` (défaut) : app reliée à un vrai `HostConnection` en mémoire ; `standalone` : même app hors Shell. */
@@ -23,6 +23,12 @@ export interface TestShellOptions extends Omit<TestHostOptions, 'moduleName' | '
   required?: CapabilityId[];
   /** Mode `standalone` uniquement : comportement local de l'app hors Shell. */
   standalone?: StandaloneOptions;
+  /**
+   * Table d'intents du Shell simulé. Défaut : si le manifeste déclare `provides`, ses propres intents sont servis
+   * (`objet-action` → `/<route><chemin>` avec les paramètres `:nom` remplacés), comme le fait un Shell qui les a approuvés.
+   * `false` : aucune table (`navigation.intent` non servie) ; une fonction : table de votre choix (chemin du Shell ou `null`).
+   */
+  intents?: false | TestHostOptions['intents'];
   /**
    * Fait avancer le temps de VOTRE exécuteur de tests (ex. `(ms) => vi.advanceTimersByTimeAsync(ms)` avec les faux timers de Vitest).
    * Absent : `advance(ms)` attend réellement `ms` millisecondes.
@@ -53,6 +59,20 @@ export interface TestShell {
   advance(ms: number): Promise<void>;
   /** Ferme l'app et libère le Shell simulé. Idempotent. */
   destroy(): void;
+}
+
+/** Table d'intents du shell de test : celle de l'appelant, aucune (`false`), ou les `provides` du manifeste. */
+function intentTable(choice: TestShellOptions['intents'], manifest: EmbedManifest): TestHostOptions['intents'] {
+  if (choice === false) return undefined;
+  if (typeof choice === 'function') return choice;
+  if (!manifest.provides?.length) return undefined;
+  return (slug, params) => {
+    const provided = manifest.provides!.find((p) => p.intent === slug);
+    if (!provided) return null;
+    const r = expandIntentPath(provided.path, params);
+    if (!r.ok) throw new EmbedError('INVALID_ARGS', `Intent ${slug} : ${r.reason}`);
+    return r.path === '/' ? `/${manifest.route}` : `/${manifest.route}${r.path}`;
+  };
 }
 
 const unsupported = (what: string) => () => {
@@ -100,7 +120,7 @@ export async function createTestShell(opts: TestShellOptions): Promise<TestShell
   }
 
   const approved: ApprovedGrants = opts.grants ?? (Object.fromEntries(Object.entries(manifest.capabilities).map(([k, v]) => [k, (v ?? {}) as GrantConfig])) as ApprovedGrants);
-  const host = createTestHost({ ...opts, moduleName: manifest.name, manifestCapabilities: manifest.capabilities, manifestIframe: manifest.iframe, approved, config: manifest.config });
+  const host = createTestHost({ ...opts, intents: intentTable(opts.intents, manifest), moduleName: manifest.name, manifestCapabilities: manifest.capabilities, manifestIframe: manifest.iframe, approved, config: manifest.config });
   let app: EgenApp;
   try {
     app = await connect({ ...host.connectOptions, mode: 'embedded', capabilities, required: opts.required });

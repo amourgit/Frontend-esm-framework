@@ -11,6 +11,7 @@ import {
   setSessionLocation,
   setUserProperties,
   sessionStore,
+  startSessionAutoRefresh,
 } from './current-user';
 import type * as egenFetchExport from './egen-fetch';
 import { egenFetch } from './egen-fetch';
@@ -611,6 +612,76 @@ describe('refetchCurrentUser', () => {
     await expect(refetchCurrentUser()).rejects.toBeInstanceOf(Error);
 
     expect(mockReportError).toHaveBeenCalled();
+  });
+});
+
+describe('startSessionAutoRefresh', () => {
+  let stop: (() => void) | undefined;
+
+  beforeEach(() => {
+    sessionStore.setState({ loaded: true, session: { authenticated: true, sessionId: 's' } });
+    mockEgenFetch.mockClear();
+    mockReportError.mockClear();
+    mockEgenFetch.mockResolvedValue(createMockFetchResponse({ authenticated: true, sessionId: 's' }));
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    stop?.();
+    stop = undefined;
+    vi.useRealTimers();
+  });
+
+  it('déclenche un refetch de session à chaque intervalle', async () => {
+    stop = startSessionAutoRefresh(3_000);
+
+    expect(mockEgenFetch).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(mockEgenFetch).toHaveBeenCalledTimes(1);
+    expect(mockEgenFetch).toHaveBeenCalledWith(expect.stringContaining('/session'), expect.anything());
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(mockEgenFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('est idempotent : un second appel ne duplique pas la sonde', async () => {
+    stop = startSessionAutoRefresh(3_000);
+    startSessionAutoRefresh(3_000);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(mockEgenFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('met le store à jour sans remonter d’erreur globale en cas d’échec (silent)', async () => {
+    mockEgenFetch.mockRejectedValue(new Error('Network error'));
+    stop = startSessionAutoRefresh(3_000);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mockReportError).not.toHaveBeenCalled();
+    expect(sessionStore.getState().loaded).toBe(true);
+    expect(sessionStore.getState().session?.authenticated).toBe(false);
+  });
+
+  it('ignore les ticks quand l’onglet est masqué', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    stop = startSessionAutoRefresh(3_000);
+
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(mockEgenFetch).not.toHaveBeenCalled();
+
+    visibility.mockRestore();
+  });
+
+  it('la fonction d’arrêt interrompt la sonde', async () => {
+    stop = startSessionAutoRefresh(3_000);
+    stop();
+    stop = undefined;
+
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(mockEgenFetch).not.toHaveBeenCalled();
   });
 });
 

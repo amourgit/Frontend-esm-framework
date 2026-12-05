@@ -37,6 +37,25 @@ export const configSchema: ConfigSchema = {
     _default: true,
     _description: 'Whether egenFetch should support redirects returned from the backend',
   },
+  sessionSync: {
+    enabled: {
+      _type: Type.Boolean,
+      _default: true,
+      _description:
+        'Whether to periodically revalidate the session (`GET /session`) so guards react to expiration without waiting for a stale (> 60 s) read or a reload.',
+    },
+    intervalMs: {
+      _type: Type.Number,
+      _default: 3000,
+      _validators: [validators.inRange(500, 3_600_000)],
+      _description: 'Delay between two session revalidation probes, in milliseconds.',
+    },
+    pauseWhenHidden: {
+      _type: Type.Boolean,
+      _default: true,
+      _description: 'Skip probes while the document is hidden; refresh immediately when it becomes visible again.',
+    },
+  },
 };
 
 export interface EsmApiConfigObject {
@@ -47,4 +66,9 @@ export interface EsmApiConfigObject {
     resolvePromise: boolean;
   };
   followRedirects: boolean;
+  sessionSync: {
+    enabled: boolean;
+    intervalMs: number;
+    pauseWhenHidden: boolean;
+  };
 }

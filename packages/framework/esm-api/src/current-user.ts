@@ -220,10 +220,10 @@ function isSuperUser(user: { roles: Array<Role> }) {
  * refetchCurrentUser()
  * ```
  */
-export function refetchCurrentUser(username?: string, password?: string) {
+export function refetchCurrentUser(username?: string, password?: string, opts?: { silent?: boolean }) {
   lastFetchTimeMillis = Date.now();
-  // An explicit refetch (e.g. after login) resets the failure counter so the
-  // fetch is actually attempted even if previous attempts had failed.
+  // Un refetch explicite (ex. après login) remet le compteur d'échecs à zéro
+  // pour que la requête soit réellement tentée même si les précédentes avaient échoué.
   consecutiveSessionFetchFailures = 0;
   let headers: Record<string, string> = {};
   if (username && password) {
@@ -234,6 +234,7 @@ export function refetchCurrentUser(username?: string, password?: string) {
     egenFetch(sessionEndpoint, {
       headers,
     }),
+    opts,
   );
 }
 
@@ -254,6 +255,76 @@ export function clearCurrentUser() {
     loaded: true,
     session: { authenticated: false, sessionId: '' },
   });
+}
+
+// ── Sonde de rafraîchissement de la session ─────────────────────────────────
+//
+//  Les appels `getSessionStore()`/`getCurrentUser()`/`useSession()` ne
+//  rafraîchissent la session que si les données ont plus d'une minute — un
+//  utilisateur qui navigue sans déclencher ces appels garderait une session
+//  expirée sans le savoir. Cette sonde revérifie `/session` périodiquement :
+//  le store reste la source de vérité et les consommateurs (gardes de login,
+//  menus…) réagissent seuls à ses changements — aucune app n'a rien à coder.
+//
+//  - `silent` : les échecs de la sonde ne remontent pas dans le reporting
+//    (panne réseau transitoire), tout en mettant le store à jour.
+//  - Onglet masqué : pas de requête ; le retour au premier plan déclenche
+//    immédiatement un rafraîchissement.
+//  - Anti-recouvrement : une requête en vol bloque le tick suivant.
+
+/** Intervalle de la sonde de session (ms). */
+export const SESSION_AUTO_REFRESH_MS = 3_000;
+
+let autoRefreshTimer: ReturnType<typeof setInterval> | undefined;
+let autoRefreshInFlight = false;
+let autoRefreshVisibilityHandler: (() => void) | undefined;
+
+/**
+ * Démarre la sonde de rafraîchissement de la session (idempotent : un second
+ * appel est ignoré tant que la première sonde tourne).
+ *
+ * @param intervalMs Intervalle entre deux revérifications (défaut : 3 s).
+ * @param opts.pauseWhenHidden Ignore les ticks quand l'onglet est masqué et
+ *   déclenche un rafraîchissement au retour au premier plan (défaut : `true`).
+ * @returns Fonction d'arrêt — utile aux tests ; en production la sonde vit
+ *   aussi longtemps que le shell.
+ */
+export function startSessionAutoRefresh(
+  intervalMs: number = SESSION_AUTO_REFRESH_MS,
+  opts?: { pauseWhenHidden?: boolean },
+): () => void {
+  if (autoRefreshTimer !== undefined || typeof window === 'undefined') {
+    return () => {};
+  }
+
+  const pauseWhenHidden = opts?.pauseWhenHidden !== false;
+
+  const tick = () => {
+    if (autoRefreshInFlight || (pauseWhenHidden && document.visibilityState === 'hidden')) return;
+    autoRefreshInFlight = true;
+    refetchCurrentUser(undefined, undefined, { silent: true })
+      .catch(() => {})
+      .finally(() => {
+        autoRefreshInFlight = false;
+      });
+  };
+
+  autoRefreshTimer = setInterval(tick, intervalMs);
+  autoRefreshVisibilityHandler = () => {
+    if (document.visibilityState === 'visible') tick();
+  };
+  document.addEventListener('visibilitychange', autoRefreshVisibilityHandler);
+
+  return () => {
+    if (autoRefreshTimer !== undefined) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = undefined;
+    }
+    if (autoRefreshVisibilityHandler) {
+      document.removeEventListener('visibilitychange', autoRefreshVisibilityHandler);
+      autoRefreshVisibilityHandler = undefined;
+    }
+  };
 }
 
 /**
@@ -436,7 +507,7 @@ function isHostIncompatibleError(error: Error): boolean {
   return error.name === 'PlatformError' && (error as Error & { code?: unknown }).code === 'INCOMPATIBLE';
 }
 
-function handleSessionResponse(result: Promise<FetchResponse<Session>>) {
+function handleSessionResponse(result: Promise<FetchResponse<Session>>, opts?: { silent?: boolean }) {
   return new Promise<SessionStore>((resolve, reject) => {
     result
       .then((res) => {
@@ -478,7 +549,9 @@ function handleSessionResponse(result: Promise<FetchResponse<Session>>) {
         );
         // Handshake natif refusé (`PlatformError` `INCOMPATIBLE`) : le shell affiche déjà son écran bloquant « mise à jour
         // requise ». Le signaler aussi comme erreur globale non interceptée ne ferait que du bruit.
-        if (!isHostIncompatibleError(wrappedError)) {
+        // `silent` (sonde périodique) : une panne réseau transitoire ne doit pas noyer le reporting
+        // toutes les quelques secondes — l'état du store est quand même mis à jour ci-dessous.
+        if (!opts?.silent && !isHostIncompatibleError(wrappedError)) {
           reportError(wrappedError);
         }
 

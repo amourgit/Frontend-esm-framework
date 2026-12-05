@@ -33,7 +33,8 @@ Travail directement sur `main` ; `pull` avant chaque `push` ; build, lint, tests
 
 - **B7 — `closed`** n'est jamais pendante : le Core la fournit (`NotificationShown.closed`) ; sinon l'hôte estime la fermeture à `timeoutMs` (6 s par défaut) ; sans événement du Shell (hôte ancien) le client fait de même ; connexion perdue ⇒ `api`. `dialogs.alert` n'est servie que si le Core la fournit (jamais simulée par un `confirm`).
 - **B7 — `closed`/`dismiss` côté Core** : livré. `showSnackbar` (styleguide 7.7.0) renvoie un handle `{ closed, close() }` ; l'adaptateur `toNotificationShown` du Core le convertit pour l'hôte (`close` → `dismiss` ; `action` → `user`, `replaced` → `deduplicated`).
-- **B7/B8 — Core branché** : `action`, `dialogs.alert`, `locale.set`, `config.environment`, `navigation.exists`. Reste `intents` (lot C, registre `provides`).
+- **Intents (lot C4) — livré** : `expandIntentPath` (protocole 0.13.0), `createTestHost({ intents })` et `createTestShell` (sdk 0.10.0 : sert les `provides` du manifeste). Core : table `intents` de l'opérateur dans `external-apps.json` (figée dans le verrou, publiée dans `embed-apps.json`), manifestes v2 acceptés par l'outillage (parité testée avec le protocole), `navigation.intent` servie sur les pages (jamais en vue d'extension) → `/<route><chemin>`. Un intent n'est actif que si l'opérateur l'approuve et que le fournisseur le déclare. Doc : `docs/integration-apps/17` §5 quinquies.
+- **B7/B8 — Core branché** : `action`, `dialogs.alert`, `locale.set`, `config.environment`, `navigation.exists`.
 - **B7 — `action`** : le sujet doit être couvert par `events.publish` du grant approuvé (sinon `DENIED`) ; le Core publie le sujet en gardant l'app comme source (`meta.source`), jamais `shell`.
 - **B7 — `show`** renvoie maintenant une poignée `{ id, displayed, closed, dismiss }` : l'ancien `{ displayed }` reste lisible, mais une égalité stricte sur l'objet complet ne l'est plus.
 

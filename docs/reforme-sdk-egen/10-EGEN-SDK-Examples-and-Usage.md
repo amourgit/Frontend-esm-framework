@@ -32,7 +32,7 @@
     "overlays": {},
     "extensions": { "contribute": ["topbar-nav-slot"] }
   },
-  "provides": { "intents": [{ "slug": "dossier-open", "path": "/dossiers/:id" }] },
+  "provides": [{ "intent": "dossier-open", "path": "/dossiers/:id", "query": ["onglet"] }],
   "locales": ["fr", "en"],
   "extensions": [{ "name": "dossier-quick-search", "slot": "topbar-nav-slot", "view": "/_egen/search", "height": 48, "order": 10, "meta": { "label": "Dossiers" } }],
   "iframe": { "sandbox": ["allow-downloads"], "allow": [] },
@@ -243,7 +243,9 @@ if (r.status === 'blocked') {
 if (await app.navigation.exists('/dossiers/42/audit')) { await app.navigation.navigate('/dossiers/42/audit'); }
 
 // NOUVEAU : intent (résolu par le Shell via le registre opérateur) ; équivalent de navigateToIntent de Luigi
-await app.navigation.intent('dossier-open', { id: '42' });
+// `id` remplit « :id » du chemin ; `onglet` passe car l'app fournisseuse le déclare dans `provides[].query` → /dossiers/42?onglet=historique
+// (tout autre paramètre, ex. `token`, est écarté)
+await app.navigation.intent('dossier-open', { id: '42', onglet: 'historique' });
 
 // EXISTANT : réagir à une navigation demandée par le Shell
 const off = app.navigation.onGoto((path) => router.push(path));

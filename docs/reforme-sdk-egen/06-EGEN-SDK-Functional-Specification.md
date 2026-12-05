@@ -141,7 +141,7 @@ export type NavigationResult =
 3. **Garde de sortie** : avant de quitter une app embarquée, le Shell interroge `lifecycle.canLeave()` (pull). Refus ⇒ `{ status:'blocked', reason:'dirty-declined' }` (≈ `getUnsavedChangesModalPromise` de Luigi, mais sans drapeau poussé).
 4. **Débit** : héritent de `requestsPerSecond` (100/s) ; `navigate` répété > limite ⇒ `RATE_LIMITED`.
 5. **Paramètres sensibles** : `manifest.navigation.sensitiveParams` (EXISTANT) sont retirés de ce que le Shell journalise.
-6. **Intent** (`D-06`) : `slug = <objet>-<action>` (convention de Luigi, `docs/luigi-client-api.md:516`). Table de correspondance **côté Shell/opérateur** (`intents` dans `external-apps.json`), jamais dans l'app appelante ; une app **déclare** les intents qu'elle sert dans son manifeste (`provides`) ; collision ⇒ refus au chargement (modèle `serve-prod`).
+6. **Intent** (`D-06`) : `slug = <objet>-<action>` (convention de Luigi, `docs/luigi-client-api.md:516`). Table de correspondance **côté Shell/opérateur** (`intents` dans `external-apps.json`), jamais dans l'app appelante ; une app **déclare** les intents qu'elle sert dans son manifeste (`provides`) ; collision ⇒ refus au chargement (modèle `serve-prod`). **Paramètres (implémenté, C4)** : `:nom` du chemin déclaré (`provides[].path`) remplacés par les paramètres de l'appel ; les paramètres de requête (`?onglet=…`) ne passent que s'ils sont listés par l'app fournisseuse dans `provides[].query` (liste fermée, jamais un paramètre sensible) ; tout autre paramètre est écarté (`ignored`). Détail : `IMPLEMENTATION-STATUS.md`, § Intents.
 
 ### 2.3 Par mode
 

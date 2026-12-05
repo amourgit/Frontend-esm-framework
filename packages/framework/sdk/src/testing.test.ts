@@ -100,6 +100,14 @@ describe('createTestShell — intents', () => {
     shell.destroy();
   });
 
+  it('provides[].query : les paramètres de requête déclarés passent, les autres sont écartés et signalés', async () => {
+    const m = { ...manifest, provides: [{ intent: 'dossier-ouvrir', path: '/dossiers/:id', query: ['onglet'] }] };
+    const shell = await createTestShell({ manifest: m });
+    await expect(shell.app.navigation.intent('dossier-ouvrir', { id: 7, onglet: 'historique', token: 'x' })).resolves.toMatchObject({ path: '/demo/dossiers/7?onglet=historique' });
+    expect(shell.warnings).toEqual([expect.stringMatching(/ignoré.*token/)]);
+    shell.destroy();
+  });
+
   it('intent inconnu : NOT_FOUND ; paramètre manquant : INVALID_ARGS', async () => {
     const shell = await createTestShell({ manifest: withProvides });
     await expect(shell.app.navigation.intent('dossier-supprimer')).rejects.toMatchObject({ code: 'NOT_FOUND' });

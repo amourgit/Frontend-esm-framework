@@ -147,7 +147,16 @@ export interface EmbedManifest {
   /** Contrainte de version du SDK, ex. `^0.8.0` (comparée par le Shell). */
   sdk?: { range: string };
   /** Intents fournis (`objet-action`, ex. `dossier-ouvrir`) — gouvernés par l'opérateur (D-06). */
-  provides?: Array<{ intent: string; path: string }>;
+  provides?: Array<{
+    intent: string;
+    /** Chemin interne ; `:nom` est remplacé par le paramètre de même nom. */
+    path: string;
+    /**
+     * Paramètres de requête que l'app accepte en plus du chemin (`?onglet=…`), ex. `['onglet', 'page']`. Liste fermée : tout autre
+     * paramètre fourni par l'appelant est ignoré. Jamais un paramètre sensible (`token`, `code`…) ni un nom déjà présent dans le chemin.
+     */
+    query?: string[];
+  }>;
   /** Schéma (objet JSON ≤ 8 Ko) décrivant la configuration publique attendue. */
   configSchema?: Record<string, unknown>;
   /** Langues gérées (BCP 47). */

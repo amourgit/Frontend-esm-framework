@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/egen",
-  "version": "3.3.3",
+  "version": "3.3.4",
   "license": "MPL-2.0",
   "main": "dist/index.js",
   "files": [
@@ -62,10 +62,10 @@
   "homepage": "https://github.com/amourgit/Frontend-esm-framework/tree/main/packages/tooling/egen#readme",
   "dependencies": {
     "@egen-civitas/esm-app-shell": "^4.4.2",
-    "@egen-civitas/esm-embed-protocol": "^0.13.0",
-    "@egen-civitas/esm-embed-testing": "^0.10.0",
+    "@egen-civitas/esm-embed-protocol": "^0.14.0",
+    "@egen-civitas/esm-embed-testing": "^0.10.1",
     "@egen-civitas/rspack-config": "^3.1.0",
-    "@egen-civitas/sdk": "^0.10.0",
+    "@egen-civitas/sdk": "^0.11.0",
     "@egen-civitas/webpack-config": "^2.0.0",
     "@inquirer/prompts": "8.3.2",
     "@pnpm/npm-conf": "^3.0.2",

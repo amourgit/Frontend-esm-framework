@@ -683,10 +683,10 @@ __metadata:
   resolution: "@egen-civitas/egen@workspace:packages/tooling/egen"
   dependencies:
     "@egen-civitas/esm-app-shell": "npm:^4.4.2"
-    "@egen-civitas/esm-embed-protocol": "npm:^0.13.0"
-    "@egen-civitas/esm-embed-testing": "npm:^0.10.0"
+    "@egen-civitas/esm-embed-protocol": "npm:^0.14.0"
+    "@egen-civitas/esm-embed-testing": "npm:^0.10.1"
     "@egen-civitas/rspack-config": "npm:^3.1.0"
-    "@egen-civitas/sdk": "npm:^0.10.0"
+    "@egen-civitas/sdk": "npm:^0.11.0"
     "@egen-civitas/webpack-config": "npm:^2.0.0"
     "@inquirer/prompts": "npm:8.3.2"
     "@inquirer/testing": "npm:^3.3.2"
@@ -748,8 +748,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel"
   dependencies:
-    "@egen-civitas/esm-agent-protocol": "npm:^0.2.0"
-    "@egen-civitas/esm-agent-testing": "npm:^0.2.0"
+    "@egen-civitas/esm-agent-protocol": "npm:^0.3.0"
+    "@egen-civitas/esm-agent-testing": "npm:^0.3.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
@@ -808,7 +808,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-agent-protocol@npm:^0.2.0, @egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
+"@egen-civitas/esm-agent-protocol@npm:^0.3.0, @egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol"
   dependencies:
@@ -838,11 +838,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-agent-testing@npm:^0.2.0, @egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
+"@egen-civitas/esm-agent-testing@npm:^0.3.0, @egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing"
   dependencies:
-    "@egen-civitas/esm-agent-protocol": "npm:^0.2.0"
+    "@egen-civitas/esm-agent-protocol": "npm:^0.3.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
@@ -894,7 +894,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-api@npm:^3.0.0, @egen-civitas/esm-api@npm:^3.0.1, @egen-civitas/esm-api@workspace:packages/framework/esm-api":
+"@egen-civitas/esm-api@npm:^3.0.0, @egen-civitas/esm-api@npm:^3.0.1, @egen-civitas/esm-api@npm:^3.1.0, @egen-civitas/esm-api@workspace:packages/framework/esm-api":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-api@workspace:packages/framework/esm-api"
   dependencies:
@@ -930,7 +930,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-app-shell@workspace:packages/shell/esm-app-shell"
   dependencies:
-    "@egen-civitas/esm-api": "npm:^3.0.1"
+    "@egen-civitas/esm-api": "npm:^3.1.0"
     "@egen-civitas/esm-config": "npm:^2.0.0"
     "@egen-civitas/esm-framework": "npm:^6.1.0"
     "@egen-civitas/esm-globals": "npm:^2.8.0"
@@ -1081,11 +1081,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-embed-client@npm:^0.13.1, @egen-civitas/esm-embed-client@workspace:packages/framework/esm-embed-client":
+"@egen-civitas/esm-embed-client@npm:^0.13.2, @egen-civitas/esm-embed-client@workspace:packages/framework/esm-embed-client":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-embed-client@workspace:packages/framework/esm-embed-client"
   dependencies:
-    "@egen-civitas/esm-embed-protocol": "npm:^0.13.0"
+    "@egen-civitas/esm-embed-protocol": "npm:^0.14.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@testing-library/react": "npm:^16.1.0"
@@ -1106,12 +1106,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-embed-host@npm:^0.12.2, @egen-civitas/esm-embed-host@workspace:packages/framework/esm-embed-host":
+"@egen-civitas/esm-embed-host@npm:^0.12.3, @egen-civitas/esm-embed-host@workspace:packages/framework/esm-embed-host":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-embed-host@workspace:packages/framework/esm-embed-host"
   dependencies:
-    "@egen-civitas/esm-embed-client": "npm:^0.13.1"
-    "@egen-civitas/esm-embed-protocol": "npm:^0.13.0"
+    "@egen-civitas/esm-embed-client": "npm:^0.13.2"
+    "@egen-civitas/esm-embed-protocol": "npm:^0.14.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
@@ -1124,7 +1124,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-embed-protocol@npm:^0.13.0, @egen-civitas/esm-embed-protocol@workspace:packages/framework/esm-embed-protocol":
+"@egen-civitas/esm-embed-protocol@npm:^0.14.0, @egen-civitas/esm-embed-protocol@workspace:packages/framework/esm-embed-protocol":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-embed-protocol@workspace:packages/framework/esm-embed-protocol"
   dependencies:
@@ -1139,13 +1139,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-embed-testing@npm:^0.10.0, @egen-civitas/esm-embed-testing@workspace:packages/framework/esm-embed-testing":
+"@egen-civitas/esm-embed-testing@npm:^0.10.1, @egen-civitas/esm-embed-testing@workspace:packages/framework/esm-embed-testing":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-embed-testing@workspace:packages/framework/esm-embed-testing"
   dependencies:
-    "@egen-civitas/esm-embed-client": "npm:^0.13.1"
-    "@egen-civitas/esm-embed-host": "npm:^0.12.2"
-    "@egen-civitas/esm-embed-protocol": "npm:^0.13.0"
+    "@egen-civitas/esm-embed-client": "npm:^0.13.2"
+    "@egen-civitas/esm-embed-host": "npm:^0.12.3"
+    "@egen-civitas/esm-embed-protocol": "npm:^0.14.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
@@ -1846,14 +1846,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/sdk@npm:^0.10.0, @egen-civitas/sdk@workspace:packages/framework/sdk":
+"@egen-civitas/sdk@npm:^0.11.0, @egen-civitas/sdk@workspace:packages/framework/sdk":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/sdk@workspace:packages/framework/sdk"
   dependencies:
-    "@egen-civitas/esm-embed-client": "npm:^0.13.1"
-    "@egen-civitas/esm-embed-host": "npm:^0.12.2"
-    "@egen-civitas/esm-embed-protocol": "npm:^0.13.0"
-    "@egen-civitas/esm-embed-testing": "npm:^0.10.0"
+    "@egen-civitas/esm-embed-client": "npm:^0.13.2"
+    "@egen-civitas/esm-embed-host": "npm:^0.12.3"
+    "@egen-civitas/esm-embed-protocol": "npm:^0.14.0"
+    "@egen-civitas/esm-embed-testing": "npm:^0.10.1"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@testing-library/react": "npm:^16.1.0"
@@ -1871,7 +1871,7 @@ __metadata:
     vitest: "npm:^4.1.2"
     vue: "npm:^3.5.0"
   peerDependencies:
-    "@egen-civitas/esm-embed-testing": ^0.10.0
+    "@egen-civitas/esm-embed-testing": ^0.10.1
     react: ">=18"
     vue: ^3.3.0
   peerDependenciesMeta:
@@ -1888,7 +1888,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/storybook@workspace:packages/tooling/storybook"
   dependencies:
-    "@egen-civitas/esm-api": "npm:^3.0.1"
+    "@egen-civitas/esm-api": "npm:^3.1.0"
     "@egen-civitas/esm-config": "npm:^2.0.0"
     "@egen-civitas/esm-data-api": "npm:^3.0.0"
     "@egen-civitas/esm-error-handling": "npm:^1.0.2"

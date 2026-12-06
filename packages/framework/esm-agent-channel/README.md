@@ -1,6 +1,6 @@
 # @egen-civitas/esm-agent-channel
 
-**État : étape F2.1 faite** (`AgentChannel` : connexion, états, reconnexion, battement, bornes de taille). Les étapes F2.2 à F2.8 (négociation, authentification, vérification des ordres signés, modules, catalogue, reprise des runs) restent à construire.
+**État : étapes F2.1 et F2.2 faites** (`AgentChannel` : connexion, états, reconnexion, battement, bornes de taille ; poignée de main et négociation des capacités). Les étapes F2.3 à F2.8 (authentification, vérification des ordres signés, modules, catalogue, reprise des runs) restent à construire.
 
 Spécification : document d'architecture « L'agent qui agit dans l'interface » et document de suivi « Agent : phases et étapes du développement frontend », dans le dossier `docs/` du dépôt Core.
 
@@ -45,11 +45,40 @@ await channel.close();
 
 **Testable** : le constructeur `WebSocket` (celui du navigateur par défaut) et le hasard du jitter sont injectables. Les tests utilisent un faux socket et l'horloge simulée pour les délais exacts, et le simulateur d'`esm-agent-testing` pour de vraies coupures.
 
+## Session : poignée de main et négociation (étape F2.2)
+
+Avec l'option `session`, le canal envoie **`session.hello`** à **chaque** ouverture (reconnexions comprises) et attend **`session.welcome`**. Sans cette option, rien n'est négocié et `session.welcome` est remis aux abonnés comme tout message (l'application gère alors elle-même la poignée de main).
+
+```ts
+const channel = new AgentChannel({
+  url: 'wss://exemple.test/agent',
+  session: { clientId: 'tab-1', locale: 'fr-FR', capabilities: ['agent-runs.v1', 'voice.v1'] },
+});
+await channel.open();                          // tenu quand session.welcome est reçu, pas avant
+channel.ready;                                 // vrai : socket ouvert ET session établie
+channel.currentSession;                        // { sessionId, protocol, capabilities, heartbeatMs?, resumed }
+channel.hasCapability('agent-runs.v1');        // n'utiliser une fonction que si elle a été retenue
+channel.onSession((info) => { /* à chaque session établie */ });
+```
+
+| Sujet | Comportement |
+| --- | --- |
+| Prêt | `open()` n'est tenu et `ready` n'est vrai qu'après `session.welcome`. **Avant**, `send` lève `NOT_READY` et tout message applicatif reçu est **écarté** et signalé. |
+| Capacités | Seule l'**intersection** de ce qui a été demandé et de ce que le serveur retient est utilisable (`currentSession.capabilities`, dans l'ordre de la demande) : un serveur ne peut pas imposer une capacité non demandée. Serveur qui accepte tout, partiellement, ou refuse tout : le canal fonctionne dans les trois cas. |
+| Délai | Sans `session.welcome` dans `welcomeTimeoutMs` (5 000), la connexion est coupée (code 4001) et rétablie. |
+| Réponse invalide | Un `session.welcome` mal formé ou inattendu (second welcome) est signalé (`HANDSHAKE_FAILED`) ; un welcome mal formé coupe et rétablit la connexion ; la session déjà établie n'est jamais remplacée. |
+| Protocole incompatible | Le serveur parle une autre version : erreur et fermeture **sans reconnexion** (`reason` : `protocol-mismatch`, code 4002). |
+| Reprise | Chaque nouveau `session.hello` propose la dernière session annoncée (`resumeSessionId`). `currentSession.resumed` dit si le serveur l'a reprise. La session est **effacée** à chaque coupure : le canal n'est pas prêt tant que la nouvelle poignée de main n'est pas faite. |
+| Battement | Si le serveur annonce `heartbeatMs`, le client ne dépasse jamais cet intervalle, **borné à une seconde au plus bas** (le serveur ne peut pas faire marteler le client). Aucun `ping` avant `session.welcome`. |
+| Compatibilité | Un type de message inconnu est remis aux abonnés tel quel : l'ajout d'un message ne casse aucun client. |
+| Réglage | `session` est validé à la construction par les validateurs du protocole (`validateSessionHello`) : un `clientId` ou un nom de capacité mal formé lève une `RangeError` tout de suite. |
+
+Le `sessionId` annoncé est le `sub` des ordres signés de la session (étape F2.4).
+
 ## API publique prévue (étapes suivantes)
 
 | Étape | Élément |
 | --- | --- |
-| F2.2 | Poignée de main `session.hello` / `session.welcome` et négociation des capacités (dont `agent-runs.v1`) : le client n'utilise que les capacités retenues |
 | F2.3 | Authentification de l'ouverture : cookie de session ou ticket court à usage unique |
 | F2.4 | Vérification des ordres signés des `tool.call` (modes `off`, `warn`, `enforce`), contenu signé exécuté (contrat de `esm-agent-protocol`) |
 | F2.5 | `defineChannelModule({ name, attach(channel) })` ; répartiteur d'outils avec délai maximal et gestion de `tool.cancel` ; registre d'outils (interface) |

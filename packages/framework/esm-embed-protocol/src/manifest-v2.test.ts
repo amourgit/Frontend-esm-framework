@@ -59,6 +59,36 @@ describe('manifeste v2 (additif)', () => {
   });
 });
 
+describe('provides[].query — paramètres de requête d’un intent', () => {
+  const withQuery = (query: unknown, extra: Record<string, unknown> = {}) => v2({ provides: [{ intent: 'dossier-ouvrir', path: '/dossiers/:id', query }], ...extra });
+  const bad = (query: unknown, extra?: Record<string, unknown>) => errs(withQuery(query, extra)).filter((e) => e.startsWith('provides[0].query'));
+
+  it('liste valide acceptée ; absente : sans effet', () => {
+    expect(bad(['onglet', 'page'])).toEqual([]);
+    expect(bad([])).toEqual([]);
+    expect(errs(v2({ provides: [{ intent: 'a-b', path: '/x' }] })).filter((e) => e.startsWith('provides'))).toEqual([]);
+  });
+  it('forme : tableau ≤ 20 de noms simples', () => {
+    for (const q of ['onglet', {}, null, Array.from({ length: 21 }, (_, i) => `p${i}`), [1], ['1abc'], ['a b'], ['a=b'], ['a&b'], ['a#'], [''], ['x'.repeat(65)]]) {
+      expect(bad(q).length, JSON.stringify(q)).toBeGreaterThan(0);
+    }
+  });
+  it('doublon (casse ignorée), paramètre du chemin, paramètre sensible : refusés', () => {
+    expect(bad(['onglet', 'Onglet'])[0]).toMatch(/doublon/);
+    expect(bad(['id'])[0]).toMatch(/déjà un paramètre du chemin/);
+    expect(bad(['ID'])[0]).toMatch(/déjà un paramètre du chemin/);
+    for (const s of ['token', 'Code', 'access_token', 'password']) expect(bad([s])[0], s).toMatch(/sensible/);
+  });
+  it('les paramètres sensibles déclarés par l’app (navigation.sensitiveParams) sont refusés aussi', () => {
+    expect(bad(['dossierSecret'], { navigation: { mode: 'history', sensitiveParams: ['dossierSecret'] } })[0]).toMatch(/sensible/);
+  });
+  it('v1 : provides (donc query) reste réservé à la v2', () => {
+    const r = validateManifest({ ...withQuery(['onglet']), manifestVersion: 1 });
+    expect(r.ok).toBe(false);
+    expect(errs({ ...withQuery(['onglet']), manifestVersion: 1 }).join(' ')).toMatch(/provides : champ réservé à manifestVersion 2/);
+  });
+});
+
 describe('codes d’erreur additionnels (B2)', () => {
   const added = ['NOT_FOUND', 'CANCELLED', 'QUOTA_EXCEEDED', 'UNSUPPORTED_IN_MODE'] as const;
   it('sont dans le catalogue fermé et traversent le fil', () => {

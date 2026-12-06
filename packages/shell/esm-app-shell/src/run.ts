@@ -480,9 +480,10 @@ export function run(configUrls: Array<string>) {
   const initialNavigation = firstRoutingEvent();
   const provideConfigs = createConfigLoader(configUrls);
 
-  // ── Thème EGEN : une seule source, le backend du Core (même origine) ─────
-  // Démarré en parallèle de l'import du styleguide. Le thème de repli embarqué est appliqué tout de suite ;
-  // `setupTheme()` ne lève jamais : si le backend ne répond pas ou renvoie un thème refusé, le repli reste.
+  // ── Thème EGEN : le backend du Core (même origine) est la source ; localStorage en est le cache ───────────────
+  // Le thème de la dernière visite est déjà posé par le script du <head> (première peinture) ; `setupTheme()` le reprend
+  // de façon synchrone, interroge le backend (ETag, 304 si inchangé), applique et mémorise la réponse. Les applications ne
+  // se montent qu'après `themeReady` (borné : cache présent ≈ 600 ms, première visite ≈ 3 s) ; ne lève jamais.
   const themeReady = setupTheme();
 
   // ── Tenant system setup ─────────────────────────────────────────────────

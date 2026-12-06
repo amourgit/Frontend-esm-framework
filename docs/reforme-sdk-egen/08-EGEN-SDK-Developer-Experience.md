@@ -34,7 +34,7 @@ Chaque champ nouveau est **justifié** ; rien n'est ajouté « par symétrie ».
 | `entry` | `{ kind, url, element? , exposes? }` | oui | `kind` ∈ `iframe` \| `module-federation` \| `esm` \| `webcomponent` ; `element` = nom de balise ; `exposes` = `./start` (G7). **Remplace** `url` quand `integration ≠ embedded`; `url` conservé pour v1 |
 | `sdk` | `{ range: string }` (semver) | oui | version de SDK exigée (équivalent de `frameworkRange`, `availability.ts:44`) → refus propre si incompatible |
 | `capabilities` | inchangé | oui | **déjà** le mécanisme de demande |
-| `provides` | `{ intents?: Array<{ slug, path }> }` | non | déclarer les intents servis (`06 §2.2`) ; sans cela les intents n'ont pas de point d'entrée |
+| `provides` | `Array<{ intent, path, query? }>` (forme implémentée ; la forme d'origine `{ intents?: [{ slug, path }] }` était une proposition) | non | déclarer les intents servis (`06 §2.2`) : `path` interne avec `:nom`, `query` = paramètres de requête acceptés (liste fermée, jamais sensibles) ; sans cela les intents n'ont pas de point d'entrée |
 | `configSchema` | JSON Schema | non | refuser une configuration opérateur incohérente avant déploiement (`06 §9`) |
 | `locales` | `string[]` (BCP 47) | non | permettre au Shell d'avertir en cas de langue active non prise en charge ; alimente `fallbackChain` |
 | `navigation`, `placement`, `extensions`, `iframe`, `config`, `route`, `title`, `name`, `version`, `technology` | inchangés | — | — |

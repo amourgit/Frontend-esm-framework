@@ -41,9 +41,11 @@ describe('avant setupTheme', () => {
 describe('setupTheme', () => {
   it('applique le thème du backend (même origine) et accuse réception', async () => {
     const t = await load();
-    const f = vi.fn().mockImplementation((url: string) =>
-      Promise.resolve(url === '/api/theme' ? ok(resolved()) : new Response(null, { status: 202 })),
-    );
+    const f = vi
+      .fn()
+      .mockImplementation((url: string) =>
+        Promise.resolve(url === '/api/theme' ? ok(resolved()) : new Response(null, { status: 202 })),
+      );
     const rt = await t.setupTheme({ fetch: f });
     expect(rt).toBe(t.getTheme());
     expect(baseStyle()).toContain('oklch(0.55 0.2 145)');
@@ -75,10 +77,12 @@ describe('setupTheme', () => {
   it('abandonne après timeoutMs sans bloquer le démarrage', async () => {
     const t = await load();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const f = vi.fn().mockImplementation(
-      (_u: string, init: RequestInit) =>
-        new Promise((_res, rej) => init.signal?.addEventListener('abort', () => rej(new Error('abort')))),
-    );
+    const f = vi
+      .fn()
+      .mockImplementation(
+        (_u: string, init: RequestInit) =>
+          new Promise((_res, rej) => init.signal?.addEventListener('abort', () => rej(new Error('abort')))),
+      );
     const t0 = Date.now();
     await t.setupTheme({ fetch: f, timeoutMs: 30 });
     expect(Date.now() - t0).toBeLessThan(1500);
@@ -200,5 +204,130 @@ describe('reloadTheme et réinitialisation', () => {
     expect(b).not.toBe(a);
     expect(t.getTheme()).toBe(b);
     expect(document.querySelectorAll('#egen-theme').length).toBe(1);
+  });
+});
+
+describe('démarrage : cache local + revalidation', () => {
+  const never = () =>
+    vi
+      .fn()
+      .mockImplementation(
+        (_u: string, init: RequestInit) =>
+          new Promise((_r, rej) => init.signal?.addEventListener('abort', () => rej(new Error('abort')))),
+      );
+  beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => {}));
+
+  it('écrit le thème du backend dans le cache (styles, ETag, CSS, polices)', async () => {
+    const t = await load();
+    const withFont: ThemeStyles = { ...custom, light: { ...custom.light, 'font-sans': 'Poppins, sans-serif' } };
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved(withFont), '"v9"')), reportApplied: false });
+    const entry = JSON.parse(window.localStorage.getItem('egen-theme-cache') as string);
+    expect(entry).toMatchObject({ v: 1, etag: '"v9"', app: null });
+    expect(entry.theme.checksum).toBe('sum1');
+    expect(entry.css).toContain('Poppins');
+    expect(entry.fonts[0]).toContain('family=Poppins');
+    expect(t.getThemeState()).toMatchObject({ origin: 'network', checksum: 'sum1', etag: '"v9"' });
+  });
+
+  it('applique le cache de façon SYNCHRONE, avant la réponse du backend, et ne bloque pas au-delà du budget', async () => {
+    const t = await load();
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved(), '"v1"')), reportApplied: false });
+    document.head.innerHTML = '';
+    const f = never();
+    const pending = t.setupTheme({ fetch: f, revalidateBudgetMs: 40, reportApplied: false });
+    expect(baseStyle()).toContain('oklch(0.55 0.2 145)'); // posé avant tout await
+    expect(t.getThemeState()?.origin).toBe('cache');
+    const t0 = Date.now();
+    await pending;
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(f.mock.calls[0][1].headers['If-None-Match']).toBe('"v1"');
+    expect(baseStyle()).toContain('oklch(0.55 0.2 145)');
+  });
+
+  it('304 : le cache reste appliqué, aucun nouvel accusé de thème différent', async () => {
+    const t = await load();
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved(), '"v1"')), reportApplied: false });
+    const f = vi.fn().mockResolvedValue(new Response(null, { status: 304, headers: { etag: '"v1"' } }));
+    await t.setupTheme({ fetch: f, reportApplied: false });
+    expect(t.getThemeState()).toMatchObject({ origin: 'cache', checksum: 'sum1' });
+    expect(baseStyle()).toContain('oklch(0.55 0.2 145)');
+  });
+
+  it('le thème du backend remplace le cache, en direct, et réécrit le cache', async () => {
+    const t = await load();
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved(), '"v1"')), reportApplied: false });
+    const next: ThemeStyles = { light: { ...custom.light, primary: 'oklch(0.4 0.2 20)' }, dark: custom.dark };
+    await t.setupTheme({
+      fetch: vi.fn().mockResolvedValue(ok(resolved(next, { checksum: 'sum2' }), '"v2"')),
+      reportApplied: false,
+    });
+    expect(baseStyle()).toContain('oklch(0.4 0.2 20)');
+    expect(JSON.parse(window.localStorage.getItem('egen-theme-cache') as string)).toMatchObject({
+      etag: '"v2"',
+      theme: { checksum: 'sum2' },
+    });
+  });
+
+  it('cache corrompu ou dangereux : ignoré, repli appliqué, sans lever', async () => {
+    const t = await load();
+    window.localStorage.setItem('egen-theme-cache', '{oops');
+    await t.setupTheme({ fetch: never(), timeoutMs: 20, reportApplied: false });
+    expect(t.getThemeState()?.origin).toBe('fallback');
+    expect(baseStyle()).toContain(defaultThemeStyles.light.primary);
+  });
+
+  it('cache: false : rien n’est lu ni écrit', async () => {
+    const t = await load();
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved())), cache: false, reportApplied: false });
+    expect(window.localStorage.getItem('egen-theme-cache')).toBeNull();
+  });
+
+  it('un thème avec tokens, clés et groupes INCONNUS est appliqué en entier ; les extensions sont lisibles', async () => {
+    const t = await load();
+    const doc = {
+      ...custom,
+      light: { ...custom.light, 'brand-glow': 'oklch(0.7 0.2 300)' },
+      tokens: { typography: { fontFamily: { heading: "'Lora', serif" } }, studio: { grid: { gap: '12px' } } },
+      futureKey: { a: 1 },
+    };
+    const rt = await t.setupTheme({
+      fetch: vi.fn().mockResolvedValue(ok(resolved(doc as unknown as ThemeStyles))),
+      reportApplied: false,
+    });
+    const css = baseStyle();
+    expect(css).toContain('--brand-glow: oklch(0.7 0.2 300);');
+    expect(css).toContain('--studio-grid-gap: 12px;');
+    expect(css).toContain("--typography-font-family-heading: 'Lora', serif;");
+    expect(rt.getExtensions()).toEqual({ futureKey: { a: 1 } });
+    expect(document.head.querySelector('link[data-egen-theme-font="Lora"]')).not.toBeNull();
+  });
+
+  it('un thème partiellement invalide est appliqué sans la valeur refusée (signalée dans getThemeState)', async () => {
+    const t = await load();
+    const doc = { light: { ...custom.light, ring: 'url(x)' }, dark: custom.dark };
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved(doc))), reportApplied: false });
+    expect(baseStyle()).toContain('oklch(0.55 0.2 145)');
+    expect(t.getThemeState()?.dropped.join()).toMatch(/light\.ring/);
+  });
+
+  it('un autre onglet qui écrit le cache est répercuté sans requête', async () => {
+    const t = await load();
+    const f = vi.fn().mockResolvedValue(ok(resolved(), '"v1"'));
+    await t.setupTheme({ fetch: f, reportApplied: false });
+    const next: ThemeStyles = { light: { ...custom.light, primary: 'oklch(0.3 0.1 50)' }, dark: custom.dark };
+    const entry = JSON.parse(window.localStorage.getItem('egen-theme-cache') as string);
+    entry.theme = { ...entry.theme, styles: next, checksum: 'other-tab' };
+    window.localStorage.setItem('egen-theme-cache', JSON.stringify(entry));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'egen-theme-cache' }));
+    expect(baseStyle()).toContain('oklch(0.3 0.1 50)');
+    expect(t.getThemeState()?.checksum).toBe('other-tab');
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('resetThemeCache vide le cache', async () => {
+    const t = await load();
+    await t.setupTheme({ fetch: vi.fn().mockResolvedValue(ok(resolved())), reportApplied: false });
+    t.resetThemeCache();
+    expect(window.localStorage.getItem('egen-theme-cache')).toBeNull();
   });
 });

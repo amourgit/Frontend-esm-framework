@@ -48,6 +48,8 @@ export interface SimulatorOptions {
   capabilities?: string[];
   /** Intervalle de battement annoncé par `session.welcome` (ms). Par défaut non annoncé. */
   heartbeatMs?: number;
+  /** Version du protocole annoncée par `session.welcome`. Par défaut 1 ; une autre valeur simule un serveur incompatible. */
+  protocol?: number;
   /** Durée de validité des ordres signés (secondes). Par défaut 120. */
   ttlSeconds?: number;
   /** Horloge, en millisecondes. Par défaut `Date.now`. Permet de tester l'expiration. */
@@ -232,7 +234,7 @@ export class ChannelSimulator {
     const asked = Array.isArray(hello.payload?.capabilities) ? hello.payload.capabilities : [];
     const payload: SessionWelcomePayload = {
       sessionId: this.options.subject,
-      protocol: 1,
+      protocol: this.options.protocol ?? 1,
       capabilities: asked.filter((c) => this.options.capabilities.includes(c)),
     };
     if (this.options.heartbeatMs !== undefined) payload.heartbeatMs = this.options.heartbeatMs;

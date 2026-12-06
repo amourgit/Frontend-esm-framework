@@ -1,5 +1,12 @@
 # @egen-civitas/esm-embed-client
 
+## 0.13.2
+
+### Patch Changes
+
+- Updated dependencies [b03b07a]
+  - @egen-civitas/esm-embed-protocol@0.14.0
+
 ## 0.13.1
 
 ### Patch Changes

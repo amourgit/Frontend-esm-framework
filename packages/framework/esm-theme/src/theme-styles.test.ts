@@ -115,7 +115,7 @@ describe('contrastes', () => {
 });
 
 describe('outils', () => {
-  it('forme canonique indépendante de l\'ordre des clés', () => {
+  it("forme canonique indépendante de l'ordre des clés", () => {
     const a: ThemeStyles = { light: { b: '1', a: '2' }, dark: { y: '1', x: '2' } };
     const b: ThemeStyles = { light: { a: '2', b: '1' }, dark: { x: '2', y: '1' } };
     expect(canonicalizeThemeStyles(a)).toBe(canonicalizeThemeStyles(b));

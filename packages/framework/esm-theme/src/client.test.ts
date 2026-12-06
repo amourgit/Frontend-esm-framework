@@ -77,7 +77,9 @@ describe('fetchTheme', () => {
   });
   it('refuse un endpoint absolu avant tout appel réseau', async () => {
     const f = vi.fn();
-    await expect(fetchTheme({ fetch: f, endpoint: 'https://tokiforge.example/api/theme' })).rejects.toThrow(/même origine/);
+    await expect(fetchTheme({ fetch: f, endpoint: 'https://tokiforge.example/api/theme' })).rejects.toThrow(
+      /même origine/,
+    );
     expect(f).not.toHaveBeenCalled();
   });
   it("refuse un identifiant d'application invalide avant tout appel réseau", async () => {

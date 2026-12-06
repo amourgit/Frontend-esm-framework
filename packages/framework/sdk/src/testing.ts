@@ -44,6 +44,8 @@ export interface TestShell {
   readonly calls: ReadonlyArray<CallRecord>;
   readonly notifications: TestHost['notifications'];
   readonly published: TestHost['published'];
+  /** Avertissements du shell de test (ex. paramètres d'intent ignorés) : un vrai Shell les écarte sans bruit. */
+  readonly warnings: ReadonlyArray<string>;
   /** Droits d'iframe effectifs (`demande ∩ plafond`). */
   readonly iframe: TestHost['iframe'];
   /**
@@ -62,15 +64,17 @@ export interface TestShell {
 }
 
 /** Table d'intents du shell de test : celle de l'appelant, aucune (`false`), ou les `provides` du manifeste. */
-function intentTable(choice: TestShellOptions['intents'], manifest: EmbedManifest): TestHostOptions['intents'] {
+function intentTable(choice: TestShellOptions['intents'], manifest: EmbedManifest, warnings: string[]): TestHostOptions['intents'] {
   if (choice === false) return undefined;
   if (typeof choice === 'function') return choice;
   if (!manifest.provides?.length) return undefined;
   return (slug, params) => {
     const provided = manifest.provides!.find((p) => p.intent === slug);
     if (!provided) return null;
-    const r = expandIntentPath(provided.path, params);
+    const r = expandIntentPath(provided.path, params, provided.query);
     if (!r.ok) throw new EmbedError('INVALID_ARGS', `Intent ${slug} : ${r.reason}`);
+    // Un Shell réel écarte ces paramètres sans bruit : le shell de test les signale pour que la perte se voie en développement.
+    if (r.ignored.length) warnings.push(`Intent ${slug} : paramètre(s) ignoré(s) (ni dans le chemin ni dans « provides[].query ») : ${r.ignored.join(', ')}`);
     return r.path === '/' ? `/${manifest.route}` : `/${manifest.route}${r.path}`;
   };
 }
@@ -110,6 +114,7 @@ export async function createTestShell(opts: TestShellOptions): Promise<TestShell
       calls: [],
       notifications: [],
       published: [],
+      warnings: [],
       iframe: { sandbox: [], allow: [] },
       provide: unsupported('provide'),
       emit: { tenant: unsupported('emit.tenant'), locale: unsupported('emit.locale'), extensions: unsupported('emit.extensions'), config: unsupported('emit.config'), event: unsupported('emit.event'), goto: unsupported('emit.goto'), visibility: unsupported('emit.visibility') },
@@ -120,7 +125,8 @@ export async function createTestShell(opts: TestShellOptions): Promise<TestShell
   }
 
   const approved: ApprovedGrants = opts.grants ?? (Object.fromEntries(Object.entries(manifest.capabilities).map(([k, v]) => [k, (v ?? {}) as GrantConfig])) as ApprovedGrants);
-  const host = createTestHost({ ...opts, intents: intentTable(opts.intents, manifest), moduleName: manifest.name, manifestCapabilities: manifest.capabilities, manifestIframe: manifest.iframe, approved, config: manifest.config });
+  const warnings: string[] = [];
+  const host = createTestHost({ ...opts, intents: intentTable(opts.intents, manifest, warnings), moduleName: manifest.name, manifestCapabilities: manifest.capabilities, manifestIframe: manifest.iframe, approved, config: manifest.config });
   let app: EgenApp;
   try {
     app = await connect({ ...host.connectOptions, mode: 'embedded', capabilities, required: opts.required });
@@ -135,6 +141,7 @@ export async function createTestShell(opts: TestShellOptions): Promise<TestShell
     calls: host.calls,
     notifications: host.notifications,
     published: host.published,
+    warnings,
     iframe: host.iframe,
     provide: (p) => void Object.assign(host.providers, p),
     emit: host.emit,

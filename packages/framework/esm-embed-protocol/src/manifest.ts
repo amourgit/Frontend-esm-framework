@@ -2,6 +2,7 @@ import { CAPABILITIES, CAPABILITY_IDS, REMOVED_CAPABILITIES, getCapability, isIn
 import { isPlainObject } from './guards.js';
 import { validateIframeRights, type ApprovedIframe } from './iframe.js';
 import { patternCovers, slotCovers } from './patterns.js';
+import { isSensitiveParam } from './sensitive-params.js';
 import type { CapabilityId, EmbedExtensionDecl, EmbedManifest, EmbedTechnology, GrantConfig, NavigationMode } from './types.js';
 
 const NAME_RE = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
@@ -13,6 +14,8 @@ const V2_ONLY = ['description', 'publisher', 'integration', 'entry', 'sdk', 'pro
 const INTENT_RE = /^[a-z0-9]+(-[a-z0-9]+)+$/;
 const LOCALE_RE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const SDK_RANGE_RE = /^(\^|~|>=|<=|>|<)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$|^\*$/;
+/** Nom de paramètre de requête d'un intent : court, sans caractère de séparation d'URL. */
+const QUERY_PARAM_RE = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
 const MODES: NavigationMode[] = ['none', 'history', 'hash'];
 
 export interface ManifestOptions {
@@ -103,6 +106,7 @@ function validateV2Fields(m: Record<string, unknown>, opts: ManifestOptions): st
         else if (seen.has(it.intent)) errors.push(`provides[${i}].intent : doublon « ${it.intent} »`);
         else seen.add(it.intent);
         if (!isPlainObject(it) || !isInternalPath(it.path)) errors.push(`provides[${i}].path : chemin interne attendu`);
+        if (isPlainObject(it) && it.query !== undefined) errors.push(...checkIntentQuery(it.query, `provides[${i}].query`, typeof it.path === 'string' ? it.path : '', m.navigation));
       });
     }
   }
@@ -111,6 +115,28 @@ function validateV2Fields(m: Record<string, unknown>, opts: ManifestOptions): st
     else if (JSON.stringify(m.configSchema).length > 8 * 1024) errors.push('configSchema : ≤ 8 Ko');
   }
   if (m.locales !== undefined && !(Array.isArray(m.locales) && m.locales.length <= 50 && m.locales.every((l) => typeof l === 'string' && LOCALE_RE.test(l)))) errors.push('locales : tableau de codes BCP 47');
+  return errors;
+}
+
+/**
+ * `provides[].query` : liste fermée (≤ 20) de noms de paramètres de requête, sans doublon (casse ignorée), sans paramètre sensible
+ * (liste par défaut + `navigation.sensitiveParams` de l'app : ils seraient de toute façon retirés de l'adresse) et sans nom déjà
+ * utilisé comme `:nom` dans le chemin.
+ */
+function checkIntentQuery(query: unknown, at: string, path: string, navigation: unknown): string[] {
+  if (!Array.isArray(query) || query.length > 20) return [`${at} : tableau de noms (≤ 20) attendu`];
+  const errors: string[] = [];
+  const extra = isPlainObject(navigation) && Array.isArray(navigation.sensitiveParams) ? navigation.sensitiveParams.filter((x): x is string => typeof x === 'string') : [];
+  const inPath = new Set([...path.matchAll(/:([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]!.toLowerCase()));
+  const seen = new Set<string>();
+  query.forEach((name, j) => {
+    const here = `${at}[${j}]`;
+    if (typeof name !== 'string' || !QUERY_PARAM_RE.test(name)) errors.push(`${here} : nom de paramètre attendu (lettre puis lettres, chiffres, _ . -, ≤ 64)`);
+    else if (isSensitiveParam(name, extra)) errors.push(`${here} : « ${name} » est un paramètre sensible, jamais transporté dans une adresse`);
+    else if (inPath.has(name.toLowerCase())) errors.push(`${here} : « ${name} » est déjà un paramètre du chemin`);
+    else if (seen.has(name.toLowerCase())) errors.push(`${here} : doublon « ${name} »`);
+    else seen.add(name.toLowerCase());
+  });
   return errors;
 }
 

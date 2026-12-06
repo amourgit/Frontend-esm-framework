@@ -14,6 +14,13 @@ Spécification : `docs/integration-apps/17-sdk-embed-protocole-v2.md` du dépôt
 | `patterns` | motifs de sujets (`a.b`, `a.b.*`) |
 | `rpc` | `RpcEndpoint` : RPC symétrique sur `MessagePort`, dispatch fermé, limites, abonnements |
 
+## Intents : ouvrir une page d'une autre app
+
+Une app fournisseuse déclare dans son manifeste v2 : `"provides": [{ "intent": "dossier-ouvrir", "path": "/dossiers/:id", "query": ["onglet"] }]`.
+`expandIntentPath(path, params, query)` construit l'adresse : les `:nom` du chemin sont remplacés (valeurs encodées), seuls les paramètres de
+requête listés dans `query` sont transportés (jamais un paramètre sensible), tout autre paramètre est écarté et listé dans `ignored`.
+L'opérateur approuve l'intent côté Shell ; l'app appelante ne choisit jamais la destination.
+
 ## Droits d'iframe : l'app demande, l'opérateur approuve, l'hôte applique
 
 ```ts

@@ -2,7 +2,14 @@
 /* ── Échelles et constantes du styleguide ─────────────────────────────────────────────────────────
    SEUL endroit où elles sont déclarées. Les clés sémantiques (--background, --primary, --card, --border, --radius,
    --shadow-*, --font-sans…) viennent du thème, écrit par @egen-civitas/esm-theme ; ici n'est déclaré que ce qui en
-   est DÉRIVÉ (échelles par color-mix, donc sensibles au mode clair/sombre) ou CONSTANT (identique dans tous les thèmes). */
+   est DÉRIVÉ (échelles par color-mix, donc sensibles au mode clair/sombre) ou CONSTANT (identique dans tous les thèmes).
+
+   REPLIS : tout ce qui est déclaré dans la couche `egen-fallback` n'est qu'un REPLI pour un thème qui ne renseignerait
+   pas la variable. Le bloc <style id="egen-theme"> du runtime n'est dans aucune couche : il gagne TOUJOURS sur la couche,
+   quel que soit l'ordre de chargement des feuilles (le thème peut être posé dans le <head> avant cette feuille). */
+@layer theme, egen-fallback, base, components;
+
+@layer egen-fallback {
 :root {
   /* Jetons dérivés du thème (les échelles 50–950 ont été supprimées : utiliser les tokens directs) */
   /* neutral : de l'arrière-plan (50) vers le premier plan (950) ; suit le mode clair/sombre */
@@ -106,6 +113,31 @@
   --font-weight-semibold: var(--typography-font-weight-semibold, 600);
   --font-weight-bold: var(--typography-font-weight-bold, 700);
   --font-weight-extrabold: var(--typography-font-weight-extrabold, 800);
+  --text-5xl: var(--typography-font-size-5xl-size, 3rem);
+  --text-5xl--line-height: var(--typography-font-size-5xl-line-height, 1);
+  --text-6xl: var(--typography-font-size-6xl-size, 3.75rem);
+  --text-6xl--line-height: var(--typography-font-size-6xl-line-height, 1);
+  --text-7xl: var(--typography-font-size-7xl-size, 4.5rem);
+  --text-7xl--line-height: var(--typography-font-size-7xl-line-height, 1);
+  --text-8xl: var(--typography-font-size-8xl-size, 6rem);
+  --text-8xl--line-height: var(--typography-font-size-8xl-line-height, 1);
+  --text-9xl: var(--typography-font-size-9xl-size, 8rem);
+  --text-9xl--line-height: var(--typography-font-size-9xl-line-height, 1);
+  --font-weight-thin: var(--typography-font-weight-thin, 100);
+  --font-weight-extralight: var(--typography-font-weight-extralight, 200);
+  --font-weight-black: var(--typography-font-weight-black, 900);
+  --leading-none: var(--typography-line-height-none, 1);
+  --leading-tight: var(--typography-line-height-tight, 1.25);
+  --leading-snug: var(--typography-line-height-snug, 1.375);
+  --leading-normal: var(--typography-line-height-normal, 1.5);
+  --leading-relaxed: var(--typography-line-height-relaxed, 1.625);
+  --leading-loose: var(--typography-line-height-loose, 2);
+  --tracking-tighter: var(--typography-tracking-tighter, -0.05em);
+  --tracking-tight: var(--typography-tracking-tight, -0.025em);
+  --tracking-wide: var(--typography-tracking-wide, 0.025em);
+  --tracking-wider: var(--typography-tracking-wider, 0.05em);
+  --tracking-widest: var(--typography-tracking-widest, 0.1em);
+}
 }
 
 /* 60,70 and 80 are already declared as brand-01, 02 and 03 respectively */
@@ -119,6 +151,7 @@
   --desktop-workspace-window-height: calc(100vh - var(--egen-navbar-height) - var(--egen-footer-height, 0px) - var(--workspace-header-height));
 }
 
+@layer egen-fallback {
 :root {
   /* Typographie compacte (repli ; les tokens --typography-* du thème priment) */
   --ui-body-compact-01-font-size: var(--typography-font-size-sm-size, 0.875rem);
@@ -267,6 +300,131 @@
   --ui-button-separator: var(--border);
   --ui-button-disabled: var(--border);
 }
+}
+
+/* ── Typographie du thème, appliquée sans que chaque composant ait à la connaître ───────────────────────────────────
+   Hors couche : gagne sur le preflight de Tailwind (couche `base`) mais reste battue par toute classe (module CSS,
+   utilitaire Tailwind). Les familles, le crénage et les styles de texte viennent des tokens `typography.*` du thème. */
+html {
+  font-family: var(--typography-font-family-body, var(--font-sans, system-ui, sans-serif));
+  letter-spacing: var(--tracking-normal, 0em);
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--typography-font-family-heading, var(--font-sans, system-ui, sans-serif));
+}
+code, kbd, samp, pre {
+  font-family: var(--typography-font-family-code, var(--font-mono, ui-monospace, monospace));
+}
+button, input, select, textarea {
+  font-family: var(--typography-font-family-ui, inherit);
+}
+
+/* Styles de texte du thème (`typography.scale.*`) : <h2 class="typo-h2">, <p class="typo-lead">… */
+.typo-display {
+  font-family: var(--typography-font-family-display, var(--font-sans));
+  font-size: var(--typography-scale-display-size);
+  font-weight: var(--typography-scale-display-weight);
+  line-height: var(--typography-scale-display-line-height);
+  letter-spacing: var(--typography-scale-display-letter-spacing);
+}
+.typo-h1 {
+  font-family: var(--typography-font-family-heading, var(--font-sans));
+  font-size: var(--typography-scale-h1-size);
+  font-weight: var(--typography-scale-h1-weight);
+  line-height: var(--typography-scale-h1-line-height);
+  letter-spacing: var(--typography-scale-h1-letter-spacing);
+}
+.typo-h2 {
+  font-family: var(--typography-font-family-heading, var(--font-sans));
+  font-size: var(--typography-scale-h2-size);
+  font-weight: var(--typography-scale-h2-weight);
+  line-height: var(--typography-scale-h2-line-height);
+  letter-spacing: var(--typography-scale-h2-letter-spacing);
+}
+.typo-h3 {
+  font-family: var(--typography-font-family-heading, var(--font-sans));
+  font-size: var(--typography-scale-h3-size);
+  font-weight: var(--typography-scale-h3-weight);
+  line-height: var(--typography-scale-h3-line-height);
+  letter-spacing: var(--typography-scale-h3-letter-spacing);
+}
+.typo-h4 {
+  font-family: var(--typography-font-family-heading, var(--font-sans));
+  font-size: var(--typography-scale-h4-size);
+  font-weight: var(--typography-scale-h4-weight);
+  line-height: var(--typography-scale-h4-line-height);
+  letter-spacing: var(--typography-scale-h4-letter-spacing);
+}
+.typo-h5 {
+  font-family: var(--typography-font-family-heading, var(--font-sans));
+  font-size: var(--typography-scale-h5-size);
+  font-weight: var(--typography-scale-h5-weight);
+  line-height: var(--typography-scale-h5-line-height);
+  letter-spacing: var(--typography-scale-h5-letter-spacing);
+}
+.typo-h6 {
+  font-family: var(--typography-font-family-heading, var(--font-sans));
+  font-size: var(--typography-scale-h6-size);
+  font-weight: var(--typography-scale-h6-weight);
+  line-height: var(--typography-scale-h6-line-height);
+  letter-spacing: var(--typography-scale-h6-letter-spacing);
+}
+.typo-lead {
+  font-family: var(--typography-font-family-body, var(--font-sans));
+  font-size: var(--typography-scale-lead-size);
+  font-weight: var(--typography-scale-lead-weight);
+  line-height: var(--typography-scale-lead-line-height);
+  letter-spacing: var(--typography-scale-lead-letter-spacing);
+}
+.typo-body {
+  font-family: var(--typography-font-family-body, var(--font-sans));
+  font-size: var(--typography-scale-body-size);
+  font-weight: var(--typography-scale-body-weight);
+  line-height: var(--typography-scale-body-line-height);
+  letter-spacing: var(--typography-scale-body-letter-spacing);
+}
+.typo-body-sm {
+  font-family: var(--typography-font-family-body, var(--font-sans));
+  font-size: var(--typography-scale-body-sm-size);
+  font-weight: var(--typography-scale-body-sm-weight);
+  line-height: var(--typography-scale-body-sm-line-height);
+  letter-spacing: var(--typography-scale-body-sm-letter-spacing);
+}
+.typo-caption {
+  font-family: var(--typography-font-family-body, var(--font-sans));
+  font-size: var(--typography-scale-caption-size);
+  font-weight: var(--typography-scale-caption-weight);
+  line-height: var(--typography-scale-caption-line-height);
+  letter-spacing: var(--typography-scale-caption-letter-spacing);
+}
+.typo-overline {
+  font-family: var(--typography-font-family-body, var(--font-sans));
+  font-size: var(--typography-scale-overline-size);
+  font-weight: var(--typography-scale-overline-weight);
+  line-height: var(--typography-scale-overline-line-height);
+  letter-spacing: var(--typography-scale-overline-letter-spacing);
+}
+.typo-label {
+  font-family: var(--typography-font-family-ui, var(--font-sans));
+  font-size: var(--typography-scale-label-size);
+  font-weight: var(--typography-scale-label-weight);
+  line-height: var(--typography-scale-label-line-height);
+  letter-spacing: var(--typography-scale-label-letter-spacing);
+}
+.typo-button {
+  font-family: var(--typography-font-family-ui, var(--font-sans));
+  font-size: var(--typography-scale-button-size);
+  font-weight: var(--typography-scale-button-weight);
+  line-height: var(--typography-scale-button-line-height);
+  letter-spacing: var(--typography-scale-button-letter-spacing);
+}
+.typo-code {
+  font-family: var(--typography-font-family-code, var(--font-sans));
+  font-size: var(--typography-scale-code-size);
+  font-weight: var(--typography-scale-code-weight);
+  line-height: var(--typography-scale-code-line-height);
+  letter-spacing: var(--typography-scale-code-letter-spacing);
+}
 
 html {
   scroll-behavior: smooth;
@@ -353,6 +511,7 @@ html[data-public-route=true] #egen-scroll-region {
 /* Échelle d'ombres Tailwind-like : référencée par les tokens shadow-component-*
    (--shadow-component-card = var(--shadow-sm), etc.). absente du contrat, on la
    dérive de --shadow-color (teinte de ombre du thème). */
+@layer egen-fallback {
 :root {
   --shadow-2xs: 0 1px var(--shadow-color);
   --shadow-xs: 0 1px 2px var(--shadow-color);
@@ -362,6 +521,7 @@ html[data-public-route=true] #egen-scroll-region {
   --shadow-xl: 0 20px 25px -5px var(--shadow-color), 0 8px 10px -6px var(--shadow-color);
   --shadow-2xl: 0 25px 50px -12px var(--shadow-color);
   --shadow: 0 1px 3px var(--shadow-color), 0 1px 2px var(--shadow-color);
+}
 }
 
 html[data-workbench-resizing] {

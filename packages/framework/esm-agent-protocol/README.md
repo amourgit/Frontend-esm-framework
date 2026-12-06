@@ -52,6 +52,10 @@ Le module `signed-call` décrit **ce qui est signé** dans un ordre `tool.call` 
 | `toolCallFromClaims` | l'ordre à exécuter, tiré des claims |
 | `TOOL_CALL_AUDIENCE`, `TOOL_CALL_JWT_TYPE`, `TOOL_CALL_ALGORITHMS` | constantes du contrat |
 
+### Poignée de main (étape F2.2)
+
+`validateSessionHello` et `validateSessionWelcome` valident les deux messages de la négociation (enveloppe, type, payload). **Client et serveur valident la même forme** : un nom de capacité (minuscules, chiffres, `.`, `_`, `-`) ou un identifiant de session mal formé est refusé des deux côtés, les capacités en double aussi. `PROTOCOL_VERSION` (1) est la version parlée ; `MIN_HEARTBEAT_MS` et `MAX_HEARTBEAT_MS` bornent le battement qu'un serveur peut annoncer (de 1 seconde à 1 heure).
+
 ### Cibles, observations et scripts (décision I10)
 
 `validateTarget` refuse une cible **sans critère d'identification** ou avec un critère inconnu. `validateObservation` valide chaque forme d'observation. `validateScript` valide un script enregistré (`ScriptStep` : pas d'état d'exécution ; `ScriptAction` : capacité, cible, paramètres, condition) et impose : chaque `{{nom}}` renvoie à un paramètre déclaré ; **un paramètre `sensitive` ne porte ni valeur par défaut ni exemple** (un secret n'est jamais écrit dans un script).

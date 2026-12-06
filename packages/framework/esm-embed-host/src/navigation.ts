@@ -4,26 +4,10 @@
  * L'URL du Core reste la source de vérité, comme pour une app interne : `<base>/<route>/<chemin-de-l'app>?q#h`.
  * Ce module ne contient que des fonctions pures (aucun accès au DOM), testées isolément.
  */
-import type { NavigationMode } from '@egen-civitas/esm-embed-protocol';
+import { DEFAULT_SENSITIVE_PARAMS, type NavigationMode } from '@egen-civitas/esm-embed-protocol';
 
-/** Paramètres jamais recopiés dans l'URL du Core (jetons, codes OAuth…). Comparaison insensible à la casse. */
-export const DEFAULT_SENSITIVE_PARAMS = [
-  'token',
-  'access_token',
-  'id_token',
-  'refresh_token',
-  'code',
-  'state',
-  'password',
-  'secret',
-  'otp',
-  'session',
-  'sessionid',
-  'auth',
-  'key',
-  'api_key',
-  'apikey',
-];
+/** Paramètres jamais recopiés dans l'URL du Core : liste du protocole (source unique), réexportée pour compatibilité. */
+export { DEFAULT_SENSITIVE_PARAMS };
 
 export const MAX_APP_PATH_LENGTH = 2000;
 // eslint-disable-next-line no-control-regex

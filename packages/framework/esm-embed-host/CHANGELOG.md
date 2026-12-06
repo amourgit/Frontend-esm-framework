@@ -1,5 +1,13 @@
 # @egen-civitas/esm-embed-host
 
+## 0.12.3
+
+### Patch Changes
+
+- b03b07a: Intents — paramètres de requête (D-06b). `provides[].query` : liste fermée (≤ 20 noms) des paramètres de requête que l'app fournisseuse accepte en plus du chemin ; refus à la validation d'un doublon, d'un paramètre sensible (`token`, `code`… et `navigation.sensitiveParams`) ou d'un nom déjà présent dans le chemin. `expandIntentPath(gabarit, params, query)` ne transporte que ces paramètres (valeurs encodées), écarte et liste les autres (`ignored`). `DEFAULT_SENSITIVE_PARAMS` et `isSensitiveParam` deviennent la source unique du protocole (l'hôte les réexporte). `createTestShell` sert `query` et signale les paramètres écartés dans `shell.warnings`.
+- Updated dependencies [b03b07a]
+  - @egen-civitas/esm-embed-protocol@0.14.0
+
 ## 0.12.2
 
 ### Patch Changes

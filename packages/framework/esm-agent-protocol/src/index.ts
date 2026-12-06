@@ -46,3 +46,10 @@ export {
   validateScript,
   validateTarget,
 } from './script-validators.js';
+export {
+  MAX_HEARTBEAT_MS,
+  MIN_HEARTBEAT_MS,
+  PROTOCOL_VERSION,
+  validateSessionHello,
+  validateSessionWelcome,
+} from './session-validators.js';

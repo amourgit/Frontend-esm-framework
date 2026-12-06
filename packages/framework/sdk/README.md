@@ -27,6 +27,11 @@ console.table(egen.diagnose());      // pistes lisibles en cas de refus / d'abse
 
 `mode: 'auto'` (défaut) choisit seul ; `'embedded'` exige le Shell (`TIMEOUT` sinon) ; `'standalone'` ne tente jamais de connexion.
 
+## Tester
+
+`@egen-civitas/sdk/testing` : `createTestShell({ manifest })` simule le Shell sans navigateur (modes `embedded` et `standalone`). Il sert les
+intents du manifeste (`provides`, avec `query`) sous `/<route>` et signale dans `shell.warnings` les paramètres d'intent qu'un vrai Shell écarterait.
+
 ## Compatibilité
 
 `connectToEgen` et `EgenClient` restent exportés (aucune app existante à migrer). Les erreurs sont les `EmbedError` du protocole

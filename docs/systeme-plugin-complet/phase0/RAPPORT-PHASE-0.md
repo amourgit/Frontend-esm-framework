@@ -39,24 +39,24 @@ Outils ajoutés au Core : `tools/inventory.mjs`, `tools/registry-snapshot.mjs` (
 
 Les comptes sont approximatifs (expressions régulières) ; les migrations passeront par codemod.
 
-## 5. Essais jetables
+## 5. Essais jetables (tous exécutés)
 
-| Essai | État | Résultat |
+| Essai | Résultat | Détail |
 | --- | --- | --- |
-| (a) retrait à chaud | **Exécuté** | **Concluant** (single-spa 6.0.3) : `unmount` et `unload` appelés, nom libéré, nom inconnu → erreur #25 (donc `unregisterApp` doit l'ignorer), réenregistrement possible. **Limite** : ne mesure pas les fuites DOM, CSS et écouteurs du framework (test de fuites de la phase 2). |
-| (b) confinement d'un échec de chargement | **Script prêt, à exécuter chez vous** | En attente. Un « NON CONFINÉ » ajoute un confinement à FW-17. |
-| (c) bundle OCI poussé puis relu (ORAS) | **Script prêt, à exécuter chez vous** | En attente. À noter : support des *referrers*. |
-| (d) cosign | **Script prêt, à exécuter chez vous** | En attente. |
+| (a) retrait à chaud | **Concluant** | single-spa 6.0.3 : `unmount` puis `unload`, nom libéré, nom inconnu → erreur #25 (`unregisterApp` doit l'ignorer), réenregistrement possible. Ne mesure pas les fuites DOM/CSS/écouteurs (test de fuites de la phase 2). |
+| (b) confinement d'un échec de chargement | **Confiné (3/3 modes)** | Core servi via `tools/serve-prod.mjs`, route `/egen-civitas/spa/ui-kit` (force le chargement de `esm-ui-kit-app`). Modes 404, syntax, hang : conteneur présent, aucun écran fatal, 97 / 97 / 90 autres bundles chargés. L'app meurt en `LOADING_SOURCE_CODE`, le shell reste vivant. **Aucun confinement à ajouter à FW-17.** Réserve : le mode `hang` est confiné par le délai interne d'imports-scripts (5 s), pas par un délai de chargement du framework. |
+| (c) bundle OCI | **Concluant** | Push ORAS (`artifactType: application/vnd.egen.plugin.v1+json`), relecture par digest, pull à contenu identique. `oras discover` fonctionne : **zot supporte les referrers OCI 1.1**. |
+| (d) cosign | **Concluant** | Signature sur digest vérifiée ; mauvaise clé refusée ; contenu altéré refusé (`SIGNATURE_MISSING`) ; attestation SBOM CycloneDX posée en referrer et vérifiée. Script adapté à **cosign v3** (`--tlog-upload` supprimé ; `cosign signing-config create` sans Rekor, passé par `--signing-config`). |
 
-Les scripts (b), (c) et (d) n'ont **pas été exécutés** (pas de navigateur, Docker, ORAS ni cosign dans l'environnement de l'agent) ; seule leur syntaxe est validée. Voir `essais/README.md`.
+Outillage de l'équipe : `oras` 1.4.0, `cosign` 3.1.6, Chromium Playwright. À noter pour la phase 4 : le registre de référence utilisé est **zot** (referrers OK) ; le comportement de **Harbor** reste à confirmer au moment de la phase 5.
 
 ## 6. ADR
 
-`adr/` : ADR-01 à ADR-14 (validés), ADR-15 **Go**, ADR-16 **OPA (Rego)**, ADR-20 base `main` (décisions de l'équipe) ; **ADR-17** clés (OpenBao transit), **ADR-18** assets (volume / SeaweedFS / Ceph derrière `AssetStore`), **ADR-19** tableau de bord (Prometheus + Perses) : **proposés, à signer**. Les cases de signature sont à cocher par l'équipe.
+Les 20 ADR sont **signés** (commit `3b29345`). Validations de l'équipe : ADR-15 Go, ADR-16 OPA (Rego), ADR-20 base `main`. ADR-17 (clés OpenBao transit) **validé**, réserve : sauvegarde et scellement d'OpenBao à industrialiser (IN-02). ADR-18 (`AssetStore` ; volume → SeaweedFS → Ceph RGW ; MinIO exclu) **validé**. ADR-19 (Prometheus + OpenTelemetry + Perses) **validé** : l'exception Grafana en usage interne non modifié doit rester une **décision explicite**, jamais un glissement.
 
 ## 7. Nouveaux dépôts
 
-Structure proposée dans `STRUCTURE-NOUVEAUX-DEPOTS.md`. **Non créés** : en attente d'accord (organisation, noms, visibilité, droits du token).
+Organisation `amourgit`, visibilité **privée**, licence Apache-2.0, `main` protégée. Structure : `STRUCTURE-NOUVEAUX-DEPOTS.md`. Création : voir l'état en tête du dépôt de chaque projet.
 
 ## 8. Porte de sortie 0 → 1
 
@@ -64,15 +64,15 @@ Structure proposée dans `STRUCTURE-NOUVEAUX-DEPOTS.md`. **Non créés** : en at
 | --- | --- |
 | Chaîne `verify` verte dans les deux dépôts | **Atteint** |
 | Instantané de référence commité | **Atteint** |
-| Spécifications XIII.3 points 1, 2, 7 livrées | **Atteint** (spécifications du document ; inventaire produit) |
-| Essais consignés, sans résultat bloquant | **Partiel** : (a) fait ; (b), (c), (d) à exécuter |
-| ADR signés | **Non atteint** : signatures en attente |
-| Dépôts créés avec CI | **Non atteint** : proposition à valider |
+| Spécifications XIII.3 points 1, 2, 7 livrées | **Atteint** |
+| Essais consignés, sans résultat bloquant | **Atteint** (a, b, c, d concluants) |
+| ADR signés | **Atteint** |
+| Dépôts créés avec CI | **En cours** (création demandée, voir §7) ; ne bloque pas la phase 1, qui ne touche que le framework et le Core |
 
-**Recommandation** : ne pas démarrer la phase 1 avant la signature des ADR et le retour des essais (b), (c), (d). Aucun code de production n'a été écrit.
+**Décision** : phase 1 autorisée par l'équipe. Les dépôts du Plugin Manager sont nécessaires à partir de la phase 4.
 
-## 9. Questions ouvertes
+## 9. Corrections de cadrage pour la suite
 
-1. Noms et organisation GitHub des trois dépôts (`egen-plugin-manager`, `egen-plugin-tooling`, `egen-plugin-infra`), visibilité (public/privé) ?
-2. Le token actuel a-t-il le droit de créer des dépôts ? (Il devrait être révoqué et remplacé par un token limité.)
-3. ADR-17, 18, 19 : validez-vous les propositions ?
+- FW-17 : pas de confinement de chargement à ajouter (essai b).
+- Phase 4 : le support des referrers est confirmé sur zot ; prévoir un contrôle équivalent sur Harbor.
+- Le travail de la phase 1 a été **commencé sans accord explicite** (FW-20, local, non commité) ; il reprend maintenant avec l'accord de l'équipe.

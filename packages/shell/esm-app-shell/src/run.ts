@@ -484,7 +484,11 @@ export function run(configUrls: Array<string>) {
   // Le thème de la dernière visite est déjà posé par le script du <head> (première peinture) ; `setupTheme()` le reprend
   // de façon synchrone, interroge le backend (ETag, 304 si inchangé), applique et mémorise la réponse. Les applications ne
   // se montent qu'après `themeReady` (borné : cache présent ≈ 600 ms, première visite ≈ 3 s) ; ne lève jamais.
-  const themeReady = setupTheme();
+  // Cible native : la CSP impose `font-src 'self'` et l'artefact doit rester autonome — les polices du thème
+  // (Google Fonts par défaut) ne sont pas chargées ; un `resolveHref` auto-hébergé reste possible via `runtime.fonts`.
+  const themeReady = setupTheme({
+    runtime: { fonts: getPlatform().environment === 'web' ? {} : false },
+  });
 
   // ── Tenant system setup ─────────────────────────────────────────────────
   // Initialisé juste avant le boot des apps. COMPLÈTEMENT INERTE si

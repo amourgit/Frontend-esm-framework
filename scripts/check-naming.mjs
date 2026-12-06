@@ -56,6 +56,11 @@ export const EXCEPTIONS = [
       "Fichiers de traduction des langues autres que l'anglais et le français : le jeton y est un mot ordinaire (ex. roumain « tu as »).",
     path: /(^|\/)translations\/(?!en\.json$|fr\.json$)[A-Za-z_@-]+\.json$/,
   },
+  {
+    reason:
+      "Document d'étude rédigé en français : le jeton y est la forme conjuguée du verbe « avoir », pas l'ancien vocabulaire.",
+    path: /^docs\/systeme-plugin-complet\//,
+  },
 ];
 
 /* ───────── Parcours ───────── */

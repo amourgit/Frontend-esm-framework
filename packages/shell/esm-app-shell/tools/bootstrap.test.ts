@@ -62,6 +62,7 @@ describe('thème de la dernière visite : posé dès le <head>, fichier natif �
     };
     run(source, {
       window: { localStorage: { getItem: (k: string) => store[k] ?? null } },
+      location: { origin: 'https://app.test' },
       document: {
         documentElement: { classList: { toggle: vi.fn() } },
         createElement: element,
@@ -80,16 +81,27 @@ describe('thème de la dernière visite : posé dès le <head>, fichier natif �
       ...over,
     });
 
-  it('pose <style id="egen-theme"> avec le CSS mémorisé, puis les feuilles de polices', () => {
-    const [style, link] = headAfter(THEME_SCRIPT, { 'egen-theme-cache': entry() });
+  it('pose <style id="egen-theme"> avec le CSS mémorisé, puis les feuilles de polices auto-hébergées', () => {
+    const [style, link] = headAfter(THEME_SCRIPT, {
+      'egen-theme-cache': entry({ fonts: ['/fonts/poppins.css'] }),
+    });
     expect(style).toMatchObject({ tag: 'style', id: 'egen-theme', textContent: ':root{--primary:red}' });
-    expect(link).toMatchObject({ tag: 'link', rel: 'stylesheet', href: expect.stringContaining('family=Poppins') });
+    expect(link).toMatchObject({ tag: 'link', rel: 'stylesheet', href: '/fonts/poppins.css' });
     expect((link.attrs as Record<string, string>)['data-egen-theme-font']).toBe('');
   });
 
-  it('même résultat que le bloc inline Web', () => {
+  it('natif : les feuilles externes (Google Fonts) ne sont jamais rejouées depuis le cache', () => {
+    // La CSP native impose font-src 'self' : un cache écrit par une version antérieure ne doit pas faire
+    // réapparaître une requête hors origine. Le bloc inline Web, lui, les charge toujours.
+    const native = headAfter(THEME_SCRIPT, { 'egen-theme-cache': entry() });
+    expect(native.filter((e) => e.tag === 'link')).toEqual([]);
+    const web = headAfter(inline, { 'egen-theme-cache': entry() });
+    expect(web.filter((e) => e.tag === 'link')).toHaveLength(1);
+  });
+
+  it('même résultat que le bloc inline Web pour les polices de même origine', () => {
     for (const raw of [
-      entry(),
+      entry({ fonts: ['/fonts/a.css', '/fonts/b.css'] }),
       entry({ fonts: [] }),
       entry({ fonts: ['https://evil.example/x.css', '/fonts/a.css', '//cdn.example/b.css'] }),
       '{oops',
@@ -116,13 +128,23 @@ describe('thème de la dernière visite : posé dès le <head>, fichier natif �
     }
   });
 
-  it('ne charge que des feuilles Google Fonts ou de même origine', () => {
+  it('ne charge que des feuilles de même origine (chemin ou URL absolue de l’application)', () => {
     const els = headAfter(THEME_SCRIPT, {
       'egen-theme-cache': entry({
-        fonts: ['https://evil.example/x.css', 'javascript:alert(1)', '/fonts/a.css', '//cdn.example/b.css', 42],
+        fonts: [
+          'https://evil.example/x.css',
+          'javascript:alert(1)',
+          '/fonts/a.css',
+          'https://app.test/fonts/b.css',
+          '//cdn.example/b.css',
+          42,
+        ],
       }),
     });
-    expect(els.filter((e) => e.tag === 'link').map((e) => e.href)).toEqual(['/fonts/a.css']);
+    expect(els.filter((e) => e.tag === 'link').map((e) => e.href)).toEqual([
+      '/fonts/a.css',
+      'https://app.test/fonts/b.css',
+    ]);
   });
 });
 

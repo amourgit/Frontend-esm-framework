@@ -16,7 +16,8 @@ const { createHash } = require('node:crypto');
 /**
  * Anti-FOUC du thème : pose la classe `dark` AVANT la CSS (le runtime de `@egen-civitas/esm-theme` utilise la même
  * convention), puis le thème de la dernière visite (cache `egen-theme-cache` d'esm-theme : CSS déjà généré et feuilles de
- * polices) dans `<style id="egen-theme">`, que le runtime reprend et met à jour dès que le backend a répondu. Même logique que le bloc inline de `index.ejs` (Web) ; `bootstrap.test.ts` exécute les DEUX et vérifie
+ * polices) dans `<style id="egen-theme">`, que le runtime reprend et met à jour dès que le backend a répondu. Même logique que le bloc inline de `index.ejs` (Web), SAUF les polices : en natif la CSP impose
+ * `font-src 'self'`, donc seules les feuilles de même origine sont rejouées (jamais fonts.googleapis.com). `bootstrap.test.ts` exécute les DEUX et vérifie
  * qu'ils produisent le même résultat (garde-fou contre la dérive).
  */
 const THEME_SCRIPT = `(function () {
@@ -38,7 +39,10 @@ const THEME_SCRIPT = `(function () {
       var fonts = Array.isArray(entry.fonts) ? entry.fonts : [];
       for (var i = 0; i < fonts.length && i < 8; i++) {
         var href = fonts[i];
-        if (typeof href === 'string' && (href.indexOf('https://fonts.googleapis.com/css2?') === 0 || /^\\/[^\\/]/.test(href))) {
+        // Natif : la CSP impose font-src 'self' — seules les feuilles auto-hébergées (même origine) sont admises,
+        // jamais fonts.googleapis.com (violation CSP + requête hors origine).
+        var selfHosted = typeof href === 'string' && (/^\\/[^\\/]/.test(href) || href.indexOf(location.origin + '/') === 0);
+        if (selfHosted) {
           var link = document.createElement('link');
           link.rel = 'stylesheet';
           link.href = href;

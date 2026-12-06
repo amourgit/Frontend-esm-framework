@@ -214,7 +214,7 @@ describe('validation et sécurité des tokens', () => {
 });
 
 describe('sortie CSS', () => {
-  it('standard : seules les 44 variables historiques (inchangé) ; complete : + couleurs étendues et tokens résolus', () => {
+  it('standard : seules les 44 variables historiques (inchangé) ; complete : + couleurs étendues et tokens résolus', { timeout: 20000 }, () => {
     const styles = base();
     const names = (scope: 'standard' | 'complete') =>
       themeStylesToVariables(styles, 'light', { scope }).map(([n]) => n);

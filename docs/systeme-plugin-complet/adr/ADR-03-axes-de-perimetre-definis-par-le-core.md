@@ -1,0 +1,21 @@
+# ADR-03 — Axes de périmètre définis par le Core
+
+- **Statut** : Accepté (partie XIII)
+- **Date** : 2026-12-06
+- **Tickets / références** : FW-05, CO-02, CO-03
+
+## Contexte
+
+Un autre projet bâti sur le framework peut avoir d'autres axes.
+
+## Décision
+
+Le tenant est un axe serveur ; espace et site sont des axes d'affichage, tous définis par le Core.
+
+## Conséquences
+
+Les politiques du Core remplacent le filtrage local de la navigation. Phase 3.
+
+## Signature
+
+- [ ] Validé par : ______________________  Date : ____________

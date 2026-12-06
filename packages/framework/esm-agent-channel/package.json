@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-agent-channel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MPL-2.0",
   "description": "Canal WebSocket du protocole egen-agent.v1 : connexion, machine à états, reconnexion avec recul exponentiel, battement, bornes de taille. Négociation, authentification, vérification des ordres signés et reprise des runs viendront aux étapes suivantes de la phase F2.",
   "type": "module",
@@ -59,7 +59,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@egen-civitas/esm-agent-testing": "^0.2.0",
+    "@egen-civitas/esm-agent-testing": "^0.3.0",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",
     "@types/node": "^20",
@@ -72,6 +72,6 @@
     "ws": "^8.21.1"
   },
   "dependencies": {
-    "@egen-civitas/esm-agent-protocol": "^0.2.0"
+    "@egen-civitas/esm-agent-protocol": "^0.3.0"
   }
 }

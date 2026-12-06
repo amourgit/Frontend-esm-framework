@@ -1,6 +1,6 @@
 # ADR-18 — Stockage des assets frontend
 
-- **Statut** : Proposé : à signer
+- **Statut** : Accepté
 - **Date** : 2026-12-06
 - **Tickets / références** : PM-08
 

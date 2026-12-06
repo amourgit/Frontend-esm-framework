@@ -20,9 +20,10 @@ Source normative : `../EGEN — Système de plugins étude technique et architec
 | [ADR-14](./ADR-14-globales--window--comme-source--env-brid.md) | Globales `window` comme source `env-bridge` | Accepté (XIV.3 bis) |
 | [ADR-15](./ADR-15-langage-du-plugin-manager---go.md) | Langage du Plugin Manager : Go | Accepté |
 | [ADR-16](./ADR-16-moteur-de-politique-d-installation---opa.md) | Moteur de politique d'installation : OPA (Rego) | Accepté |
-| [ADR-17](./ADR-17-gestion-des-cles-de-signature.md) | Gestion des clés de signature | Proposé : à signer |
-| [ADR-18](./ADR-18-stockage-des-assets-frontend.md) | Stockage des assets frontend | Proposé : à signer |
-| [ADR-19](./ADR-19-tableau-de-bord-d-observabilite.md) | Tableau de bord d'observabilité | Proposé : à signer |
+| [ADR-17](./ADR-17-gestion-des-cles-de-signature.md) | Gestion des clés de signature | Accepté |
+| [ADR-18](./ADR-18-stockage-des-assets-frontend.md) | Stockage des assets frontend | Accepté |
+| [ADR-19](./ADR-19-tableau-de-bord-d-observabilite.md) | Tableau de bord d'observabilité | Accepté |
 | [ADR-20](./ADR-20-base-de-travail----main--actuel-des-deux.md) | Base de travail : `main` actuel des deux dépôts | Accepté |
+| [ADR-21](./ADR-21-retrait-du-tenant.md) | Retrait du système tenant | Accepté |
 
-Les ADR 15 et 16 reflètent les décisions de l'équipe du 6 décembre 2026. Les ADR 17 à 19 restent à signer. Modèle pour tout nouvel ADR : Contexte, Décision, Conséquences, Signature.
+Tous les ADR sont acceptés et signés (ADR-21 : décision du 6 décembre 2026, case de signature à cocher). Réserves : ADR-17 (sauvegarde et scellement d'OpenBao à industrialiser) et ADR-19 (l'exception Grafana doit rester une décision explicite). Modèle pour tout nouvel ADR : Contexte, Décision, Conséquences, Signature.

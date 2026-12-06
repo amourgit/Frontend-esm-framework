@@ -56,9 +56,10 @@ Les 20 ADR sont **signés** (commit `3b29345`). Validations de l'équipe : ADR-1
 
 ## 7. Nouveaux dépôts
 
-Créés le 6 décembre 2026, organisation `amourgit` (compte utilisateur), **privés**, licence Apache-2.0 : `egen-plugin-manager`, `egen-plugin-tooling`, `egen-plugin-infra`. Chacun contient le socle : licence, README (périmètre et règles), structure du document, CI (gitleaks ; Go ou yamllint selon le dépôt, sans échec tant qu'il n'y a pas de code) et pointeur vers le registre des ADR. Structure : `STRUCTURE-NOUVEAUX-DEPOTS.md`.
+Créés le 6 décembre 2026 sur `amourgit` (compte utilisateur), licence Apache-2.0 : `egen-plugin-manager`, `egen-plugin-tooling`, `egen-plugin-infra`. **Rendus publics sur décision de l'équipe** ; contrôle préalable : aucun secret dans les fichiers (les ADR décrivent l'architecture, pas de matériel sensible). Chacun contient le socle : licence, README, structure, CI et pointeur vers les ADR.
 
-**Écart : la protection de `main` n'a pas pu être activée.** GitHub la réserve à l'offre Pro pour un dépôt privé. Tant qu'elle n'existe pas, la revue obligatoire et la CI bloquante ne sont pas imposées par la plateforme. Options : passer le compte en Pro, ou rendre les dépôts publics (déconseillé, voir ADR-17 et ADR-19), ou appliquer la règle par discipline avec une branche par ticket. Décision demandée à l'équipe.
+- **CI** : gitleaks ; Go (`go vet`, `go test -race`, `govulncheck`) pour manager et tooling, détection de `go.mod` au niveau des étapes ; yamllint pour infra. Premier passage en échec sur les trois : mes workflows étaient invalides (`hashFiles` interdit dans le `if` d'un job ; valeur YAML non quotée dans infra). Corrigés, validés localement (PyYAML, yamllint) puis **verts sur GitHub** (secrets + go ; yaml + secrets).
+- **Protection de `main`** : active depuis le passage en public (revue d'une personne requise, contrôle `secrets` requis, pas de force-push ni de suppression). L'administrateur n'est pas contraint (`enforce_admins` désactivé), ce qui permet les pushs directs demandés ; à réexaminer quand l'équipe sera à plusieurs.
 
 ## 8. Porte de sortie 0 → 1
 
@@ -69,7 +70,7 @@ Créés le 6 décembre 2026, organisation `amourgit` (compte utilisateur), **pri
 | Spécifications XIII.3 points 1, 2, 7 livrées | **Atteint** |
 | Essais consignés, sans résultat bloquant | **Atteint** (a, b, c, d concluants) |
 | ADR signés | **Atteint** |
-| Dépôts créés avec CI | **Atteint** (protection de `main` non disponible, voir §7) |
+| Dépôts créés avec CI | **Atteint** (CI verte, `main` protégée) |
 
 **Décision** : phase 1 autorisée par l'équipe. Les dépôts du Plugin Manager sont nécessaires à partir de la phase 4.
 

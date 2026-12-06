@@ -1,6 +1,6 @@
 # ADR-04 — Autorité d'activation côté serveur
 
-- **Statut** : Accepté (partie XIII)
+- **Statut** : Accepté (partie XIII), amendé par [ADR-21](./ADR-21-retrait-du-tenant.md) : activation globale à l'instance, restreinte par espace et par site
 - **Date** : 2026-12-06
 - **Tickets / références** : PM-10
 

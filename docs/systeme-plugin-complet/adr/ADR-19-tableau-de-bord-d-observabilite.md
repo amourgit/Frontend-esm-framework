@@ -1,6 +1,6 @@
 # ADR-19 — Tableau de bord d'observabilité
 
-- **Statut** : Proposé : à signer
+- **Statut** : Accepté
 - **Date** : 2026-12-06
 - **Tickets / références** : IN-07
 

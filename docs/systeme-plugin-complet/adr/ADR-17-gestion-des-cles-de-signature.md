@@ -1,6 +1,6 @@
 # ADR-17 — Gestion des clés de signature
 
-- **Statut** : Proposé : à signer
+- **Statut** : Accepté
 - **Date** : 2026-12-06
 - **Tickets / références** : IN-02
 

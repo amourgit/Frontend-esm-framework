@@ -30,8 +30,7 @@ export interface ResolvedTheme {
 }
 
 export type FetchThemeResult =
-  | { status: 200; theme: ResolvedTheme; etag: string | null }
-  | { status: 304; etag: string | null };
+  { status: 200; theme: ResolvedTheme; etag: string | null } | { status: 304; etag: string | null };
 
 export interface ThemeClientOptions {
   /** Chemin relatif de même origine. Défaut : `/api/theme`. */
@@ -65,10 +64,16 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** Vérifie la forme de la réponse (le contenu des styles est contrôlé par le runtime avant toute écriture). */
+/** Vérifie la forme de la réponse (le contenu est assaini par `sanitizeThemeStyles`, puis contrôlé par le runtime avant toute écriture). */
 export function parseResolvedTheme(body: unknown): ResolvedTheme {
-  if (!isRecord(body) || !isRecord(body.styles) || !isRecord(body.styles.light) || !isRecord(body.styles.dark)) {
-    throw new Error('[esm-theme] Réponse de thème invalide : { styles: { light, dark } } attendu');
+  const isModeOrAbsent = (v: unknown) => v === undefined || isRecord(v);
+  if (
+    !isRecord(body) ||
+    !isRecord(body.styles) ||
+    !isModeOrAbsent(body.styles.light) ||
+    !isModeOrAbsent(body.styles.dark)
+  ) {
+    throw new Error('[esm-theme] Réponse de thème invalide : { styles: { light?, dark?, tokens?, … } } attendu');
   }
   if (typeof body.checksum !== 'string') throw new Error('[esm-theme] Réponse de thème invalide : checksum manquant');
   const s = body.sources;
@@ -76,7 +81,8 @@ export function parseResolvedTheme(body: unknown): ResolvedTheme {
     throw new Error('[esm-theme] Réponse de thème invalide : sources manquantes');
   }
   return {
-    styles: body.styles as unknown as ThemeStyles,
+    // Le document est conservé EN ENTIER (tokens, clés d'extension, clés inconnues) : rien n'est filtré ici.
+    styles: { ...body.styles, light: body.styles.light ?? {}, dark: body.styles.dark ?? {} } as unknown as ThemeStyles,
     checksum: body.checksum,
     sources: {
       scope: String(s.scope ?? ''),

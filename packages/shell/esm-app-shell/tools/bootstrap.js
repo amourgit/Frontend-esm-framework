@@ -15,7 +15,8 @@ const { createHash } = require('node:crypto');
 
 /**
  * Anti-FOUC du thème : pose la classe `dark` AVANT la CSS (le runtime de `@egen-civitas/esm-theme` utilise la même
- * convention). Même logique que le bloc inline de `index.ejs` (Web) ; `bootstrap.test.ts` exécute les DEUX et vérifie
+ * convention), puis le thème de la dernière visite (cache `egen-theme-cache` d'esm-theme : CSS déjà généré et feuilles de
+ * polices) dans `<style id="egen-theme">`, que le runtime reprend et met à jour dès que le backend a répondu. Même logique que le bloc inline de `index.ejs` (Web) ; `bootstrap.test.ts` exécute les DEUX et vérifie
  * qu'ils produisent le même résultat (garde-fou contre la dérive).
  */
 const THEME_SCRIPT = `(function () {
@@ -26,6 +27,27 @@ const THEME_SCRIPT = `(function () {
   } catch (e) {
     document.documentElement.classList.toggle('dark', true);
   }
+  try {
+    var raw = window.localStorage.getItem('egen-theme-cache');
+    var entry = raw ? JSON.parse(raw) : null;
+    if (entry && entry.v === 1 && !entry.app && typeof entry.css === 'string' && entry.css.length < 600000) {
+      var style = document.createElement('style');
+      style.id = 'egen-theme';
+      style.textContent = entry.css;
+      document.head.appendChild(style);
+      var fonts = Array.isArray(entry.fonts) ? entry.fonts : [];
+      for (var i = 0; i < fonts.length && i < 8; i++) {
+        var href = fonts[i];
+        if (typeof href === 'string' && (href.indexOf('https://fonts.googleapis.com/css2?') === 0 || /^\\/[^\\/]/.test(href))) {
+          var link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = href;
+          link.setAttribute('data-egen-theme-font', '');
+          document.head.appendChild(link);
+        }
+      }
+    }
+  } catch (e) {}
 })();`;
 
 /**

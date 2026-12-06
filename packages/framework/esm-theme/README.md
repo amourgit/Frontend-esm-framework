@@ -1,39 +1,64 @@
 # @egen-civitas/esm-theme
 
-Runtime de thème d'EGEN : il applique à l'écran le thème que le backend du Core lui donne.
+Runtime de thème d'EGEN : il applique à l'écran le thème que le backend du Core lui donne, sans rien coder en dur.
 
-- **Contrat de thème** au format Tweakcn : `{ light, dark }`, deux objets plats de clés « shadcn » (couleurs, polices, rayon, ombres, espacements). Validation stricte (aucune injection CSS), contrastes WCAG, diff, forme canonique, projection DTCG sans perte.
-- **Variables CSS** sur `:root` et **mode sombre par la classe `.dark`** (convention shadcn / Tailwind v4).
-- **Le navigateur ne parle qu'au backend du Core, à la même origine** : `GET /api/theme`. Aucune URL absolue n'est acceptée. L'identité (tenant, utilisateur) vient de la session côté serveur.
-- **Le shell démarre toujours** : un thème de repli embarqué est appliqué immédiatement, puis remplacé par celui du backend s'il répond à temps et que sa réponse est valide.
+- **Aucun thème codé en dur** : le seul thème embarqué est le repli de première visite hors ligne. Toute valeur (couleurs, polices, tailles, rayons, ombres, mouvement, composants…) vient du JSON de thème produit par TokiForge.
+- **Vocabulaire ouvert** : peu importe le JSON reçu, tout ce qui est sûr devient une variable CSS, y compris les clés et groupes de tokens que le framework ne connaît pas. Les clés d'extension (hors `light`, `dark`, `tokens`) sont conservées et lisibles par `getTheme().getExtensions()`. Une valeur dangereuse est écartée seule, le reste du thème est appliqué.
+- **Format** : `{ light, dark, tokens? }` — le squelette étendu de TokiForge (`schemaVersion 2`) : 44 clés de base + couleurs étendues dans `light`/`dark`, et `tokens` (typographie, tailles, rayons, bordures, ombres, layout, composants, mouvement, effets, z-index, icônes, accessibilité). Un thème v1 (44 clés) reste valide.
+- **Variables CSS** sur `:root`, **mode sombre par la classe `.dark`** (shadcn / Tailwind v4). Convention : `light`/`dark` `<clé>` → `--<clé>` ; `tokens.<groupe>.<chemin>` → `--<groupe>-<chemin>` (kebab-case).
+- **Le navigateur ne parle qu'au backend du Core, à la même origine** : `GET /api/theme`. Aucune URL absolue n'est acceptée ; l'identité vient de la session.
+
+## Démarrage : cache local + revalidation
+
+```
+<head> : script du shell  →  pose <style id="egen-theme"> depuis le cache (1re peinture, avant tout JS)
+setupTheme()  (synchrone)  →  applique le cache (sinon le repli embarqué), charge les polices
+              (réseau)     →  GET /api/theme avec If-None-Match  →  200 : applique en direct + réécrit le cache
+                                                                   304 : le cache est confirmé
+              await        →  au plus 600 ms (cache présent) ou 3 s (première visite) ; les apps se montent ensuite
+après         storage      →  un autre onglet qui met à jour le cache est répercuté ici, sans requête
+              focus        →  revalidation conditionnelle au retour au premier plan (≥ 60 s d'intervalle)
+```
+
+Le backend est interrogé à **chaque** démarrage ; `localStorage` (`egen-theme-cache`, une entrée par `app`) évite l'attente et les requêtes inutiles (304). Si le backend répond après le budget, le thème est appliqué en direct, sans rechargement. Aucune panne ne bloque le démarrage : cache illisible ou refusé = purgé, repli appliqué.
+
+## Typographie
+
+- **Polices chargées** : la police principale de chaque pile `font-*` (y compris clés inconnues) et de `tokens.typography.fontFamily.*` est chargée (Google Fonts, une feuille par famille, graisses de `typography.fontWeight`/`scale`). Hébergement propre : `runtime: { fonts: { resolveHref: (famille) => '/fonts/…css' } }` ; désactivation : `fonts: false`.
+- **Application** : la feuille globale du styleguide applique `--typography-font-family-body/heading/code/ui` et le crénage (`--tracking-normal`) à `html`, aux titres, au code et aux champs ; les styles `typography.scale.*` sont disponibles en classes `.typo-h1`, `.typo-lead`, `.typo-caption`… et les familles en Tailwind (`font-heading`, `font-body`, `font-display`, `font-ui`, `font-code`).
 
 ## Utilisation
 
 ```ts
-import { setupTheme, getTheme, toggleThemeMode } from '@egen-civitas/esm-theme';
+import { setupTheme, getTheme, getThemeState, toggleThemeMode, resetThemeCache } from '@egen-civitas/esm-theme';
 
-// Au démarrage du shell, une seule fois
-await setupTheme({ app: 'esm-app-shell' });
-
-// Dans n'importe quelle application
-toggleThemeMode();                         // bascule clair/sombre (mémorisé dans localStorage, clé « egen-theme-mode »)
-getTheme().setOverride('zone', { light: { primary: 'oklch(0.55 0.2 145)' } }, { scope: '[data-app="x"]' });
+await setupTheme({ app: 'esm-app-shell' }); // une seule fois, au démarrage du shell
+toggleThemeMode(); // clair/sombre, mémorisé (« egen-theme-mode »)
+getTheme().getResolved()?.tokens; // thème résolu (valeurs par défaut et dérivées comprises)
+getTheme().getExtensions(); // clés d'extension du thème
+getThemeState(); // { origin: 'fallback' | 'cache' | 'network', checksum, etag, dropped }
+resetThemeCache(); // à la déconnexion
 ```
 
 Le module doit être partagé en **singleton** entre les micro-frontends (`@egen-civitas/esm-theme`, `singleton: true`).
 
+## Contrat du backend
+
+`GET /api/theme[?app=<id>]` → `200 { styles, checksum, sources }` avec `ETag` (`styles` = `{ light?, dark?, tokens?, …extensions }`), `304` si `If-None-Match` est à jour ; `POST /api/theme/applied` (audit, sans effet sur le rendu). `GET /v1/resolve` de TokiForge renvoie exactement cette forme (voir `egen-tokiforge`, `docs/SERVICE.md`).
+
 ## API
 
-| Élément | Rôle |
-|---|---|
-| `setupTheme(options?)` | Initialise le thème global. Ne lève jamais. Options : `app`, `endpoint` (chemin relatif de même origine, défaut `/api/theme`), `defaultMode` (défaut `dark`), `modeStorageKey` (`null` = pas de mémorisation), `timeoutMs` (défaut 3000), `reportApplied` (défaut `true`), `runtime` |
-| `getTheme()` | Instance de `ThemeStylesRuntime` (lève si `setupTheme` n'a pas été appelé) |
-| `getThemeMode()`, `setThemeMode(mode)`, `toggleThemeMode()` | Mode courant (`null` si non initialisé), changement et bascule — mémorisés |
-| `reloadTheme()` | Redemande le thème avec l'`ETag` connu ; `true` si un nouveau thème a été appliqué |
-| `ThemeStylesRuntime` | Applique un thème, gère le mode, les surcharges nommées (globales ou limitées à une zone) et les abonnements |
-| `fetchTheme`, `reportThemeApplied` | Client du backend (`GET /api/theme`, `POST /api/theme/applied`) |
-| `defaultThemeStyles`, `validateThemeStyles`, `themeStylesToCss`, `themeContrastReport`, `diffThemeStyles`, `canonicalizeThemeStyles`… | Contrat de thème |
-| `themeStylesToDtcg`, `dtcgToThemeStyles` | Projection DTCG |
+| Élément                                                                                             | Rôle                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setupTheme(options?)`                                                                              | Initialise le thème global, ne lève jamais. Options : `app`, `endpoint`, `defaultMode`, `modeStorageKey`, `timeoutMs` (3000), `revalidateBudgetMs` (600), `cache` (`false` = désactivé), `storage`, `revalidateOnFocus`, `revalidateMinIntervalMs`, `syncTabs`, `reportApplied`, `runtime`, `fetch` |
+| `getTheme()`                                                                                        | `ThemeStylesRuntime` : `apply`, `setMode`, `setOverride` (valeurs **et tokens**, globales ou par zone), `getStyles`, `getResolved`, `getExtensions`, `getBaseCss`, `subscribe`                                                                                                                      |
+| `getThemeState()`, `getThemeMode()`, `setThemeMode()`, `toggleThemeMode()`                          | État, mode                                                                                                                                                                                                                                                                                          |
+| `reloadTheme()`, `resetThemeCache()`                                                                | Revalidation (`true` si un nouveau thème a été appliqué) ; oubli du cache                                                                                                                                                                                                                           |
+| `sanitizeThemeStyles(doc)`                                                                          | Assainissement tolérant : `{ styles, dropped }`                                                                                                                                                                                                                                                     |
+| `loadThemeFonts`, `extractFontFamilies`                                                             | Polices du thème                                                                                                                                                                                                                                                                                    |
+| `readThemeCache`, `writeThemeCache`, `clearThemeCache`                                              | Cache de démarrage                                                                                                                                                                                                                                                                                  |
+| `resolveTheme`, `getTokenDefinitions`, `buildEgenTokensDocument`, `configureThemePolicy`…           | Squelette étendu (TokiForge)                                                                                                                                                                                                                                                                        |
+| `fetchTheme`, `reportThemeApplied`, `validateThemeStyles`, `themeStylesToCss`, `themeStylesToDtcg`… | Client, validation, sorties                                                                                                                                                                                                                                                                         |
 
 ## Licences
 

@@ -20,6 +20,7 @@ Inventaire réalisé le 2026-11-13 (`grep -rn "localStorage\|sessionStorage\|ind
 | Bases Dexie (`OfflineDb`, données hors ligne) | IndexedDB | `esm-offline` | **Données métier** potentiellement sensibles | Inchangé — **à valider sur appareil** |
 | Base du service worker (`ServiceWorkerDb`) | IndexedDB | `shell/esm-app-shell` | Cache technique | Inchangé |
 | Clés du workbench, son, thème (mode) | localStorage | `esm-styleguide`, `esm-theme` | Préférences d'interface | Inchangé |
+| `egen-theme-cache[:<app>]` | localStorage | `esm-theme`, script du `<head>` du shell | Copie du thème servi par le backend (styles, ETag, CSS, polices) ; aucune donnée personnelle ni secret | Inchangé ; purgé par `resetThemeCache()` (à appeler à la déconnexion) |
 | Langue i18n | localStorage (détection i18next) | `shell/esm-app-shell` | Préférence | Inchangé |
 
 ## Ce qui est fait / pas fait

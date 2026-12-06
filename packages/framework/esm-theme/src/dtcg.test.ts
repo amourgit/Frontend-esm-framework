@@ -15,7 +15,9 @@ describe('projection DTCG', () => {
     expect(t.typography['letter-spacing'].$type).toBe('dimension');
     expect(t.$extensions[DTCG_EXTENSION_KEY]).toEqual({ schemaVersion: THEME_SCHEMA_VERSION, mode: 'light' });
     // aucune clé du contrat ne reste « à plat » : chaque jeton a un $value
-    const tokens = Object.entries(t).filter(([g]) => !g.startsWith('$')).flatMap(([, m]) => Object.values(m as object));
+    const tokens = Object.entries(t)
+      .filter(([g]) => !g.startsWith('$'))
+      .flatMap(([, m]) => Object.values(m as object));
     expect(tokens.every((x: any) => typeof x.$value === 'string')).toBe(true);
     expect(tokens.length).toBe(Object.keys(defaultThemeStyles.light).length);
   });
@@ -23,14 +25,20 @@ describe('projection DTCG', () => {
   it('aller-retour exact sur les 42 thèmes prédéfinis de Tweakcn', () => {
     expect(all.length).toBe(42);
     for (const [name, styles] of all) {
-      const back = dtcgToThemeStyles({ light: themeStylesToDtcg(styles, 'light'), dark: themeStylesToDtcg(styles, 'dark') });
+      const back = dtcgToThemeStyles({
+        light: themeStylesToDtcg(styles, 'light'),
+        dark: themeStylesToDtcg(styles, 'dark'),
+      });
       expect(back.warnings, name).toEqual([]);
       expect(back.styles, name).toEqual(styles);
     }
   });
 
-  it('clés d\'extension futures : conservées (groupe custom)', () => {
-    const styles: ThemeStyles = { light: { ...defaultThemeStyles.light, 'brand-accent': 'oklch(0.7 0.1 200)' }, dark: defaultThemeStyles.dark };
+  it("clés d'extension futures : conservées (groupe custom)", () => {
+    const styles: ThemeStyles = {
+      light: { ...defaultThemeStyles.light, 'brand-accent': 'oklch(0.7 0.1 200)' },
+      dark: defaultThemeStyles.dark,
+    };
     const dtcg = themeStylesToDtcg(styles, 'light') as any;
     expect(dtcg.custom['brand-accent'].$value).toBe('oklch(0.7 0.1 200)');
     const back = dtcgToThemeStyles({ light: dtcg, dark: themeStylesToDtcg(styles, 'dark') });
@@ -48,7 +56,7 @@ describe('projection DTCG', () => {
     expect('nouveau' in r.styles.light).toBe(false);
   });
 
-  it('import : un fichier DTCG venu de l\'extérieur est revérifié (injection retirée)', () => {
+  it("import : un fichier DTCG venu de l'extérieur est revérifié (injection retirée)", () => {
     const light = themeStylesToDtcg(defaultThemeStyles, 'light') as any;
     light.color.primary = { $value: 'red; } @import url(https://evil.example/x.css); :root {', $type: 'color' };
     const r = dtcgToThemeStyles({ light, dark: themeStylesToDtcg(defaultThemeStyles, 'dark') });
@@ -65,11 +73,17 @@ describe('projection DTCG', () => {
 
 describe('contrastRegressions', () => {
   it('rien si la surcharge ne dégrade pas ; les défauts préexistants ne comptent pas', () => {
-    const merged: ThemeStyles = { light: { ...defaultThemeStyles.light, primary: 'oklch(0.3 0.1 250)' }, dark: defaultThemeStyles.dark };
+    const merged: ThemeStyles = {
+      light: { ...defaultThemeStyles.light, primary: 'oklch(0.3 0.1 250)' },
+      dark: defaultThemeStyles.dark,
+    };
     expect(contrastRegressions(defaultThemeStyles, merged)).toEqual([]);
   });
   it('détecte une nouvelle paire sous AA', () => {
-    const merged: ThemeStyles = { light: { ...defaultThemeStyles.light, primary: '#777777', 'primary-foreground': '#888888' }, dark: defaultThemeStyles.dark };
+    const merged: ThemeStyles = {
+      light: { ...defaultThemeStyles.light, primary: '#777777', 'primary-foreground': '#888888' },
+      dark: defaultThemeStyles.dark,
+    };
     const r = contrastRegressions(defaultThemeStyles, merged);
     expect(r.map((e) => `${e.mode}:${e.background}`)).toEqual(['light:primary']);
   });

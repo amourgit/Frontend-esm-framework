@@ -50,6 +50,82 @@ describe('anti-FOUC du thème : fichier natif ≡ bloc inline Web', () => {
   });
 });
 
+describe('thème de la dernière visite : posé dès le <head>, fichier natif ≡ bloc inline Web', () => {
+  const inline = /<% if \(!egenBootstrap\) \{ %><script>([^]*?)<\/script>/.exec(EJS)?.[1] ?? '';
+
+  /** `window` / `document` factices : renvoie ce qui a été ajouté au <head>. */
+  function headAfter(source: string, store: Record<string, string>) {
+    const appended: Array<Record<string, unknown>> = [];
+    const element = (tag: string) => {
+      const attrs: Record<string, string> = {};
+      return { tag, attrs, setAttribute: (k: string, v: string) => (attrs[k] = v) } as Record<string, unknown>;
+    };
+    run(source, {
+      window: { localStorage: { getItem: (k: string) => store[k] ?? null } },
+      document: {
+        documentElement: { classList: { toggle: vi.fn() } },
+        createElement: element,
+        head: { appendChild: (el: Record<string, unknown>) => appended.push(el) },
+      },
+    });
+    // Les fonctions factices diffèrent d'une exécution à l'autre : on compare les données seules.
+    return appended.map(({ setAttribute: _s, ...data }) => data);
+  }
+  const entry = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      v: 1,
+      app: null,
+      css: ':root{--primary:red}',
+      fonts: ['https://fonts.googleapis.com/css2?family=Poppins&display=swap'],
+      ...over,
+    });
+
+  it('pose <style id="egen-theme"> avec le CSS mémorisé, puis les feuilles de polices', () => {
+    const [style, link] = headAfter(THEME_SCRIPT, { 'egen-theme-cache': entry() });
+    expect(style).toMatchObject({ tag: 'style', id: 'egen-theme', textContent: ':root{--primary:red}' });
+    expect(link).toMatchObject({ tag: 'link', rel: 'stylesheet', href: expect.stringContaining('family=Poppins') });
+    expect((link.attrs as Record<string, string>)['data-egen-theme-font']).toBe('');
+  });
+
+  it('même résultat que le bloc inline Web', () => {
+    for (const raw of [
+      entry(),
+      entry({ fonts: [] }),
+      entry({ fonts: ['https://evil.example/x.css', '/fonts/a.css', '//cdn.example/b.css'] }),
+      '{oops',
+      entry({ v: 2 }),
+      entry({ app: 'x' }),
+      entry({ css: 3 }),
+    ]) {
+      expect(headAfter(THEME_SCRIPT, { 'egen-theme-cache': raw })).toEqual(
+        headAfter(inline, { 'egen-theme-cache': raw }),
+      );
+    }
+  });
+
+  it('ignore un cache absent, corrompu, d’une autre version, d’une autre application ou sans CSS', () => {
+    for (const raw of [
+      undefined,
+      '{oops',
+      entry({ v: 2 }),
+      entry({ app: 'egen-ui-kit' }),
+      entry({ css: undefined }),
+      entry({ css: 'x'.repeat(600000) }),
+    ]) {
+      expect(headAfter(THEME_SCRIPT, raw === undefined ? {} : { 'egen-theme-cache': raw })).toEqual([]);
+    }
+  });
+
+  it('ne charge que des feuilles Google Fonts ou de même origine', () => {
+    const els = headAfter(THEME_SCRIPT, {
+      'egen-theme-cache': entry({
+        fonts: ['https://evil.example/x.css', 'javascript:alert(1)', '/fonts/a.css', '//cdn.example/b.css', 42],
+      }),
+    });
+    expect(els.filter((e) => e.tag === 'link').map((e) => e.href)).toEqual(['/fonts/a.css']);
+  });
+});
+
 describe('buildHeadBootstrap', () => {
   it('thème d’abord, puis chaque pont fourni ; les ponts absents sont ignorés', () => {
     const source = buildHeadBootstrap({

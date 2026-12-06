@@ -127,6 +127,12 @@
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
+  /* Familles typographiques du thème (tokens `typography.fontFamily.*`) : classes `font-heading`, `font-body`… */
+  --font-heading: var(--typography-font-family-heading, var(--font-sans));
+  --font-body: var(--typography-font-family-body, var(--font-sans));
+  --font-display: var(--typography-font-family-display, var(--font-sans));
+  --font-ui: var(--typography-font-family-ui, var(--font-sans));
+  --font-code: var(--typography-font-family-code, var(--font-mono));
 
   --radius-none: var(--radius-none);
   --radius-xs: var(--radius-xs);

@@ -9,14 +9,22 @@
 import {
   assertSafeThemeProps,
   assertSafeThemeStyles,
+  extensionsOf,
   formatColor,
   themeStylesToCss,
   THEME_COLOR_KEYS,
   type ThemeColorFormat,
+  type ThemeCssScope,
   type ThemeMode,
   type ThemeStyleProps,
+  type PartialThemeStyles,
   type ThemeStyles,
 } from './theme-styles.js';
+import { tokenOverrideVars } from './skeleton/css-vars.js';
+import { DERIVED_COLOR_KEYS } from './skeleton/derive.js';
+import { resolveTheme, type ResolvedTheme } from './skeleton/resolve.js';
+import { assertSafeTokens } from './skeleton/safety.js';
+import { loadThemeFonts, type ThemeFontOptions } from './fonts.js';
 
 export interface ThemeStylesRuntimeOptions {
   /** Élément portant la classe de mode. Défaut : document.documentElement. */
@@ -27,9 +35,19 @@ export interface ThemeStylesRuntimeOptions {
   colorFormat?: ThemeColorFormat;
   /** Classe du mode sombre. Défaut : "dark". */
   darkClass?: string;
+  /**
+   * "complete" (défaut) : variables historiques + couleurs étendues + tokens du squelette (valeurs résolues).
+   * "standard" : les seules 44 variables historiques.
+   */
+  scope?: ThemeCssScope;
+  /**
+   * Polices du thème : chargées automatiquement à chaque `apply()` (Google Fonts par défaut). `false` : aucune.
+   * Voir `ThemeFontOptions` pour héberger les polices soi-même.
+   */
+  fonts?: false | ThemeFontOptions;
 }
 
-export type PartialThemeStyles = Partial<Record<ThemeMode, Partial<ThemeStyleProps>>>;
+export type { PartialThemeStyles };
 
 export type ThemeRuntimeEvent =
   | { type: 'apply'; styles: ThemeStyles }
@@ -50,7 +68,7 @@ export function themeKeyToVariable(key: string): string {
   }
 }
 
-const COLOR_KEYS = new Set<string>([...THEME_COLOR_KEYS, 'shadow-color']);
+const COLOR_KEYS = new Set<string>([...THEME_COLOR_KEYS, 'shadow-color', ...DERIVED_COLOR_KEYS]);
 /** Sélecteur de zone : classes, id, attributs simples, combinateurs — sans accolades ni point-virgule. */
 const SAFE_SCOPE_RE = /^[A-Za-z0-9\s.#\[\]="'_*>+~:,-]{1,200}$/;
 
@@ -59,6 +77,10 @@ export class ThemeStylesRuntime {
   private readonly styleId: string;
   private readonly colorFormat: ThemeColorFormat;
   private readonly darkClass: string;
+  private readonly scope: ThemeCssScope;
+  private readonly fonts: false | ThemeFontOptions;
+  private fontHrefs: string[] = [];
+  private baseCss: string | null = null;
   private styles: ThemeStyles | null = null;
   private mode: ThemeMode = 'light';
   private readonly overrides = new Map<string, { css: string }>();
@@ -69,6 +91,8 @@ export class ThemeStylesRuntime {
     this.styleId = options.styleId ?? 'egen-theme';
     this.colorFormat = options.colorFormat ?? 'raw';
     this.darkClass = options.darkClass ?? 'dark';
+    this.scope = options.scope ?? 'complete';
+    this.fonts = options.fonts ?? {};
   }
 
   /** Applique (ou remplace) le thème de base, puis le mode si fourni. */
@@ -82,6 +106,32 @@ export class ThemeStylesRuntime {
 
   getStyles(): ThemeStyles | null {
     return this.styles;
+  }
+
+  /** CSS de base généré pour le thème appliqué (ce qui est écrit dans `<style id="egen-theme">`). */
+  getBaseCss(): string | null {
+    return this.baseCss;
+  }
+
+  /** URL des feuilles de polices demandées pour le thème appliqué. */
+  getFontHrefs(): readonly string[] {
+    return this.fontHrefs;
+  }
+
+  /**
+   * Clés d'extension du thème (tout ce qui n'est ni `light`, `dark` ni `tokens`) : données propres au déploiement,
+   * conservées telles quelles et jamais écrites en CSS. À lire ici plutôt que de les redemander au backend.
+   */
+  getExtensions(): Record<string, unknown> {
+    return this.styles ? extensionsOf(this.styles) : {};
+  }
+
+  /**
+   * Thème RÉSOLU (couleurs étendues et tokens compris) : de quoi lire une valeur en JavaScript
+   * (`getResolved()?.tokens.layout.sidebar.width`) sans relire le CSS.
+   */
+  getResolved(): ResolvedTheme | null {
+    return this.styles ? resolveTheme(this.styles) : null;
   }
 
   getMode(): ThemeMode {
@@ -108,6 +158,7 @@ export class ThemeStylesRuntime {
   setOverride(id: string, partial: PartialThemeStyles, options: { scope?: string } = {}): void {
     assertSafeThemeProps(partial.light as Record<string, unknown> | undefined, 'light');
     assertSafeThemeProps(partial.dark as Record<string, unknown> | undefined, 'dark');
+    if (partial.tokens !== undefined) assertSafeTokens(partial.tokens);
     if (options.scope !== undefined && !SAFE_SCOPE_RE.test(options.scope)) throw new Error('scope invalide');
     const css = this.buildOverrideCss(partial, options.scope);
     this.overrides.set(id, { css });
@@ -117,7 +168,9 @@ export class ThemeStylesRuntime {
 
   removeOverride(id: string): void {
     if (!this.overrides.delete(id)) return;
-    this.doc()?.querySelector(`style[data-egen-override="${cssEscape(id)}"]`)?.remove();
+    this.doc()
+      ?.querySelector(`style[data-egen-override="${cssEscape(id)}"]`)
+      ?.remove();
     this.emit({ type: 'override', id, removed: true });
   }
 
@@ -140,9 +193,12 @@ export class ThemeStylesRuntime {
     doc?.getElementById(this.styleId)?.remove();
     this.overrides.clear();
     doc?.querySelectorAll('style[data-egen-override]').forEach((n) => n.remove());
+    doc?.querySelectorAll('link[data-egen-theme-font]').forEach((n) => n.remove());
     this.root()?.classList.remove(this.darkClass);
     this.listeners.clear();
     this.styles = null;
+    this.baseCss = null;
+    this.fontHrefs = [];
   }
 
   // -------------------------------------------------------------------------------------------------------------------
@@ -161,7 +217,11 @@ export class ThemeStylesRuntime {
 
   private writeBase(): void {
     const doc = this.doc();
-    if (!doc || !this.styles) return;
+    if (!this.styles) return;
+    if (!doc) {
+      this.baseCss = themeStylesToCss(this.styles, { colorFormat: this.colorFormat, scope: this.scope });
+      return;
+    }
     let el = doc.getElementById(this.styleId) as HTMLStyleElement | null;
     if (!el) {
       el = doc.createElement('style');
@@ -170,7 +230,9 @@ export class ThemeStylesRuntime {
       const firstOverride = doc.head.querySelector('style[data-egen-override]');
       doc.head.insertBefore(el, firstOverride);
     }
-    el.textContent = themeStylesToCss(this.styles, { colorFormat: this.colorFormat });
+    this.baseCss = themeStylesToCss(this.styles, { colorFormat: this.colorFormat, scope: this.scope });
+    el.textContent = this.baseCss;
+    this.fontHrefs = this.fonts === false ? [] : loadThemeFonts(this.styles, this.fonts, doc);
   }
 
   private writeOverride(id: string, css: string): void {
@@ -196,7 +258,17 @@ export class ThemeStylesRuntime {
     };
     const light = scope ?? ':root';
     const dark = scope ? `.${this.darkClass} ${scope}` : `.${this.darkClass}`;
-    return [rule(light, partial.light), rule(dark, partial.dark)].filter(Boolean).join('\n\n');
+    // Les tokens ne dépendent pas du mode : ils s'écrivent une fois, avec le bloc clair.
+    const tokenDecls = tokenOverrideVars(partial.tokens, (v) => formatColor(v, this.colorFormat))
+      .map(([name, value]) => `\n  ${name}: ${value};`)
+      .join('');
+    const lightRule = rule(light, partial.light);
+    const lightWithTokens = tokenDecls
+      ? lightRule
+        ? lightRule.replace(/\n\}$/, `${tokenDecls}\n}`)
+        : `${light} {${tokenDecls}\n}`
+      : lightRule;
+    return [lightWithTokens, rule(dark, partial.dark)].filter(Boolean).join('\n\n');
   }
 }
 

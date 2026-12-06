@@ -11,7 +11,10 @@ import {
 } from './theme-styles.js';
 import { ThemeStylesRuntime } from './theme-styles-runtime.js';
 
-const withLight = (patch: Record<string, string>): ThemeStyles => ({ light: { ...defaultThemeStyles.light, ...patch }, dark: defaultThemeStyles.dark });
+const withLight = (patch: Record<string, string>): ThemeStyles => ({
+  light: { ...defaultThemeStyles.light, ...patch },
+  dark: defaultThemeStyles.dark,
+});
 
 const PAYLOADS: Array<[string, string, string]> = [
   ['sortie de règle (couleur)', 'primary', 'red; } body { display:none } :root {'],
@@ -47,9 +50,14 @@ describe('sécurité : aucune valeur ne peut sortir de sa déclaration CSS', () 
   }
 
   it('noms de clés : seuls [a-z][a-z0-9-]* sont admis', () => {
-    for (const bad of ['Primary', 'a b', 'x;y', 'x}', '1abc', '', 'a'.repeat(80), 'x:y', '--x']) expect(isSafeThemeKey(bad)).toBe(false);
-    for (const ok of ['primary', 'chart-1', 'sidebar-primary-foreground', 'brand-accent']) expect(isSafeThemeKey(ok)).toBe(true);
-    const r = validateThemeStyles({ light: { ...defaultThemeStyles.light, 'x;}body{': 'red' }, dark: defaultThemeStyles.dark });
+    for (const bad of ['Primary', 'a b', 'x;y', 'x}', '1abc', '', 'a'.repeat(80), 'x:y', '--x'])
+      expect(isSafeThemeKey(bad)).toBe(false);
+    for (const ok of ['primary', 'chart-1', 'sidebar-primary-foreground', 'brand-accent'])
+      expect(isSafeThemeKey(ok)).toBe(true);
+    const r = validateThemeStyles({
+      light: { ...defaultThemeStyles.light, 'x;}body{': 'red' },
+      dark: defaultThemeStyles.dark,
+    });
     expect(r.valid).toBe(false);
   });
 
@@ -60,7 +68,18 @@ describe('sécurité : aucune valeur ne peut sortir de sa déclaration CSS', () 
   });
 
   it('assertSafeThemeProps ne reproche rien aux valeurs légitimes', () => {
-    expect(() => assertSafeThemeProps({ primary: '#3b82f6', 'font-sans': '"Inter", ui-sans-serif, sans-serif', radius: '0.5rem', 'letter-spacing': '-0.025em', 'shadow-opacity': '0.18' }, 'light')).not.toThrow();
+    expect(() =>
+      assertSafeThemeProps(
+        {
+          primary: '#3b82f6',
+          'font-sans': '"Inter", ui-sans-serif, sans-serif',
+          radius: '0.5rem',
+          'letter-spacing': '-0.025em',
+          'shadow-opacity': '0.18',
+        },
+        'light',
+      ),
+    ).not.toThrow();
   });
 });
 
@@ -77,7 +96,7 @@ describe('sécurité : le runtime refuse avant toute écriture dans le DOM', () 
     expect(rt.getStyles()).toBeNull();
   });
 
-  it('setOverride : valeur, clé et scope piégés refusés, rien d\'écrit', () => {
+  it("setOverride : valeur, clé et scope piégés refusés, rien d'écrit", () => {
     expect(() => rt.setOverride('x', { light: { primary: 'red; } a{' } })).toThrow();
     expect(() => rt.setOverride('x', { light: { 'a;}b{': 'red' } })).toThrow(/nom de clé/);
     expect(() => rt.setOverride('x', { light: { primary: 'red' } }, { scope: 'body{display:none}' })).toThrow(/scope/);
@@ -86,7 +105,9 @@ describe('sécurité : le runtime refuse avant toute écriture dans le DOM', () 
   });
 
   it('une surcharge légitime avec un scope CSS usuel passe', () => {
-    expect(() => rt.setOverride('ok', { light: { primary: 'hotpink' } }, { scope: '[data-app="annuaire"] .panel > div' })).not.toThrow();
+    expect(() =>
+      rt.setOverride('ok', { light: { primary: 'hotpink' } }, { scope: '[data-app="annuaire"] .panel > div' }),
+    ).not.toThrow();
   });
 });
 

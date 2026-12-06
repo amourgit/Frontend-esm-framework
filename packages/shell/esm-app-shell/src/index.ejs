@@ -14,7 +14,9 @@
     <!--
       Anti-FOUC : pose la classe « dark » AVANT le chargement de la CSS, pour que le mode sombre s'applique dès la
       première peinture. Les variables de thème, elles, sont écrites par @egen-civitas/esm-theme (runtime) ; ce bloc
-      ne fait que reprendre le choix de mode mémorisé (« egen-theme-mode », sombre par défaut).
+      reprend le choix de mode mémorisé (« egen-theme-mode », sombre par défaut), puis pose le thème de la dernière
+      visite (cache « egen-theme-cache » : CSS déjà généré + polices) pour que le rendu soit thématisé dès la première
+      peinture, avant tout JavaScript. Le runtime reprend ensuite ce <style> et le met à jour avec la réponse du backend.
     -->
     <% if (!egenBootstrap) { %><script>
       (function () {
@@ -25,6 +27,27 @@
         } catch (e) {
           document.documentElement.classList.toggle('dark', true);
         }
+        try {
+          var raw = window.localStorage.getItem('egen-theme-cache');
+          var entry = raw ? JSON.parse(raw) : null;
+          if (entry && entry.v === 1 && !entry.app && typeof entry.css === 'string' && entry.css.length < 600000) {
+            var style = document.createElement('style');
+            style.id = 'egen-theme';
+            style.textContent = entry.css;
+            document.head.appendChild(style);
+            var fonts = Array.isArray(entry.fonts) ? entry.fonts : [];
+            for (var i = 0; i < fonts.length && i < 8; i++) {
+              var href = fonts[i];
+              if (typeof href === 'string' && (href.indexOf('https://fonts.googleapis.com/css2?') === 0 || /^\/[^\/]/.test(href))) {
+                var link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = href;
+                link.setAttribute('data-egen-theme-font', '');
+                document.head.appendChild(link);
+              }
+            }
+          }
+        } catch (e) {}
       })();
     </script><% } else { %><script src="<%= egenPublicPath %>/<%= egenBootstrap.head %>"></script><% } %>
     <meta name="importmap-type" content="systemjs-importmap">

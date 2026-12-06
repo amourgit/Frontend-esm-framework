@@ -9,7 +9,7 @@ describe('ThemeStylesRuntime', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.documentElement.className = '';
-    rt = new ThemeStylesRuntime();
+    rt = new ThemeStylesRuntime({ fonts: false });
   });
   afterEach(() => rt.destroy());
 

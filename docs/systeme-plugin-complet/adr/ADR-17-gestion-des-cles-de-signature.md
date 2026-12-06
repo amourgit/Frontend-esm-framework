@@ -18,4 +18,4 @@ Dépendance critique : sauvegarde et scellement d'OpenBao à industrialiser.
 
 ## Signature
 
-- [ ] Validé par : ______________________  Date : ____________
+- [x] Validé par : Samuel NZILA (Directeur General et Fondateur de CIVITAS)  Date : 2026-12-06

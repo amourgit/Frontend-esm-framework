@@ -18,4 +18,4 @@ Toute nouvelle option passe par une clé ou un service. Phase 1.
 
 ## Signature
 
-- [ ] Validé par : ______________________  Date : ____________
+- [x] Validé par : Samuel NZILA (Directeur General et Fondateur de CIVITAS)  Date : 2026-12-06

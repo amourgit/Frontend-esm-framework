@@ -18,4 +18,4 @@ Compatibilité totale ; retrait à chaud conditionné à `shutdownApp` quand `ho
 
 ## Signature
 
-- [ ] Validé par : ______________________  Date : ____________
+- [x] Validé par : Samuel NZILA (Directeur General et Fondateur de CIVITAS)  Date : 2026-12-06

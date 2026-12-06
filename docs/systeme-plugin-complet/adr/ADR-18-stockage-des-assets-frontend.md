@@ -18,4 +18,4 @@ Chemin immuable par version avec SRI quel que soit le choix.
 
 ## Signature
 
-- [ ] Validé par : ______________________  Date : ____________
+- [x] Validé par : Samuel NZILA (Directeur General et Fondateur de CIVITAS)  Date : 2026-12-06

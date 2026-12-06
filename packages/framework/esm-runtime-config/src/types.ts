@@ -1,0 +1,75 @@
+/** Origine d'une valeur, de la plus faible à la plus forte (règle C3). */
+export type ConfigSource = 'default' | 'env-bridge' | 'core-runtime' | 'core-code';
+
+/** Sources acceptées par `configureFramework` : « default » est réservée aux valeurs d'origine. */
+export type WritableConfigSource = Exclude<ConfigSource, 'default'>;
+
+export type ConfigKeyKind = 'string' | 'number' | 'boolean' | 'string[]' | 'record';
+
+/** Définition d'une clé de configuration : source unique de vérité du type, du défaut et du caractère dynamique (règle C5). */
+export interface ConfigKeyDefinition {
+  /** Chemin pointé, ex. `http.suppressAuthChallengeHeader`. Unique, et jamais préfixe d'un autre chemin. */
+  readonly path: string;
+  readonly kind: ConfigKeyKind;
+  /** La valeur `null` est acceptée (vrai pour désactiver un comportement). */
+  readonly nullable?: boolean;
+  /** Valeur par défaut : doit être IDENTIQUE à la valeur historique du framework (test `defaults-unchanged`). */
+  readonly default: unknown;
+  /** `true` : modifiable après `lockFrameworkConfig()` avec notification. `false` : verrouillée au démarrage (règle C4). */
+  readonly dynamic: boolean;
+  /** Paquet du framework qui lit cette clé. */
+  readonly owner: string;
+  /** Version du paquet de configuration où la clé est apparue. */
+  readonly since: string;
+  readonly min?: number;
+  readonly max?: number;
+  readonly oneOf?: ReadonlyArray<string>;
+}
+
+export interface EffectiveConfigurationEntry {
+  readonly path: string;
+  readonly value: unknown;
+  readonly source: ConfigSource;
+  readonly dynamic: boolean;
+}
+
+export type DeepPartial<T> =
+  T extends ReadonlyArray<unknown> ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
+export type DeepReadonly<T> =
+  T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<DeepReadonly<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+      : T;
+
+export interface ConfigureOptions {
+  /** Origine des valeurs. Défaut : `core-code` (la plus forte). */
+  source?: WritableConfigSource;
+}
+
+export interface ConfigStore<T = Record<string, any>> {
+  configure(partial: DeepPartial<T>, options?: ConfigureOptions): void;
+  get(): DeepReadonly<T>;
+  effective(): ReadonlyArray<EffectiveConfigurationEntry>;
+  onChange(path: string, listener: (value: unknown) => void): () => void;
+  lock(): void;
+  isLocked(): boolean;
+}
+
+/**
+ * Contrat de configuration du framework (version 1, partielle).
+ * Les clés sont ajoutées au fur et à mesure que chaque constante en dur est migrée (règle C1, tickets FW-22 et suivants) :
+ * ne figurent ici que des clés dont le défaut a été vérifié dans le code existant.
+ */
+export interface FrameworkConfig {
+  paths: {
+    /** Base de l'API REST. */
+    restBase: string;
+    themeEndpoint: string;
+    themeAppliedEndpoint: string;
+  };
+  http: {
+    /** Nom de l'en-tête envoyé pour supprimer le défi d'authentification du navigateur ; `null` = ne pas l'envoyer. */
+    suppressAuthChallengeHeader: string | null;
+  };
+}

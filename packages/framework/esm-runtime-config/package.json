@@ -8,6 +8,7 @@
   "files": [
     "dist",
     "src",
+    "framework-configurables.json",
     "!src/**/*.test.*"
   ],
   "module": "dist/index.js",
@@ -17,6 +18,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./framework-configurables.json": "./framework-configurables.json",
     "./package.json": {
       "default": "./package.json"
     }
@@ -30,7 +32,9 @@
     "build": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\"\" \"tsc --project tsconfig.build.json\"",
     "build:development": "rimraf dist && concurrently \"swc --strip-leading-paths src -d dist --ignore \\\"**/*.test.*\\\"\" \"tsc --project tsconfig.build.json\"",
     "typescript": "tsc --project tsconfig.build.json",
-    "lint": "eslint src --ext ts,tsx"
+    "lint": "eslint src --ext ts,tsx",
+    "generate": "yarn build && node scripts/generate-configurables.mjs",
+    "generate:check": "node scripts/generate-configurables.mjs --check"
   },
   "keywords": [
     "egen",

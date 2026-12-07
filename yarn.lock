@@ -744,6 +744,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@egen-civitas/eslint-plugin-framework@workspace:packages/tooling/eslint-plugin-framework":
+  version: 0.0.0-use.local
+  resolution: "@egen-civitas/eslint-plugin-framework@workspace:packages/tooling/eslint-plugin-framework"
+  dependencies:
+    "@typescript-eslint/parser": "npm:^8.35.0"
+    eslint: "npm:^8.57.0"
+  languageName: unknown
+  linkType: soft
+
 "@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel"

@@ -1,0 +1,25 @@
+{
+  "name": "@egen-civitas/eslint-plugin-framework",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "description": "Règles ESLint internes du framework : configurables-complete (règle C1 : aucune valeur en dur sans clé de configuration).",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "rules"
+  ],
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "lint": "eslint index.js rules --ext js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amourgit/Frontend-esm-framework.git",
+    "directory": "packages/tooling/eslint-plugin-framework"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.35.0",
+    "eslint": "^8.57.0"
+  }
+}

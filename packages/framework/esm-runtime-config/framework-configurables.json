@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "contract": 1,
+  "keys": [
+    {
+      "path": "http.suppressAuthChallengeHeader",
+      "kind": "string",
+      "nullable": true,
+      "default": "Disable-WWW-Authenticate",
+      "dynamic": false,
+      "owner": "esm-api",
+      "since": "0.1.0",
+      "guarded": true
+    },
+    {
+      "path": "paths.restBase",
+      "kind": "string",
+      "nullable": false,
+      "default": "/ws/rest/v1",
+      "dynamic": false,
+      "owner": "esm-api",
+      "since": "0.1.0",
+      "guarded": true
+    },
+    {
+      "path": "paths.themeAppliedEndpoint",
+      "kind": "string",
+      "nullable": false,
+      "default": "/api/theme/applied",
+      "dynamic": false,
+      "owner": "esm-theme",
+      "since": "0.1.0",
+      "guarded": true
+    },
+    {
+      "path": "paths.themeEndpoint",
+      "kind": "string",
+      "nullable": false,
+      "default": "/api/theme",
+      "dynamic": false,
+      "owner": "esm-theme",
+      "since": "0.1.0",
+      "guarded": true
+    }
+  ]
+}

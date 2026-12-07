@@ -30,7 +30,8 @@
     "e2e:build": "node e2e/build-artifact.mjs",
     "e2e": "playwright test --config e2e/playwright.config.mjs",
     "verify:targets": "node scripts/verify-build-targets.mjs",
-    "verify:naming": "node scripts/check-naming.mjs"
+    "verify:naming": "node scripts/check-naming.mjs",
+    "verify:business-words": "node scripts/check-no-business-code.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

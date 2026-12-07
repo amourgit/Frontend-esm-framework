@@ -5,6 +5,42 @@
   "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended", "plugin:jest-dom/recommended"],
   "overrides": [
     {
+      // C1 : la règle ne s'applique pas aux tests, mocks et E2E (ils vérifient justement les valeurs par défaut)
+      // ni à la définition des clés elle-même.
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.test.js",
+        "**/*.spec.ts",
+        "**/__tests__/**",
+        "**/__mocks__/**",
+        "**/mock.ts",
+        "**/mock.tsx",
+        "**/mock-jest.ts",
+        "**/mock-jest.tsx",
+        "**/setup-tests.*",
+        "e2e/**",
+        "packages/tooling/storybook/mocks/**",
+        "packages/tooling/storybook/mocks/**",
+        "packages/framework/esm-runtime-config/src/keys.ts"
+      ],
+      "rules": {
+        "@egen-civitas/framework/configurables-complete": "off"
+      }
+    },
+    {
+      // DETTE C1 (cliquet) : valeurs encore en dur, à migrer vers `getFrameworkConfig()` (FW-22 et suivants).
+      // Retirer chaque fichier de cette liste dès qu'il est migré ; ne JAMAIS en ajouter.
+      "files": [
+        "packages/framework/esm-api/src/dev-auth-bypass.ts",
+        "packages/framework/esm-api/src/egen-fetch.ts",
+        "packages/framework/esm-theme/src/client.ts"
+      ],
+      "rules": {
+        "@egen-civitas/framework/configurables-complete": "off"
+      }
+    },
+    {
       "files": ["**/*.test.tsx"],
       "extends": ["plugin:testing-library/react"]
     },
@@ -43,7 +79,8 @@
         "tools/**/*.js",
         "**/setup-tests.js",
         "**/__mocks__/**/*.js",
-        "**/*.cjs"
+        "**/*.cjs",
+        "packages/tooling/eslint-plugin-framework/**/*.js"
       ],
       "rules": {
         "@typescript-eslint/no-require-imports": "off"
@@ -51,7 +88,7 @@
     }
   ],
   "parser": "@typescript-eslint/parser",
-  "plugins": ["@typescript-eslint", "import", "react-hooks"],
+  "plugins": ["@typescript-eslint", "import", "react-hooks", "@egen-civitas/framework"],
   "rules": {
     // Disabling these rules for now just to keep the diff small. I'll enable them in a future PR that fixes lint issues.
     "@typescript-eslint/ban-ts-comment": "off",
@@ -67,6 +104,8 @@
         "fixStyle": "inline-type-imports"
       }
     ],
+    // Règle C1 (FW-21) : aucune valeur en dur égale au défaut d'une clé de `framework-configurables.json`.
+    "@egen-civitas/framework/configurables-complete": "error",
     "import/no-duplicates": "error",
     "no-console": ["error", { "allow": ["warn", "error"] }],
     "no-unsafe-optional-chaining": "off",

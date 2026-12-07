@@ -50,6 +50,10 @@ jobs:
       - name: Contrôle de nommage
         run: node scripts/check-naming.mjs && node --test scripts/check-naming.test.mjs
 
+      # FW-21 : le framework est générique (aucun mot métier ajouté ; baseline en cliquet) et `framework-configurables.json` est à jour.
+      - name: Contrôle no-business-code
+        run: node scripts/check-no-business-code.mjs && node --test scripts/check-no-business-code.test.mjs
+
   e2e-natif:
     name: Cibles de build et E2E natif simulé (H2, H6)
     runs-on: ubuntu-latest

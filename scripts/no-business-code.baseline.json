@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "words": [
+    "plugin",
+    "espace",
+    "site",
+    "catalogue",
+    "editeur",
+    "eleve",
+    "etudiant",
+    "patient",
+    "concept",
+    "lieu",
+    "location",
+    "tenant"
+  ],
+  "files": {
+    "packages/framework/esm-agent-protocol/src/envelope.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-agent-protocol/src/error-codes.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-agent-protocol/src/messages.test-d.ts": {
+      "catalogue": 2
+    },
+    "packages/framework/esm-agent-protocol/src/messages.ts": {
+      "catalogue": 4,
+      "tenant": 1
+    },
+    "packages/framework/esm-agent-protocol/src/script-validators.ts": {
+      "tenant": 2
+    },
+    "packages/framework/esm-agent-protocol/src/types.ts": {
+      "tenant": 6,
+      "catalogue": 1
+    },
+    "packages/framework/esm-agent-protocol/src/validators.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-angular-utils/src/inject.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-api/src/config-schema.ts": {
+      "location": 1
+    },
+    "packages/framework/esm-api/src/current-user.ts": {
+      "location": 27
+    },
+    "packages/framework/esm-api/src/dev-auth-bypass.ts": {
+      "plugin": 3,
+      "location": 1,
+      "lieu": 2
+    },
+    "packages/framework/esm-api/src/egen-fetch.ts": {
+      "location": 9
+    },
+    "packages/framework/esm-api/src/middleware.ts": {
+      "site": 1
+    },
+    "packages/framework/esm-api/src/public.ts": {
+      "location": 2
+    },
+    "packages/framework/esm-api/src/retry-middleware.ts": {
+      "concept": 1
+    },
+    "packages/framework/esm-api/src/types/user-resource.ts": {
+      "location": 5
+    },
+    "packages/framework/esm-context/src/context.ts": {
+      "espace": 2
+    },
+    "packages/framework/esm-data-api/src/location.ts": {
+      "location": 11
+    },
+    "packages/framework/esm-data-api/src/session-utils.ts": {
+      "location": 2
+    },
+    "packages/framework/esm-data-api/src/types/datapoint-resource.ts": {
+      "location": 4
+    },
+    "packages/framework/esm-data-api/src/types/entity-resource.ts": {
+      "location": 3
+    },
+    "packages/framework/esm-data-api/src/types/index.ts": {
+      "location": 1
+    },
+    "packages/framework/esm-data-api/src/types/interaction-resource.ts": {
+      "location": 4
+    },
+    "packages/framework/esm-data-api/src/types/location-resource.ts": {
+      "location": 5
+    },
+    "packages/framework/esm-data-api/src/types/session-resource.ts": {
+      "location": 5
+    },
+    "packages/framework/esm-embed-client/src/client.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-embed-client/src/connect.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-embed-client/src/history-adapter.ts": {
+      "location": 2
+    },
+    "packages/framework/esm-embed-host/src/host.ts": {
+      "location": 10
+    },
+    "packages/framework/esm-embed-host/src/navigation.ts": {
+      "espace": 2
+    },
+    "packages/framework/esm-embed-protocol/src/capabilities.ts": {
+      "espace": 2,
+      "catalogue": 2,
+      "lieu": 1
+    },
+    "packages/framework/esm-embed-protocol/src/manifest.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-embed-protocol/src/negotiate.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-embed-protocol/src/reference.ts": {
+      "catalogue": 2
+    },
+    "packages/framework/esm-embed-protocol/src/rpc.ts": {
+      "catalogue": 1,
+      "lieu": 1
+    },
+    "packages/framework/esm-embed-protocol/src/types.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-embed-testing/src/check.ts": {
+      "espace": 1,
+      "site": 2
+    },
+    "packages/framework/esm-embed-testing/src/runtime-conformance.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-error-handling/src/index.ts": {
+      "site": 1
+    },
+    "packages/framework/esm-expression-evaluator/src/evaluator.ts": {
+      "plugin": 12
+    },
+    "packages/framework/esm-expression-evaluator/src/extractor.ts": {
+      "plugin": 3
+    },
+    "packages/framework/esm-extensions/src/nav-behavior.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-extensions/src/nav-entry.ts": {
+      "espace": 6
+    },
+    "packages/framework/esm-extensions/src/tool-window.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-globals/src/types.ts": {
+      "espace": 7,
+      "site": 4,
+      "plugin": 1,
+      "lieu": 1
+    },
+    "packages/framework/esm-integration-utils/src/i18n.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-integration-utils/src/types.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-navigation/src/history/history.ts": {
+      "location": 2
+    },
+    "packages/framework/esm-navigation/src/types.ts": {
+      "location": 1
+    },
+    "packages/framework/esm-offline/src/sync.ts": {
+      "location": 1
+    },
+    "packages/framework/esm-platform/src/native.ts": {
+      "plugin": 1
+    },
+    "packages/framework/esm-platform/src/registry.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-react-utils/src/index.ts": {
+      "location": 1
+    },
+    "packages/framework/esm-react-utils/src/public.ts": {
+      "location": 1
+    },
+    "packages/framework/esm-react-utils/src/useBackendConfiguration.ts": {
+      "location": 12,
+      "concept": 1
+    },
+    "packages/framework/esm-react-utils/src/useLocations.tsx": {
+      "location": 24
+    },
+    "packages/framework/esm-react-utils/src/useSessionContext.ts": {
+      "plugin": 1
+    },
+    "packages/framework/esm-routes/src/loaders/availability.ts": {
+      "plugin": 1
+    },
+    "packages/framework/esm-routes/src/loaders/helpers.ts": {
+      "location": 2
+    },
+    "packages/framework/esm-routes/src/loaders/module-aliases.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-routes/src/loaders/pages.ts": {
+      "location": 7
+    },
+    "packages/framework/esm-styleguide/src/cards/decorated-card/decorated-card.component.tsx": {
+      "tenant": 1
+    },
+    "packages/framework/esm-styleguide/src/carousel/circular-gallery/circular-gallery.component.tsx": {
+      "plugin": 2,
+      "lieu": 2
+    },
+    "packages/framework/esm-styleguide/src/carousel/circular-gallery/gallery-image.component.tsx": {
+      "plugin": 5
+    },
+    "packages/framework/esm-styleguide/src/carousel/slider/carousel.component.tsx": {
+      "plugin": 4
+    },
+    "packages/framework/esm-styleguide/src/carousel/slider/slider.types.ts": {
+      "plugin": 6
+    },
+    "packages/framework/esm-styleguide/src/carousel/testimonial-card/testimonial-card-stack.component.tsx": {
+      "tenant": 1
+    },
+    "packages/framework/esm-styleguide/src/containers/layout-grid/layout-grid.component.tsx": {
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/custom-overflow-menu/custom-overflow-menu.component.tsx": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/fields/dynamic-field.types.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/filters/filter-bar.component.tsx": {
+      "tenant": 2,
+      "editeur": 3
+    },
+    "packages/framework/esm-styleguide/src/hero-mosaic/hero-tile-card.component.tsx": {
+      "lieu": 1,
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/icons/icon-registration.ts": {
+      "location": 3
+    },
+    "packages/framework/esm-styleguide/src/icons/icons.tsx": {
+      "location": 4
+    },
+    "packages/framework/esm-styleguide/src/internal.ts": {
+      "site": 1
+    },
+    "packages/framework/esm-styleguide/src/master-detail/entity-detail-browser/entity-detail-browser.component.tsx": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/page-background/gradient-wave.component.tsx": {
+      "location": 12,
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/public.ts": {
+      "site": 1
+    },
+    "packages/framework/esm-styleguide/src/section/section-action.component.tsx": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/section/section.types.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/selections/index.ts": {
+      "tenant": 1
+    },
+    "packages/framework/esm-styleguide/src/selections/interactive-selector/interactive-selector.component.tsx": {
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/selections/select-popover/select.component.tsx": {
+      "tenant": 5
+    },
+    "packages/framework/esm-styleguide/src/sites/index.ts": {
+      "site": 14,
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/sites/site-activity-panel.component.tsx": {
+      "site": 19
+    },
+    "packages/framework/esm-styleguide/src/sites/site-applications-panel.component.tsx": {
+      "site": 9
+    },
+    "packages/framework/esm-styleguide/src/sites/site-banner.component.tsx": {
+      "site": 5
+    },
+    "packages/framework/esm-styleguide/src/sites/site-carousel.component.tsx": {
+      "site": 34
+    },
+    "packages/framework/esm-styleguide/src/sites/site-members-panel.component.tsx": {
+      "site": 18
+    },
+    "packages/framework/esm-styleguide/src/sites/site-panel-header.component.tsx": {
+      "site": 5
+    },
+    "packages/framework/esm-styleguide/src/sites/site-resources-panel.component.tsx": {
+      "site": 12,
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/sites/site-search-bar.component.tsx": {
+      "site": 4
+    },
+    "packages/framework/esm-styleguide/src/sites/site-settings-panel.component.tsx": {
+      "site": 27,
+      "espace": 2
+    },
+    "packages/framework/esm-styleguide/src/sites/site-tabbed-layout.component.tsx": {
+      "site": 9
+    },
+    "packages/framework/esm-styleguide/src/sites/site-tasks-panel.component.tsx": {
+      "site": 25,
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/sites/site.types.ts": {
+      "site": 21
+    },
+    "packages/framework/esm-styleguide/src/spinner/loader.component.tsx": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/toasts/toast.stories.tsx": {
+      "tenant": 1
+    },
+    "packages/framework/esm-styleguide/src/toasts/toast.types.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/top-bar/top-bar.component.tsx": {
+      "tenant": 2
+    },
+    "packages/framework/esm-styleguide/src/ui/app-header.tsx": {
+      "espace": 1
+    },
+    "packages/framework/esm-styleguide/src/ui/menu-list.tsx": {
+      "lieu": 1
+    },
+    "packages/framework/esm-styleguide/src/ui/modal.tsx": {
+      "patient": 1,
+      "espace": 1
+    },
+    "packages/framework/esm-theme/src/fonts.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-theme/src/index.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-theme/src/policy.ts": {
+      "catalogue": 1
+    },
+    "packages/framework/esm-theme/src/sanitize.ts": {
+      "lieu": 1
+    },
+    "packages/framework/esm-theme/src/skeleton/catalog.ts": {
+      "catalogue": 1,
+      "editeur": 2
+    },
+    "packages/framework/esm-theme/src/skeleton/color-math.ts": {
+      "editeur": 1
+    },
+    "packages/framework/esm-theme/src/skeleton/css-vars.ts": {
+      "site": 1
+    },
+    "packages/framework/esm-theme/src/skeleton/document.ts": {
+      "editeur": 1,
+      "tenant": 8
+    },
+    "packages/framework/esm-theme/src/skeleton/resolve.ts": {
+      "editeur": 1,
+      "lieu": 1
+    },
+    "packages/framework/esm-theme/src/skeleton/safety.ts": {
+      "catalogue": 3,
+      "lieu": 1
+    },
+    "packages/framework/esm-theme/src/theme-styles.ts": {
+      "editeur": 2
+    },
+    "packages/framework/esm-translations/src/translations.ts": {
+      "site": 1,
+      "location": 1
+    },
+    "packages/framework/esm-utils/src/dates/date-util.ts": {
+      "plugin": 3
+    },
+    "packages/framework/esm-vue-utils/src/composables.ts": {
+      "espace": 1
+    },
+    "packages/framework/esm-vue-utils/src/keys.ts": {
+      "plugin": 1
+    },
+    "packages/framework/esm-vue-utils/src/lifecycle.ts": {
+      "plugin": 3
+    },
+    "packages/framework/sdk/src/standalone.ts": {
+      "location": 2,
+      "catalogue": 1
+    },
+    "packages/framework/sdk/src/vue.ts": {
+      "plugin": 6
+    }
+  }
+}

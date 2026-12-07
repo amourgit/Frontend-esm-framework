@@ -1,6 +1,8 @@
 # Errata du document d'architecture — retrait du tenant (ADR-21)
 
-Le système tenant est **supprimé du framework** (commits `59b3f83` et `cfaa0d4`, `.changeset/retrait-tenant.md`) : **une instance EGEN est dédiée à une organisation**. La chaîne de périmètre est **instance → espace → site**. Le document « EGEN — Système de plugins, étude technique et architecture cible » n'a pas été réécrit : **cet errata fait foi** pour tous les passages ci-dessous (numéros de ligne du fichier à la date du 6 décembre 2026). Une réécriture du document lui-même est proposée à l'équipe, non faite.
+**Statut : ACCEPTÉ par l'équipe (6 décembre 2026).** Cet errata fait foi ; le document d'architecture n'est pas réécrit. Les trois points soumis à confirmation sont **confirmés** : (1) l'errata tient lieu de révision du document, (2) hiérarchie d'autorisation **instance → espace → site**, (3) événements : sujets **`egen.<pluginId>.<nom>`** et isolation par **compte NATS par plugin**.
+
+Le système tenant est **supprimé du framework** (commits `59b3f83` et `cfaa0d4`, `.changeset/retrait-tenant.md`) : **une instance EGEN est dédiée à une organisation**. La chaîne de périmètre est **instance → espace → site**. Le document « EGEN — Système de plugins, étude technique et architecture cible » n'a pas été réécrit : **cet errata fait foi** pour tous les passages ci-dessous (numéros de ligne du fichier à la date du 6 décembre 2026).
 
 Règle de lecture : partout où le document dit « tenant », lire **« instance »** (le plus haut niveau, jamais une valeur à résoudre ou à transmettre), sauf mention contraire ci-dessous.
 
@@ -59,11 +61,11 @@ Règle de lecture : partout où le document dit « tenant », lire **« instance
 | 1490 | En-tête `X-Egen-Tenant-Id` obligatoire | **Supprimé.** |
 | **1500** | Règle « Isoler par tenant : toute donnée est qualifiée par `tenant_id` » | **Supprimée** (une instance = une organisation). Remplacée par : isoler par **espace / site** quand le plugin déclare un périmètre. |
 | 1527 | CloudEvents : extension `tenantid` obligatoire | **Retirée.** |
-| 1528, 134, 354, **IN-06 (1804)**, **PM-15 (1796)** | Sujets `egen.<tenantId>.<pluginId>.<nom>` ; comptes NATS par tenant | Sujets **`egen.<pluginId>.<nom>`** ; isolation par **compte NATS par plugin** (à confirmer en phase 5). Le test d'IN-06 devient « isolation entre plugins ». |
+| 1528, 134, 354, **IN-06 (1804)**, **PM-15 (1796)** | Sujets `egen.<tenantId>.<pluginId>.<nom>` ; comptes NATS par tenant | Sujets **`egen.<pluginId>.<nom>`** ; isolation par **compte NATS par plugin** (**confirmé**). Le test d'IN-06 devient « isolation entre plugins ». |
 
 ## 6. Modèle d'autorisation OpenFGA (XIV.5)
 
-Lignes 7, 172, 352, 762, 1538 à 1622. Le modèle est à **réécrire sans le type `tenant`** avant la phase 4 (ADR-21, décision 4) :
+Lignes 7, 172, 352, 762, 1538 à 1622. Le modèle est à **réécrire sans le type `tenant`** avant la phase 4 (ADR-21, décision 4). La hiérarchie **instance → espace → site** est **confirmée** :
 
 - Hiérarchie : **instance → espace → site** (`space:<S>`, `site:<X>` ; objet `instance:<I>` ou `platform:default`).
 - `installed_in: [instance]` ; `plugin_enabled` / `plugin_blocked` héritent de l'instance (et non plus d'un `tenant`).

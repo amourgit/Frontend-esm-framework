@@ -29,7 +29,7 @@ La suppression prévue en décision 2 a été **réalisée par l'équipe** (comm
 
 - le mode `off` et la neutralisation par l'environnement (décision 2) ne sont plus nécessaires dans le framework ; la variable `EGEN_TENANT_MODE` du `.env.development` du Core doit disparaître avec le reste (à vérifier côté Core) ;
 - le test `no-business-code` interdit désormais « tenant » **partout** (le paquet n'existe plus) ; sa baseline est passée de 763 à 561 occurrences, dont 30 « tenant » (notes de migration et gestion d'un champ hérité) ;
-- les passages « par tenant » du document d'architecture ne font pas foi : voir l'[errata](../ERRATA-ADR-21-tenant.md), ticket par ticket.
+- les passages « par tenant » du document d'architecture ne font pas foi : voir l'[errata](../ERRATA-ADR-21-tenant.md), ticket par ticket, **accepté par l'équipe** (hiérarchie instance → espace → site ; sujets d'événements et comptes NATS par plugin confirmés).
 
 ## Signature
 

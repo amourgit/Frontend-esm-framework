@@ -24,6 +24,6 @@ Source normative : `../EGEN — Système de plugins étude technique et architec
 | [ADR-18](./ADR-18-stockage-des-assets-frontend.md) | Stockage des assets frontend | Accepté |
 | [ADR-19](./ADR-19-tableau-de-bord-d-observabilite.md) | Tableau de bord d'observabilité | Accepté |
 | [ADR-20](./ADR-20-base-de-travail----main--actuel-des-deux.md) | Base de travail : `main` actuel des deux dépôts | Accepté |
-| [ADR-21](./ADR-21-retrait-du-tenant.md) | Retrait du système tenant (exécuté ; [errata](../ERRATA-ADR-21-tenant.md)) | Accepté |
+| [ADR-21](./ADR-21-retrait-du-tenant.md) | Retrait du système tenant (exécuté ; [errata accepté](../ERRATA-ADR-21-tenant.md)) | Accepté |
 
 Tous les ADR sont acceptés et signés (ADR-21 : décision du 6 décembre 2026, case de signature à cocher). Réserves : ADR-17 (sauvegarde et scellement d'OpenBao à industrialiser) et ADR-19 (l'exception Grafana doit rester une décision explicite). Modèle pour tout nouvel ADR : Contexte, Décision, Conséquences, Signature.

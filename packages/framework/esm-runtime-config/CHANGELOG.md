@@ -1,5 +1,11 @@
 # @egen-civitas/esm-runtime-config
 
+## 0.2.0
+
+### Minor Changes
+
+- 3eb3df8: Liste publiée des clés (FW-21, règle C5) : `framework-configurables.json` généré depuis les définitions de clés (chemin, type, défaut, propriétaire, dynamique, version, `guarded`), exporté par le paquet, avec un générateur et un test de synchronisation. La règle ESLint interne `configurables-complete` et le contrôle `no-business-code` s'appuient dessus.
+
 ## 0.1.0
 
 ### Minor Changes

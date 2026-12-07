@@ -1,5 +1,13 @@
 # @egen-civitas/esm-app-shell
 
+## 5.0.1
+
+### Patch Changes
+
+- Reconstruit automatiquement : le shell embarque dans son bundle `@egen-civitas/esm-theme`, modifiés dans cette version. Sans cette republication, les apps continueraient d'exécuter l'ancienne copie.
+- Updated dependencies [cfaa0d4]
+  - @egen-civitas/esm-theme@3.0.0
+
 ## 5.0.0
 
 ### Major Changes

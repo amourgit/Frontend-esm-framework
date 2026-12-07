@@ -748,8 +748,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-channel@workspace:packages/framework/esm-agent-channel"
   dependencies:
-    "@egen-civitas/esm-agent-protocol": "npm:^0.3.0"
-    "@egen-civitas/esm-agent-testing": "npm:^0.3.0"
+    "@egen-civitas/esm-agent-protocol": "npm:^1.0.0"
+    "@egen-civitas/esm-agent-testing": "npm:^0.3.1"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
@@ -808,7 +808,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-agent-protocol@npm:^0.3.0, @egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
+"@egen-civitas/esm-agent-protocol@npm:^1.0.0, @egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-protocol@workspace:packages/framework/esm-agent-protocol"
   dependencies:
@@ -838,11 +838,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-agent-testing@npm:^0.3.0, @egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
+"@egen-civitas/esm-agent-testing@npm:^0.3.1, @egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-testing@workspace:packages/framework/esm-agent-testing"
   dependencies:
-    "@egen-civitas/esm-agent-protocol": "npm:^0.3.0"
+    "@egen-civitas/esm-agent-protocol": "npm:^1.0.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
@@ -938,7 +938,7 @@ __metadata:
     "@egen-civitas/esm-react-utils": "npm:^3.2.0"
     "@egen-civitas/esm-state": "npm:^1.0.4"
     "@egen-civitas/esm-styleguide": "npm:^7.8.1"
-    "@egen-civitas/esm-theme": "npm:^2.1.0"
+    "@egen-civitas/esm-theme": "npm:^3.0.0"
     "@egen-civitas/esm-utils": "npm:^2.0.1"
     "@egen-civitas/rspack-config": "npm:^3.2.0"
     "@internationalized/date": "npm:^3.8.0"
@@ -1706,7 +1706,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@egen-civitas/esm-theme@npm:^2.1.0, @egen-civitas/esm-theme@workspace:packages/framework/esm-theme":
+"@egen-civitas/esm-theme@npm:^3.0.0, @egen-civitas/esm-theme@workspace:packages/framework/esm-theme":
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-theme@workspace:packages/framework/esm-theme"
   dependencies:

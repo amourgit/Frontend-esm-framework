@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-agent-testing",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MPL-2.0",
   "description": "Simulateur de canal et utilitaires de test : faux serveur WebSocket pilotable par script (ordres signés, coupure, latence, doublons, message trop gros), faux navigateur, faux connecteurs.",
   "type": "module",
@@ -69,7 +69,7 @@
     "vitest": "^4.1.2"
   },
   "dependencies": {
-    "@egen-civitas/esm-agent-protocol": "^0.3.0",
+    "@egen-civitas/esm-agent-protocol": "^1.0.0",
     "happy-dom": "^20.6.0",
     "ws": "^8.21.1"
   }

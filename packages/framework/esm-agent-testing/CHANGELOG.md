@@ -1,5 +1,12 @@
 # @egen-civitas/esm-agent-testing
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [cfaa0d4]
+  - @egen-civitas/esm-agent-protocol@1.0.0
+
 ## 0.3.0
 
 ### Minor Changes

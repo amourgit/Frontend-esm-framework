@@ -78,7 +78,7 @@ let hadError = false;
 const skipped = [];
 
 for (const { dir, name, pkg } of packages) {
-  // Pas une librairie importable (ex. esm-app-shell) : rien à vérifier côté résolution de types.
+  // Pas une librairie importable (voir NOT_A_LIBRARY) : rien à vérifier côté résolution de types.
   if (NOT_A_LIBRARY.has(name)) {
     console.log(`\n=== attw: ${name} ===\nIgnoré : pas une librairie importable (voir NOT_A_LIBRARY dans scripts/shared/packages.mjs).`);
     continue;

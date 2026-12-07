@@ -45,8 +45,8 @@ const BUNDLER_ONLY = new Set([
   '@egen-civitas/esm-angular-utils',
 ]);
 
-// Les paquets qui ne sont pas des librairies importables (ex. esm-app-shell, bundle applicatif navigateur servi tel quel
-// par le CLI egen, sans point d'entrée JS) viennent de scripts/shared/packages.mjs : SKIP ici, comme dans verify-attw.
+// Les paquets qui ne sont pas des librairies importables (pas de point d'entrée JS) viennent de
+// scripts/shared/packages.mjs : SKIP ici, comme dans verify-attw.
 
 function run(cmd, args, opts = {}) {
   const result = spawnSync(cmd, args, { encoding: 'utf8', shell: true, ...opts });

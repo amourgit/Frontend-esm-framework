@@ -86,11 +86,3 @@ package-lock.json
 !.yarn/sdks
 !.yarn/versions
 
-# Playwright and e2e tests
-/test-results/
-/playwright-report/
-/playwright/.cache/
-e2e/storageState.json
-
-# Artefact natif construit pour l'e2e (H2)
-e2e/.artifact/

@@ -1,21 +1,20 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const CATEGORIES = ['framework', 'shell', 'tooling'];
+const CATEGORIES = ['framework', 'tooling'];
 
 /**
  * Paquets publiés qui ne sont PAS des librairies importables : aucun point d'entrée JS (`main`/`exports`)
  * volontairement. Les vérifications qui supposent une librairie (import réel, résolution des types) les ignorent.
  *
- * `esm-app-shell` : bundle applicatif navigateur (sortie rspack aux noms hashés), servi tel quel par le CLI egen,
- * et qui publie aussi ses sources de construction (`rspack.config.js`, `src/`, `tools/`) pour `egen build`.
- * Ces sources `.ts` font croire à attw qu'il s'agit d'un paquet typé dont l'import racine devrait se résoudre.
+ * (Le shell applicatif n'est plus développé ici : `@egen-civitas/esm-app-shell` est un peer de `egen`,
+ * fourni par chaque consommateur — npm par défaut, ou son propre fork.)
  */
-export const NOT_A_LIBRARY = new Set(['@egen-civitas/esm-app-shell']);
+export const NOT_A_LIBRARY = new Set();
 
 /**
  * Énumère tous les packages publiables du monorepo (private !== true),
- * dans packages/{framework,shell,tooling}/*.
+ * dans packages/{framework,tooling}/*.
  *
  * @param {string} rootDir racine du dépôt (contenant le dossier packages/)
  * @returns {{ dir: string, name: string, version: string, pkg: object }[]}

@@ -5,8 +5,7 @@
   "packageManager": "yarn@4.10.3",
   "workspaces": [
     "packages/framework/*",
-    "packages/tooling/*",
-    "packages/shell/*"
+    "packages/tooling/*"
   ],
   "resolutions": {
     "@types/react": "18.3.25",
@@ -23,13 +22,10 @@
     "storybook": "yarn workspace @egen-civitas/storybook storybook",
     "ci:publish-next": "changeset publish --tag next",
     "ci:publish": "changeset publish",
-    "release": "node scripts/ensure-shell-rebuild.mjs && changeset version && node scripts/sync-sdk-version.mjs && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install",
+    "release": "changeset version && node scripts/sync-sdk-version.mjs && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install",
     "verify:publint": "node scripts/verify-publint.mjs",
     "verify:attw": "node scripts/verify-attw.mjs",
     "verify:pack": "node scripts/verify-pack-install.mjs",
-    "e2e:build": "node e2e/build-artifact.mjs",
-    "e2e": "playwright test --config e2e/playwright.config.mjs",
-    "verify:targets": "node scripts/verify-build-targets.mjs",
     "verify:naming": "node scripts/check-naming.mjs",
     "verify:business-words": "node scripts/check-no-business-code.mjs"
   },
@@ -37,7 +33,6 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@changesets/cli": "^3.0.1",
     "@egen-civitas/egen": "workspace:*",
-    "@playwright/test": "^1.55.1",
     "@swc/core": "1.15.21",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.8.0",
@@ -54,7 +49,6 @@
     "eslint": "^8.57.0",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-jest-dom": "^5.5.0",
-    "eslint-plugin-playwright": "^1.8.3",
     "eslint-plugin-react-hooks": "^4.6.2",
     "eslint-plugin-testing-library": "^7.1.1",
     "fake-indexeddb": "^4.0.2",

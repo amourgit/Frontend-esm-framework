@@ -13,7 +13,7 @@ import {
 const resolved: ResolvedTheme = {
   styles: defaultThemeStyles,
   checksum: 'abc123',
-  sources: { scope: 'tenant:uob', theme: 'uob', version: 4, overridden: false, user: 'none' },
+  sources: { scope: 'instance:uob', theme: 'uob', version: 4, overridden: false, user: 'none' },
 };
 
 function res(status: number, body?: unknown, headers: Record<string, string> = {}): Response {
@@ -58,7 +58,7 @@ describe('parseResolvedTheme', () => {
 });
 
 describe('fetchTheme', () => {
-  it('appelle /api/theme en GET, même origine, sans tenant ni utilisateur', async () => {
+  it('appelle /api/theme en GET, même origine, sans identité (ni utilisateur ni périmètre)', async () => {
     const f = vi.fn().mockResolvedValue(res(200, resolved, { etag: '"v4"' }));
     const r = await fetchTheme({ fetch: f });
     expect(r).toMatchObject({ status: 200, etag: '"v4"' });

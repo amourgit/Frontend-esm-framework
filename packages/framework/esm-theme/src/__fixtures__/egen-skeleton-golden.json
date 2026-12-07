@@ -97,7 +97,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "ec26b1bae608dc937a84c36c6f10fb7f747c8f94074e1efac06e9f10cae06e57",
+      "documentSha": "139122090c8534d364cddd41506d2bd0e9f2cecd4d2acf97239aad9d25b1aa30",
       "variablesSha": "030fc2329e2843bd725f3db13a5a4cb6022c6181f3011523bb8635f1749c54da"
     },
     "modern-minimal": {
@@ -195,7 +195,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "e89bf4d547ea3849522e43df9b1850af5ebd0b0cebf42e082204d75df5832321",
+      "documentSha": "cf099368775f12ee7ee8e235e93745061470f464201241c919f7dffd683711df",
       "variablesSha": "db3386c2c21c45bb4a255a0872d00a1f6abeea858d27a63c6d6cd1a66dc0f08e"
     },
     "violet-bloom": {
@@ -293,7 +293,7 @@
           "spacing": "0.27rem"
         }
       },
-      "documentSha": "874173b872d3bc1e4656db4b57dbe60022abbf9c7238551fe0e7a24594a4aaed",
+      "documentSha": "4a90e889372e963d7f573ba455aaa82cb685a59513024ced8e7cfa8c98dc2247",
       "variablesSha": "160acf19f5d15542aab8506aac79412f0ff3d671284c0cf392b2683b31c91ed7"
     },
     "t3-chat": {
@@ -391,7 +391,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "b723a846b2e33db2ac9ab9a49991b2ac8a0bb25153aeb4de905c6724b2c73297",
+      "documentSha": "e051b6449b9e2c44c17f3b7be89653f1d23f290ac09531cb5be81750736ba300",
       "variablesSha": "320036edd07914833bad1a6615e2fa01f4563fdcd240c65f072187f87ff89758"
     },
     "twitter": {
@@ -489,7 +489,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "7fecb89bd8c2fd87ed3cabfdbe84302537815da45c8f7545dbfb9e740722949f",
+      "documentSha": "7204e77a2377443abdf411a9ddba44e6ad5e04a930a7b1b34b62626f656ef185",
       "variablesSha": "ee307081ce404a12ef140f119f96e171ca54598aee8848d4492db818296832d6"
     },
     "mocha-mousse": {
@@ -587,7 +587,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "4dcb1ae3229a2c080aedf835da00db1dd90b92cae2dc6f64df7def74b5a09ea1",
+      "documentSha": "d34a1aafe5541f0955b34b22e581a22197c5a6100e9fc1e199c6cf479a03f620",
       "variablesSha": "6a662ee42b175a491e03a5864a81a436907ee97dd76ec888134551c49e0d60d7"
     },
     "bubblegum": {
@@ -685,7 +685,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "f7de63c0d44f51fa4c6bb4eb57e4de3f4bfbbab961e2f4260e35a54f344c3080",
+      "documentSha": "64d1ea58e9887abca9c14525659d5dc3a0dd62404e02f25a37bdb98f4cc75a33",
       "variablesSha": "13a20952f992256884efd852da5d0ffc6bbfde1bb11ad6a644a487132b269aec"
     },
     "amethyst-haze": {
@@ -783,7 +783,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "79e295b6540f42b6d125bcbeb35ff11a5a45e0c0306ba5f798048c3436637c3d",
+      "documentSha": "47e5b309ec78c212c5588a7cd702a562b1208f43b0f815ac763265ce98a1d77b",
       "variablesSha": "5b3897d47f7cf4745f786e88a6cf18088651e372428ad64ada87785a7cb4bc56"
     },
     "notebook": {
@@ -881,7 +881,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "c2b6b04e1b236d1bde56f3faeff5f0805cf858671d1cfaacdff0cc05ecab1685",
+      "documentSha": "c979ac790fd5630b9016821e4805f378e3085f386b1291bc615bb3b35168a6ba",
       "variablesSha": "d5ef5e5eeed6c2f09104ee821840e7787d7cbae49d1aea254dbc9f859ae15e7e"
     },
     "doom-64": {
@@ -979,7 +979,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "da7169793ff2531f1ab47c0fa72a9ef5aa3993b3129ec088337755ba9a1fcac1",
+      "documentSha": "79ea3b81a0f20dfeac0665ef6b81bfa94bb1ca0b1a00231740103d64bd59b375",
       "variablesSha": "747690309a12d5b89e7aaa8e12e3329b14a4f6520157f1113c11bcf593aabebd"
     },
     "catppuccin": {
@@ -1077,7 +1077,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "4892bb23224a48d1c4e3000178f259c374af6f98e261b8a5a406b2d897343410",
+      "documentSha": "bdbab4401d814165b9138d5a3a270b223de8f50bf607727acd6537637cc0144f",
       "variablesSha": "4851672bf1197dd2f87044fabcbc0c22f5ef9487a0bb34166913b5bf13cc738f"
     },
     "graphite": {
@@ -1175,7 +1175,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "abdbf9ca810cd0ee326bb24bc4bd014d0aba54be92873e5b03c0227f9d8701d0",
+      "documentSha": "30c2b0770275613bbafe084169c639d635ef4dd5220b57a1d4b6da109d174a3e",
       "variablesSha": "0fc5abdefb19f7f36058021db8972d9ca3703f8a65ffcf1dfc142f9e2789e32a"
     },
     "perpetuity": {
@@ -1273,7 +1273,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "5cd4e2f6c1a4b7928e6cd96549ad9afbc3c95a3ad540292fc81f4ef34a9fff36",
+      "documentSha": "f2bccddc4a782b81c16e5690495ddfa925dedcbde1ce8665188c08491144f380",
       "variablesSha": "abc8b2ca5041475a406fd8677d17be444b8ce2e6f1552df4dd07278e417f1b52"
     },
     "kodama-grove": {
@@ -1371,7 +1371,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "759ff5eb76d744ff40e9b5f40a7f16a807b72cbc9c65c84cde3e0bbc711f5885",
+      "documentSha": "9f36841364a17b2c34af0907870e19633699f0e63dda8a41a01c5b216de2acf6",
       "variablesSha": "b7ba2ac37230b731af08f1dd3c07e5321f502b20162863d85a7379686e5181da"
     },
     "cosmic-night": {
@@ -1469,7 +1469,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "07b9f199eb356274333cd69cdf9a3c15a92e54069192cc7b53026013891ffa0d",
+      "documentSha": "e3096948ed967c7edf1f2ae85331fcd25043088d97928dc262faed7582113750",
       "variablesSha": "6ca16909f9c1b3bcad4488bc8476f846c2ef3d2ad50d6e5f872bb9cd7011eac8"
     },
     "tangerine": {
@@ -1567,7 +1567,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "cd213293685ca95d86b3fe3d99e01d314077753f44cc5fe0d743a9e69017a309",
+      "documentSha": "737275f3ddc3b4eff60621fab85e9e71820767b8c8f0d3e1425fb5b1b7cf9bad",
       "variablesSha": "14501bce26fe4929c06ca4cf720c35af21bff5e52a806b17101253e3515e4953"
     },
     "quantum-rose": {
@@ -1665,7 +1665,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "221108b336608d948c2a6903e28ccab8c26f60a0c6c104634612b7c96437d737",
+      "documentSha": "7c07f8012e8a0caae414de97c5352055cda2d5192240afe74bbc630f2738ae75",
       "variablesSha": "1042fdb18974b1b5f6d6b7f83fdfc6ef7cf812de0ace3d0fa00e320a941e214d"
     },
     "nature": {
@@ -1763,7 +1763,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "7aac70552769e9912f8994dac85b254a9471da8ab603b1446d35359bdcba3192",
+      "documentSha": "3f91089da1d098d8e4bbeec6a4e323b069e3d514b099e76e130f43add0012e42",
       "variablesSha": "f1886d647db14a97ce3accb2729e0599eda81d49c28feb20dee286829dcdb439"
     },
     "bold-tech": {
@@ -1861,7 +1861,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "21ecce42ee9527692816a6f5751d0d562ceccc74cd4d95f8fadbc039109f9474",
+      "documentSha": "34da234776b67e97545179c0a44e5ecedb8f6f8ebf04818900fae2da7ce4a6c5",
       "variablesSha": "0cef1f40b93747bc5c8a406437945baaf69540e8d2f676b0917e1c67d56b37db"
     },
     "elegant-luxury": {
@@ -1959,7 +1959,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "02d525861bca370f82b31c19bf0fb1671cffd8db1a91f94024ab003a442e9e95",
+      "documentSha": "9a6042705e8fc56df0c47b4ab4ab58c657dc39be7dc9fbdd9e564310b74c7852",
       "variablesSha": "a3dec708ab83c3335647782cbaad8b5527daa3425ee167e78471ede456e3aa53"
     },
     "amber-minimal": {
@@ -2057,7 +2057,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "8d420ba32f2f9b7ba978dd35638a7b0d5f2d487ebd6d1a75bcc2b14a7f627cd0",
+      "documentSha": "bd6ea5406921127782eaeb9385c8a285ac96a8c3f1d20e7e57a1e43a6d75d8e9",
       "variablesSha": "166444bd1633013306377ac0da03509732d4847ab4ccd960a61ad08d0583f3f7"
     },
     "supabase": {
@@ -2155,7 +2155,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "ddbe61b217e5af1b402b8b273576aed6fe8629a1cf2136cb24976ff4d8df23d8",
+      "documentSha": "7985e9bac28e5e780b31aed39fb0ff61513cc4cac81e66d4df57b993ed8cf79f",
       "variablesSha": "dee9733e88c574b8728841c21f439f5b1cb403007c83d9f5f695558ff386fc7b"
     },
     "neo-brutalism": {
@@ -2253,7 +2253,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "a24b8f1eb8e2c2d9ce42464ce8cec57799eef27c4bbef2b351f26a79fe2bb7a3",
+      "documentSha": "04f17b6e7062d73f32b5960bfe01f06676ce66c8d8f4c7a1355d8656ba0608b4",
       "variablesSha": "f3b3005982f33cf93193e6aaf94b41e93b0f2ce7f8d0a9e8bb493a350809ca19"
     },
     "solar-dusk": {
@@ -2351,7 +2351,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "7120feead60451acc169d88d46b1e5b333dbe5613ebaf2f8c2c89232ad7d6362",
+      "documentSha": "6bf1e672cc64ea96811d5d9a1c5eb3a19caa99d1d05337790c8d6e26a888e1bd",
       "variablesSha": "468196d08168986e6478b44e0846ef9b3fcb6a443eb6d2810ebc941555d18e5b"
     },
     "claymorphism": {
@@ -2449,7 +2449,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "efcd76a09a038009e16f37cc068e578afad1ca9a30fa6a3ca3fd8897712f0773",
+      "documentSha": "18e4eba5abf8d196b717a3b73b516b4088e5b4fda4189c61838bc2bd7d74d44b",
       "variablesSha": "4bff2b67d9b9646f31fe9c81450824c1ba87d3a9e98a07066eb983675da027fa"
     },
     "cyberpunk": {
@@ -2547,7 +2547,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "a9b438ec3c3985e85fe9c0ac26723503ab416e5ec300b7ce96ff60aef367bf4e",
+      "documentSha": "0a3c53c6651e7333e3e33addef8f245f94ba282e83715892a6cbb36a3556fd5a",
       "variablesSha": "5b2c3788944c49ffcaae9cda9bb62f171371b43cba9b79d46e6244a226c8a785"
     },
     "pastel-dreams": {
@@ -2645,7 +2645,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "7e727e9a096d94fd3ca159d091f40a82e932feeddcdcb6f27aa428933cb83274",
+      "documentSha": "3f3b49b4168895685550f68215db9687bdad57ec512c346baaefa8c094c6605b",
       "variablesSha": "0a52ab6c33fd939a6ec479af23853b4c9843cbd887b397f2195a893d8aba190d"
     },
     "clean-slate": {
@@ -2743,7 +2743,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "ea677fa08e0f01af5bd1a364c1b33a4aa00f8d3159ae50c5910738b9acb6153c",
+      "documentSha": "fa19d362d32e15e06f4d4ec22341f1b98870123dade0be4ab23f19197e833b99",
       "variablesSha": "b80771b99989d481f9d8630977e3649ed23437dd3ef7074dcd77d4386ce02898"
     },
     "caffeine": {
@@ -2841,7 +2841,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "13264cde44f9319f1ac50c0e8004de17a1c9436d6f8cb0579972b293338016b6",
+      "documentSha": "778e05cc873d89d5b838bec8bb959ae5a39ac278b786a1f80b4104b5d354abfd",
       "variablesSha": "cb70f1e4f507378b2f4eb8aa25a968c38aa765bc05b1aee78ffaee5e9e53cd3c"
     },
     "ocean-breeze": {
@@ -2939,7 +2939,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "d340e95c3ba59a61c8b9a9ba20c8b096b413af2974d837300ff8fc58d28c2b77",
+      "documentSha": "97b8b4b17c3cddeb23771cd5d1a8d859418345f1f1115055764f55371c152a95",
       "variablesSha": "65b1a8dcfe8fd341c3aad0f228d8cdf370576dbc6f952f8535fce5af2c4c1d68"
     },
     "retro-arcade": {
@@ -3037,7 +3037,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "14ad41f8db55175b5764760cb1c5a29f6b38538842fa8cba6cfb2d178c7ee223",
+      "documentSha": "ffcc0465351e4db0f850a8cf03db7e3f1646b74f8d895054ab8ab66236531142",
       "variablesSha": "6b455d7cf3caad1a43e51d64dd1f330285c6730ab4b5edd571152e11150ae7a9"
     },
     "midnight-bloom": {
@@ -3135,7 +3135,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "f1b54026d1c13983ba79396b3790d79c65a73057dde9d4b053a049534e296d7d",
+      "documentSha": "f99cf36c73e450e695afef91156810511cff1cbf15c1c3aafa0082bf87c4bec5",
       "variablesSha": "7a35f0f32bb7f839329713c8bb11e20f8dadf002f38ab515796bbc716ee8bed8"
     },
     "candyland": {
@@ -3233,7 +3233,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "b803630271531a87ae2834ad56db11cb1580051b320e74843964e6c2155932d9",
+      "documentSha": "0af76fb9e0ad2455bcae5060a964f35b9f077b531a6e1f8f5ffb4e8af6310799",
       "variablesSha": "7691810cfe973f188362f44626e46361fb5bc26c2d4d11cf682741cff8d4999c"
     },
     "northern-lights": {
@@ -3331,7 +3331,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "0e79f211df8133c15618425e3b65f1a3e7ed01a9ed3eaf54908a437cddbe9065",
+      "documentSha": "38d70949e83cc74fb50da5280013f98ac90b3ce19c099f30e1b66321428b7445",
       "variablesSha": "a38677e702bcdb0b2b93228799223a01869fe1bb584a2522546e340fe28e2c4b"
     },
     "vintage-paper": {
@@ -3429,7 +3429,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "a39a65f6b39379620ffb6c6a401557598c9ed4e3777f7733a9cf3d899a035ae6",
+      "documentSha": "1d46c0fd14ae821026eac96c54fe37eeb8b586ae9e96eef89c61a019e7170235",
       "variablesSha": "1756986c7929e8e434f6ddf1f9fc4659e73c4330b134a1ae1da85d2e3f4d8293"
     },
     "sunset-horizon": {
@@ -3527,7 +3527,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "e1a2f7a00799ab96432d6886becf2445753b01cd5c2bbaf8ab99ca4b29ddc28f",
+      "documentSha": "054d1bd56ccbeb16bee7ffdcba01b0bb1e2c02aca8a1975371d6049b5accf90f",
       "variablesSha": "15086a00198bb99e53170675e188ba69aaa04b535408842c99700db9adeaa2c4"
     },
     "starry-night": {
@@ -3625,7 +3625,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "0191977612a7846651e0569c8ada1c91676df8af81490b4a86d95b7ac71577d6",
+      "documentSha": "995ac30d2423058b171a408dbc7c4e09a9dbaf98bc126ae1a6fa436ed2ffe5b8",
       "variablesSha": "da0bea4dff00deb9c4c83852018289cab17af8ed89434e985c2cb151735e21e3"
     },
     "claude": {
@@ -3723,7 +3723,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "d3deceee1fea3ee14d7c5d6636f855416390b1078db4e657d25c90abe1902e84",
+      "documentSha": "bdbf42afbe62912ea4a9ac657b22cecb0d9074fdad3e4fa218e98fa92ffe2caf",
       "variablesSha": "f45175661ae749aad3009ace357e009a0ffe8ff3e8f41a62832a6bad477f789e"
     },
     "vercel": {
@@ -3821,7 +3821,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "225dcf0a6aef895ee1e2b1d5cbe5f788627a5b1559d7aa368dbd2ee6be39ec5c",
+      "documentSha": "154c1e6b2e1f02ce69c206c550e6093fb00e595996248d2c430f42cb1e8559b5",
       "variablesSha": "146082c8bb2903c21dae2b40dbc98767cb0ed9370133f185371b7c92cd3a8741"
     },
     "darkmatter": {
@@ -3919,7 +3919,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "52a9c34e053a9823ba2e9a07fb42a1af744552e7d72bb37e81e6680111cfd145",
+      "documentSha": "00ea6eb0c3c88b8968ed6c3742af1c29e10f65d291b01c151900dfea9b353090",
       "variablesSha": "565888cf3c714b1de685c6f84d811b1a732217f0cd0ac48c04b17aaf4095f4de"
     },
     "mono": {
@@ -4017,7 +4017,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "4797e2a0eb52330df7211252f0a8030e468d0d65829672d83057a250f4415831",
+      "documentSha": "0bf3bc5ac00d54bcce25385ddee3058b1f77ecd2bd7d2bb112c9e273a73684c1",
       "variablesSha": "7b0db1489838981bf57d4d47c34f427505a3e0f14ddbf8589089a544c149664b"
     },
     "soft-pop": {
@@ -4115,7 +4115,7 @@
           "spacing": "0.25rem"
         }
       },
-      "documentSha": "5502219ef1f1d699079ef1fd7cccdae6af847eb0b541440ef079bf06d9eea501",
+      "documentSha": "0d7fc96edaefddc8875ec227ea0c0217c7ff65523a288d1e004d7336817e734e",
       "variablesSha": "659670c1533591a7e33da8b603d5415a373bf3f1e807325c16c28b0dc5c7ec06"
     },
     "sage-garden": {
@@ -4213,7 +4213,7 @@
           "spacing": "0.23rem"
         }
       },
-      "documentSha": "8213f2474f3ce1f50067f7de0661d9cb91b857f843a4957b0b3d9d55431a88bc",
+      "documentSha": "dde104a52a00c4f4faba5fed7c46348d80794a456e603fb682003c170df28a50",
       "variablesSha": "7c7654c86ec98a1c5cea2c2cf1551f6669ec07151ca4d486dc54ecbdcc72e92b"
     }
   },
@@ -4223,7 +4223,6 @@
         "meta": {
           "name": "default",
           "version": "1.0.0",
-          "tenantId": "default",
           "priority": 1,
           "extends": null,
           "naming": "tokens.<groupe>.<chemin> → --<groupe>-<chemin> (kebab-case) ; les clés de light/dark → --<clé>."
@@ -5615,7 +5614,6 @@
         "meta": {
           "name": "violet-bloom",
           "version": "1.0.0",
-          "tenantId": "default",
           "priority": 1,
           "extends": null,
           "naming": "tokens.<groupe>.<chemin> → --<groupe>-<chemin> (kebab-case) ; les clés de light/dark → --<clé>."
@@ -7007,7 +7005,6 @@
         "meta": {
           "name": "cyberpunk",
           "version": "1.0.0",
-          "tenantId": "default",
           "priority": 1,
           "extends": null,
           "naming": "tokens.<groupe>.<chemin> → --<groupe>-<chemin> (kebab-case) ; les clés de light/dark → --<clé>."

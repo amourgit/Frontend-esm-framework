@@ -76,7 +76,7 @@ describe('politique : groupes de tokens personnalisés', () => {
 });
 
 describe("clés d'extension de premier niveau", () => {
-  const ext = { billing: { plan: 'pro', seats: 12 }, 'x-tenant': ['a', 'b'] };
+  const ext = { billing: { plan: 'pro', seats: 12 }, 'x-org': ['a', 'b'] };
 
   it('conservées avec avertissement ; noms et contenu contrôlés', () => {
     const r = validateThemeStyles(base(ext));

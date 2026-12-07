@@ -30,9 +30,15 @@ export type RunState =
 
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped';
 
+/**
+ * Exécution d'un script par l'agent.
+ *
+ * Retrait du multitenancy (ADR-21) : le champ `tenant` a été supprimé de `Run`. Une instance EGEN est dédiée à une seule
+ * organisation ; un run n'a donc plus de périmètre « tenant » à porter. CONTRAT BACKEND : ne plus attendre ni émettre
+ * `tenant` dans un `Run`.
+ */
 export interface Run {
   runId: string;
-  tenant: string;
   userId: string;
   /** Onglet auquel le run visuel est lié. */
   clientId: string;
@@ -155,7 +161,12 @@ export interface Script {
   version: number;
   title: string;
   owner: string;
-  visibility: 'private' | 'team' | 'tenant';
+  /**
+   * Portée de partage du script : `private` (son auteur), `team` (son équipe), `instance` (tous les utilisateurs de l'instance EGEN).
+   * Retrait du multitenancy (ADR-21) : la valeur `'tenant'` est devenue `'instance'`, une instance étant dédiée à une organisation.
+   * CONTRAT BACKEND : lire et écrire `instance` à la place de `tenant` ; la valeur `tenant` n'est plus acceptée.
+   */
+  visibility: 'private' | 'team' | 'instance';
   needsReview?: boolean;
   parameters: ScriptParameter[];
   /** Étapes rejouables, avec cibles à critères multiples. */

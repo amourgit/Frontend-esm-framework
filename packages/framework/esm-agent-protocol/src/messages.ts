@@ -50,7 +50,10 @@ export interface SessionHelloPayload {
   resumeSessionId?: string;
 }
 
-/** Instantané du contexte EGEN : utilisateur, tenant, route courante, ce qui est à l'écran. */
+/**
+ * Instantané du contexte EGEN : utilisateur, route courante, ce qui est à l'écran.
+ * (Retrait du multitenancy, ADR-21 : le contexte ne porte plus de notion de tenant ; une instance EGEN est dédiée à une organisation.)
+ */
 export interface ContextUpdatePayload {
   revision: number;
   context: unknown;

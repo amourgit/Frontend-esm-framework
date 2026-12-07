@@ -10,7 +10,7 @@ const custom: ThemeStyles = {
 const resolved = (styles: ThemeStyles = custom, extra: Partial<ResolvedTheme> = {}): ResolvedTheme => ({
   styles,
   checksum: 'sum1',
-  sources: { scope: 'tenant:uob', theme: 'uob', version: 2, overridden: false, user: 'none' },
+  sources: { scope: 'instance:uob', theme: 'uob', version: 2, overridden: false, user: 'none' },
   ...extra,
 });
 const ok = (body: unknown, etag = '"e1"') => new Response(JSON.stringify(body), { status: 200, headers: { etag } });

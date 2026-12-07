@@ -23,12 +23,20 @@ import { BASE_STYLE_KEYS, resolveModeStyles, resolveTheme } from './resolve.js';
 
 export const EGEN_TOKENS_VERSION = '1.0.0';
 
+/**
+ * Métadonnées du document de jetons.
+ *
+ * Retrait du multitenancy (ADR-21) : le champ `tenantId` a été supprimé du format. Une instance EGEN est dédiée à une
+ * organisation, son thème n'a donc plus de tenant à identifier. `buildEgenTokensDocument` n'émet plus `tenantId` et écarte
+ * celui que porterait un thème déjà stocké. CONTRAT BACKEND : ne plus attendre ni persister `meta.tenantId`.
+ * Conséquence : les `documentSha` de `__fixtures__/egen-skeleton-golden.json` ont été recalculés (le document n'a plus `tenantId`) ; la
+ * parité avec Tweakcn porte sur tout le reste du document.
+ */
 export interface EgenTokensMeta {
   name: string;
   version: string;
   author?: string;
   description?: string;
-  tenantId?: string;
   priority?: number;
   extends?: string | null;
   naming: string;
@@ -64,12 +72,14 @@ function orderTokens(tokens: TokenTree): TokenTree {
 
 export function buildEgenTokensDocument(styles: ThemeStyles, meta: Partial<EgenTokensMeta> = {}): EgenTokensDocument {
   const resolved = resolveTheme(styles);
-  const storedMeta = isPlainObject(styles.tokens?.meta) ? (styles.tokens!.meta as Record<string, unknown>) : {};
+  // `tenantId` hérité d'un thème stocké avant le retrait du multitenancy (ADR-21) : écarté, jamais ré-émis.
+  const { tenantId: _legacyTenantId, ...storedMeta } = isPlainObject(styles.tokens?.meta)
+    ? (styles.tokens!.meta as Record<string, unknown>)
+    : ({} as Record<string, unknown>);
   return {
     meta: {
       name: 'EGEN theme',
       version: EGEN_TOKENS_VERSION,
-      tenantId: 'default',
       priority: 1,
       extends: null,
       ...storedMeta,

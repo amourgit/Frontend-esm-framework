@@ -163,7 +163,7 @@ describe('JournalEvent et CapabilityDescriptor', () => {
 
 describe('Script, ScriptParameter, Tutorial', () => {
   it('Script', () => {
-    expectTypeOf<Script['visibility']>().toEqualTypeOf<'private' | 'team' | 'tenant'>();
+    expectTypeOf<Script['visibility']>().toEqualTypeOf<'private' | 'team' | 'instance'>();
     expectTypeOf<Script['parameters']>().toEqualTypeOf<ScriptParameter[]>();
     expectTypeOf<Script['steps']>().toEqualTypeOf<ScriptStep[]>();
     expectTypeOf<Script['meta']>().toEqualTypeOf<{

@@ -52,7 +52,11 @@ export const TARGET_IDENTIFYING_KEYS = ['declaredId', 'ref', 'role', 'name', 'la
 /** Imbrications maximales de `within`. */
 export const MAX_TARGET_DEPTH = 3;
 
-export const SCRIPT_VISIBILITIES = ['private', 'team', 'tenant'] as const;
+/**
+ * Portées de partage d'un script. Retrait du multitenancy (ADR-21) : `'tenant'` est devenu `'instance'` (tous les utilisateurs
+ * de l'instance EGEN dédiée) ; `'tenant'` est désormais refusé par la validation.
+ */
+export const SCRIPT_VISIBILITIES = ['private', 'team', 'instance'] as const;
 export const SCRIPT_PARAMETER_TYPES = ['text', 'number', 'date', 'choice', 'reference', 'file'] as const;
 export const SCRIPT_CONDITIONS = ['ui-field-absent'] as const;
 export const OBSERVATION_KINDS = [

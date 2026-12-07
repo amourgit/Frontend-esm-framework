@@ -12,7 +12,7 @@
 | P2 | **Règle d'or** : le SDK ne relaie que ce dont le Core est lui-même la source (état d'interface, services propres). Pas d'identité, de droits, de jeton, d'appel API relayés | `capabilities.ts:63-69`, doc 17 §2 |
 | P3 | **Aucun droit implicite** : droits effectifs = demandé ∩ approuvé par l'opérateur ; refus explicite et traçable | `effectiveGrants` (`manifest.ts:96`) |
 | P4 | **Un contrat, plusieurs modes d'exécution** : même API en `native`, `embedded`, `webcomponent`, `standalone` ; ce qui n'existe pas dans un mode échoue de façon **typée**, jamais en silence | cahier §9 ; constat Luigi (`03 §12`) |
-| P5 | **Additif** : l'existant (`connectToEgen`, `EgenClient.{tenant,locale,navigation,events,notifications,dialogs,flags,config,telemetry,lifecycle,extensions}`) reste valide ; les nouveautés sont des capacités nouvelles ou des méthodes ajoutées | plan de migration (`11`) |
+| P5 | **Additif** : l'existant (`connectToEgen`, `EgenClient.{locale,navigation,events,notifications,dialogs,flags,config,telemetry,lifecycle,extensions}`) reste valide ; les nouveautés sont des capacités nouvelles ou des méthodes ajoutées | plan de migration (`11`) |
 | P6 | **Sécurité backend autoritaire** : aucune capacité du SDK n'est une garantie d'accès aux données métier | cahier §7.3, §7.10 |
 | P7 | **Pas un second Shell** : le SDK ne rend aucun composant d'interface partagé ; il ne stocke pas d'état métier | cahier §12 |
 
@@ -72,7 +72,7 @@ export interface EgenApp {
 }
 ```
 
-Compatibilité : `EgenClient` expose déjà `tenant`, `locale`, `extensions`, `navigation`, `events`, `notifications`, `dialogs`, `flags`, `config`, `telemetry`, `lifecycle` `[CODE]` (`client.ts`, membres lignes 85-133). `EgenApp.context.tenant` / `EgenApp.ux.notifications` / `EgenApp.ux.dialogs` sont des **alias** vers ces membres.
+Compatibilité : `EgenClient` expose déjà `locale`, `extensions`, `navigation`, `events`, `notifications`, `dialogs`, `flags`, `config`, `telemetry`, `lifecycle` `[CODE]` (`client.ts`, membres lignes 85-133). `EgenApp.context.tenant` / `EgenApp.ux.notifications` / `EgenApp.ux.dialogs` sont des **alias** vers ces membres.
 
 ### 1.4 Modèle d'erreur commun `[PROPOSÉ]` (étend `ERROR_CODES`, `constants.ts:35-45`)
 
@@ -162,7 +162,7 @@ export type NavigationResult =
 
 | Niveau (cahier §7.3) | Contenu | Capacité | Statut |
 |---|---|---|---|
-| Global | `tenant`, `locale` | `tenant@1`, `locale@1` | **EXISTANT** (`get`, événement `change`) |
+| Global | `locale` | `locale@1` | **EXISTANT** (`get`, événement `change`) |
 | Application | `app.{name, version, route, mode}` (local) ; `config` publique | `config@1` | ÉTENDU |
 | Navigation | `route` courante (chemin, requête, titre) en lecture seule | `navigation@1` (`current`) | NOUVEAU |
 | Session | **non inclus** (P2) : ni identité, ni droits, ni jeton. Les apps les obtiennent de leurs sources (Keycloak, backends) | — | **tension avec cahier §7.3 → D-01** |
@@ -180,7 +180,6 @@ export interface ContextChannel<T = unknown> {
 }
 export interface ContextMeta { source: string; ts: number; version: number }
 export interface ContextAPI {
-  tenant: { get(): Promise<{ id: string | null }>; onChange(h: (v:{id:string|null})=>void): Unsubscribe };  // EXISTANT
   route: { get(): Promise<RouteInfo>; onChange(h: (r: RouteInfo)=>void): Unsubscribe };                     // NOUVEAU
   channel<T = unknown>(namespace: string): ContextChannel<T>;                                               // NOUVEAU
 }
@@ -188,7 +187,7 @@ export interface ContextAPI {
 
 - **Grants** (même syntaxe de motifs que `events`) : `context: { read: ["core.*","app.dossier.*"], write: ["app.mon-app.*"] }` ; l'espace `core.*` est **réservé au Shell** (lecture seule pour les apps) ; une app ne peut écrire que sous `app.<moduleName>.*`.
 - **Plafonds** (analogues aux limites existantes) : valeur JSON ≤ **8 Kio** (comme `config`), ≤ 50 canaux par app, pas de fonctions ni de binaire ; clés validées comme les sujets d'événements (`isTopic`).
-- **Durée de vie** : mémoire du Shell uniquement ; effacé à la fermeture de l'app émettrice (`bye`) ou au changement de tenant. Jamais persisté.
+- **Durée de vie** : mémoire du Shell uniquement ; effacé à la fermeture de l'app émettrice (`bye`) ou à la déconnexion de l'utilisateur. Jamais persisté.
 - **Isolation** : lecture limitée aux motifs approuvés ; un canal non accordé ⇒ `DENIED`.
 - **Écart voulu avec Luigi** : Luigi pousse le contexte *du nœud* à chaque iframe (JSON dupliqué, `01 §5.2`) ; ESM n'envoie que ce qui est **demandé et approuvé**.
 
@@ -357,9 +356,9 @@ export interface StorageArea {
 }
 ```
 
-- **Portée** : clé réelle = `egen:<tenantId>:<moduleName>:<scope>:<key>` ; l'app ne peut **ni lire ni énumérer** une autre app ou un autre tenant.
-- **Plafonds proposés** : valeur ≤ 256 Kio, quota ≤ 1 Mio par app et par tenant ; dépassement ⇒ `QUOTA_EXCEEDED`.
-- **Nettoyage** : à la déconnexion et au changement de tenant (`tenant` change) ; à la révocation de la capacité ; l'opérateur peut purger par app.
+- **Portée** : clé réelle = `egen:<moduleName>:<scope>:<key>` ; l'app ne peut **ni lire ni énumérer** une autre app.
+- **Plafonds proposés** : valeur ≤ 256 Kio, quota ≤ 1 Mio par app ; dépassement ⇒ `QUOTA_EXCEEDED`.
+- **Nettoyage** : à la déconnexion de l'utilisateur ; à la révocation de la capacité ; l'opérateur peut purger par app.
 - **Interdits** : ne **jamais** y stocker jeton, secret ou donnée à protéger (le stockage navigateur n'est pas une frontière de sécurité) ; avertissement dans la documentation et dans `egen-embed-check`.
 - **Natif** : `esm-state` (`createGlobalStore(name, initial, storageType)`) ; adapter pour appliquer la même clé.
 - **Non-objectifs** : pas de synchronisation multi-onglets garantie (événement `storage` du navigateur, au mieux) ; pas de chiffrement.
@@ -521,7 +520,7 @@ export interface DiagnosticSnapshot {                                       // N
 |---|---|---|---|---|---|
 | Core (`connect`, `EgenApp`, erreurs) | — | `connectToEgen`, `EgenClient`, `ERROR_CODES` | `ConnectOptions` | `connect`, `require`, `diagnose`, nouveaux codes | — |
 | Navigation | `navigation@1` | `report`, `navigate(path)`, `setTitle`, `resize`, `goto` | `navigate(options)` | `current`, `exists`, `back`, `canGoBack`, `intent`, `link` | oui |
-| Context | `tenant@1`, `locale@1`, `context@1` | `tenant`, `locale` | — | `route`, `channel` | tenant/locale : oui ; context : non |
+| Context | `locale@1`, `context@1` | `locale` | — | `route`, `channel` | locale : oui ; context : non |
 | UX | `notifications@1`, `dialogs@1`, `overlays@1` | `show`, `confirm` | `show` → handle | `alert`, `overlays`, `busy` | non |
 | Events | `events@1` | `publish`, `subscribe` | `publish(options)` | `once`, `request`, `define` | non |
 | Lifecycle | `lifecycle@1` | `ready`, `canLeave`, visibilité, focus | — | `onClosing`, `onError`, `state` | oui |

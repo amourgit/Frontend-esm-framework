@@ -19,7 +19,7 @@ import styles from './decorated-card.module.css';
  *
  * @example
  * ```tsx
- * <DecoratedCard variant="lifted" title="Statut du tenant" description="Actif depuis 3 mois">
+ * <DecoratedCard variant="lifted" title="Statut de l'espace" description="Actif depuis 3 mois">
  *   <StatusBadge status="active" />
  * </DecoratedCard>
  * ```

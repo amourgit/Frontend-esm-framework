@@ -98,7 +98,7 @@ export const MultipleActions: Story = {
     toast: {
       id: 7,
       title: 'Nouvelle demande de rôle',
-      description: 'Amour Ngoua demande le rôle "Administrateur tenant".',
+      description: 'Amour Ngoua demande le rôle "Administrateur".',
       kind: 'info',
       variant: 'actions',
       duration: 0,

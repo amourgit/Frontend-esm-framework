@@ -6,14 +6,14 @@ import type { SelectOption, SelectProps } from './select-popover.types.js';
 /**
  * `Select` — provider du compound component (`SelectTrigger` + `SelectContent`).
  * Popover générique de sélection dans une liste d'options — pas seulement des
- * "workspaces" : convient à n'importe quelle liste (tenants, langues,
+ * "workspaces" : convient à n'importe quelle liste (organisations, langues,
  * utilisateurs, rôles...) grâce à `getOptionId`/`getOptionName` personnalisables.
  *
  * @example
  * ```tsx
- * <Select options={tenants} selectedOptionId={activeTenantId} onOptionChange={setTenant}>
+ * <Select options={organisations} selectedOptionId={activeOrganisationId} onOptionChange={setOrganisation}>
  *   <SelectTrigger />
- *   <SelectContent searchable title="Tenants" />
+ *   <SelectContent searchable title="Organisations" />
  * </Select>
  * ```
  */

@@ -193,7 +193,7 @@ Dépôts : `Frontend-esm-framework` (F, 29 paquets, MPL-2.0) et `Frontend-esm-co
 | `esm-embed-host` | 0.5.0 | `createEmbedHost`, `HostProviders` | 40/40 |
 | `esm-embed-testing` | 0.5.0 | `createTestHost`, conformité, simulateur, `egen-embed-check` | 37/37 |
 
-**Mécanique** : `hello` → `connect` → `port` (`MessagePort`) puis RPC (`req/res/sub/unsub/evt/ping/pong/bye`). Limites par défaut : 256 Kio, 100 req/s, 10 s, 100 abonnements, 1 000 évt/s, handshake 5 s, ping 30 s ; coupure à 2× le débit. **11 capacités** : `tenant`, `locale`, `navigation`, `config`, `telemetry`, `lifecycle` (accordées par défaut) ; `events`, `notifications`, `dialogs`, `flags`, `extensions` (à approuver). Capacités **retirées** : `session`, `permissions`, `theme`, `api`. Manifeste `egen-config.json` (`manifestVersion: 1`) ; approbation dans `external-apps.json` ; verrou SHA-256 ; `serve-prod` fusionne import map et registre.
+**Mécanique** : `hello` → `connect` → `port` (`MessagePort`) puis RPC (`req/res/sub/unsub/evt/ping/pong/bye`). Limites par défaut : 256 Kio, 100 req/s, 10 s, 100 abonnements, 1 000 évt/s, handshake 5 s, ping 30 s ; coupure à 2× le débit. **10 capacités** : `locale`, `navigation`, `config`, `telemetry`, `lifecycle` (accordées par défaut) ; `events`, `notifications`, `dialogs`, `flags`, `extensions` (à approuver). Capacités **retirées** : `session`, `permissions`, `theme`, `api`. Manifeste `egen-config.json` (`manifestVersion: 1`) ; approbation dans `external-apps.json` ; verrou SHA-256 ; `serve-prod` fusionne import map et registre.
 
 ### 9.3 Ce qu'ESM ne fait pas (état vérifié)
 Modale/drawer/split view pilotés par l'app ; stockage délégué ; intents ; contexte métier partagé en embarqué ; thème relayé (volontaire) ; `egen create`/`check-app` ; adaptateurs Vue/Angular **pour l'embarqué** ; mode Web Component distinct ; multi-version d'une même app (G6).
@@ -238,9 +238,9 @@ Les besoins sont déduits de l'audit (parties 3 à 10), non d'une liste a priori
 | N8 | Localisation : `set`, repli, formatage | Luigi `setCurrentLocale` | `get`/`change` | P1 | B8 |
 | N9 | Configuration : `getValue`, `environment`, versionnage | cahier §7.9 | `get`/`change` | P1 | B8 |
 | N10 | Télémétrie/diagnostics : `error`, `trace`, `health`, `diagnose()` | cahier §7.12 | `log`/`metric` | P1 | B9 |
-| N11 | Contexte explicite (canaux plafonnés), route courante | Luigi contexte ; règle d'or ESM | `tenant`/`locale` | P2 | C1 |
+| N11 | Contexte explicite (canaux plafonnés), route courante | Luigi contexte ; règle d'or ESM | `locale` | P2 | C1 |
 | N12 | Overlays (modale/drawer/panneau) à promesse toujours résolue | Luigi modale/drawer/split view, L3 | absent (embarqué) | P2 | C2 |
-| N13 | Stockage délégué segmenté par tenant | Luigi `storageManager`, L4 | absent | P2 (D-05) | C3 |
+| N13 | Stockage délégué segmenté par app | Luigi `storageManager`, L4 | absent | P2 (D-05) | C3 |
 | N14 | Intents | Luigi `navigateToIntent` | absent | P2 (D-06) | C4 |
 | N15 | Extensions dynamiques, typologie, slot `dashboard` | cahier §7.8 | déclaratif existant | P2 | C5 |
 | N16 | Révocation à chaud + journal d'audit | cahier §7.10 | absent | P2 | A6/C6 |
@@ -273,7 +273,7 @@ Codes : 9 existants + `NOT_FOUND`, `CANCELLED`, `QUOTA_EXCEEDED`, `UNSUPPORTED_I
 
 | Capacité | Par défaut | Existant | Ajouts (même version) |
 |---|---|---|---|
-| `tenant@1`, `locale@1` | accordée | `get`, `change` | `locale.set` (grant), `fallbackChain`, `format.*` |
+| `locale@1` | accordée | `get`, `change` | `locale.set` (grant), `fallbackChain`, `format.*` |
 | `navigation@1` | accordée | `report`, `navigate(path)`, `setTitle`, `resize`, `goto` | `navigate(options)` → `NavigationResult`, `current`, `exists`, `back`, `canGoBack`, `intent`, `link` |
 | `config@1` | accordée | `get`, `change` | `getValue`, `environment` |
 | `telemetry@1` | accordée | `log`, `metric` | `error`, `trace`, `health` |
@@ -285,7 +285,7 @@ Codes : 9 existants + `NOT_FOUND`, `CANCELLED`, `QUOTA_EXCEEDED`, `UNSUPPORTED_I
 | `extensions@1` | à approuver | `list` + déclaratif | `register`, `unregister`, `setEnabled` |
 | **`context@1`** (nouveau) | à approuver | — | `route`, `channel(ns)` ; ≤ 8 Kio, ≤ 50 canaux, `core.*` lecture seule, non persistant |
 | **`overlays@1`** (nouveau) | à approuver | — | `open`, `current`, `closeCurrent` ; **route interne uniquement**, un overlay par mode |
-| **`storage@1`** (nouveau, D-05) | à approuver | — | `area('session'|'local')` ; clés `egen:<tenant>:<app>:…`, 1 Mio, purge |
+| **`storage@1`** (nouveau, D-05) | à approuver | — | `area('session'|'local')` ; clés `egen:<app>:…`, 1 Mio, purge |
 
 ### 12.3 Règles transversales
 1. **Chemins internes uniquement** pour toute navigation/overlay. 2. **Aucune capacité ne renvoie identité, jeton, droits ou secret** (SEC-02). 3. **Promesses toujours résolues ou rejetées** (timeouts hérités : 10 s). 4. **Attribution** de toute surface (toast, dialogue, overlay) à l'app d'origine. 5. **Plafonds explicites** par capacité (taille, nombre, débit). 6. **Ajout de méthode = même version de capacité** ; changement incompatible = version suivante négociée.
@@ -307,9 +307,9 @@ Codes : 9 existants + `NOT_FOUND`, `CANCELLED`, `QUOTA_EXCEEDED`, `UNSUPPORTED_I
 | Cible | Paquet | Contenu | Init / nettoyage |
 |---|---|---|---|
 | **JS natif** | `@egen-civitas/sdk` | `connect()`, `EgenApp` (API impérative, `Unsubscribe`) | `await connect()` ; `app.close()` sur `pagehide` |
-| **React** | `@egen-civitas/sdk/react` | `EgenProvider`, `useEgen`, `useEgenLocale`, `useEgenTenant`, `useEgenExtensions`, `useEgenNotify`, `useEgenEvent` (**EXISTANT dans `esm-embed-client/react`**) + `useEgenNavigation`, `useEgenOverlay`, `useEgenContext`, `useEgenStorage` (NOUVEAU) | `EgenProvider` connecte ; démontage ⇒ `close()` |
+| **React** | `@egen-civitas/sdk/react` | `EgenProvider`, `useEgen`, `useEgenLocale`, `useEgenExtensions`, `useEgenNotify`, `useEgenEvent` (**EXISTANT dans `esm-embed-client/react`**) + `useEgenNavigation`, `useEgenOverlay`, `useEgenContext`, `useEgenStorage` (NOUVEAU) | `EgenProvider` connecte ; démontage ⇒ `close()` |
 | **Vue** | `@egen-civitas/sdk/vue` | `createEgenPlugin`, `useEgen`, `useEgenLocale`, `useEgenEvent`… (refs) | plugin `app.use` ; `onScopeDispose` désabonne |
-| **Svelte** | `@egen-civitas/sdk/svelte` | stores lisibles (`locale`, `tenant`, `mode`), actions | contexte Svelte ; `onDestroy` |
+| **Svelte** | `@egen-civitas/sdk/svelte` | stores lisibles (`locale`, `mode`), actions | contexte Svelte ; `onDestroy` |
 | **Angular** | `@egen-civitas/sdk-angular` (D-11) | `provideEgenApp()` (≠ `provideEgen` natif), `EgenService` à **signaux**, directives | `provideAppInitializer` ; `DestroyRef` |
 | **Web Components** | `@egen-civitas/sdk` (sous-chemin `/web-component`) | contrat de propriété `egen`, utilitaires d'événements `egen:*` | `connectedCallback`/`disconnectedCallback` |
 
@@ -397,7 +397,7 @@ Résumé de [`09`](09-EGEN-SDK-Security-Model.md). **Principe** : distinguer fro
 | Native / WC | **aucune** (même realm) | **première partie auditée uniquement** |
 | Standalone | n/a | — |
 
-**Déjà en place `[CODE]`** (S1–S16) : canal privé, nonce, source+origine, jamais `targetOrigin '*'`, table fermée, droits effectifs, validation d'arguments, limites + coupure à 2×, ping, listes blanches `sandbox`/`allow`, navigation interne seulement, pas de relai d'identité, extensions bornées (≤ 20, meta ≤ 4 Kio, icône même origine), verrou SHA-256, attribution + dédoublonnage 5 s, `sensitiveParams`, avertissement même origine. **À ajouter** : CSP `frame-ancestors` vérifiée, purge inter-tenants, audit sans payload, révocation à chaud, provenance npm/SBOM, intégrité des artefacts natifs (à vérifier selon navigateurs), texte seul pour toute modale/notification (**rendu du Core non audité**). **Exigences testables** : SEC-01 à SEC-11. **Gouvernance** : cycle candidature → revue → approbation → verrou → publication → surveillance → révocation ; `trust` **opérateur uniquement** (D-16).
+**Déjà en place `[CODE]`** (S1–S16) : canal privé, nonce, source+origine, jamais `targetOrigin '*'`, table fermée, droits effectifs, validation d'arguments, limites + coupure à 2×, ping, listes blanches `sandbox`/`allow`, navigation interne seulement, pas de relai d'identité, extensions bornées (≤ 20, meta ≤ 4 Kio, icône même origine), verrou SHA-256, attribution + dédoublonnage 5 s, `sensitiveParams`, avertissement même origine. **À ajouter** : CSP `frame-ancestors` vérifiée, purge à la déconnexion, audit sans payload, révocation à chaud, provenance npm/SBOM, intégrité des artefacts natifs (à vérifier selon navigateurs), texte seul pour toute modale/notification (**rendu du Core non audité**). **Exigences testables** : SEC-01 à SEC-11. **Gouvernance** : cycle candidature → revue → approbation → verrou → publication → surveillance → révocation ; `trust` **opérateur uniquement** (D-16).
 
 ---
 
@@ -512,7 +512,7 @@ Effort : S (<1 sem.), M (1–3), L (3–8), XL (>8) — **ordre de grandeur indi
 - F3. `dossier-app` (exemple `10 §0`) en React **et** Vue : embarqué + autonome, conformité verte.
 - F4. Parité visée avec Luigi sur navigation (intents inclus), surfaces (alerte, confirmation, overlays), messages, contexte explicite, tests — **sans** relai de jeton ni de thème.
 
-**Sécurité** — SEC-01 à SEC-11 vérifiées par des tests ; aucun `postMessage '*'` après handshake ; aucune capacité ne renvoie identité/jeton/droits ; purge inter-tenants testée ; texte seul pour toute surface du Shell (rendu du Core audité).
+**Sécurité** — SEC-01 à SEC-11 vérifiées par des tests ; aucun `postMessage '*'` après handshake ; aucune capacité ne renvoie identité/jeton/droits ; purge à la déconnexion testée ; texte seul pour toute surface du Shell (rendu du Core audité).
 
 **Qualité** — tests de types ; tests Playwright sur simulateur **et** Core ; matrice (SDK n−1/Shell n) et (SDK n/Shell n−1) ; couverture d'attaque : mauvaise origine/nonce, flood, taille, `__proto__`.
 

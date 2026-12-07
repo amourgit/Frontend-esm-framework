@@ -125,7 +125,7 @@ Une capacité nouvelle = (1) descripteur dans `esm-embed-protocol` (validateurs 
 | Point | Existant `[CODE]` | À ajouter |
 |---|---|---|
 | Hôte embarqué | `createEmbedHost`, `HostProviders` | providers `context`, `overlays`, `storage`, `audit?` |
-| Core (`esm-embed-app`) | `src/lib/providers.ts` sert les 11 capacités | implémentations des 3 nouvelles ; dédoublonnage et plafonds déjà en place pour les notifications |
+| Core (`esm-embed-app`) | `src/lib/providers.ts` sert les 10 capacités | implémentations des 3 nouvelles ; dédoublonnage et plafonds déjà en place pour les notifications |
 | Registre opérateur | `external-apps.json`, `external-apps.lock.json`, `yarn external:{sync,check}`, `serve-prod` | `intents`, grants `context/overlays/storage`, `configSchema` |
 | Slots d'extension | `esm-extensions` | slots `dashboard`, palette de commandes (si retenus, `06 §8`) |
 | Shell natif | Single-SPA, `esm-app-shell` | enregistrement du **bridge** à `run.ts` (au démarrage) |
@@ -161,4 +161,4 @@ npm, scope `@egen-civitas`, **provenance activée** à la publication (voir `09 
 | Types | tests de types (`tsd`/`expect-type`) sur l'API publique | à créer (évite L8 de Luigi) |
 | Multi-framework | une app de référence par framework dans le simulateur | à créer |
 | Navigateur réel | Playwright sur le simulateur et sur le Core | **non fait** (P7.1, E-8) |
-| Sécurité | tests d'attaque : mauvaise origine, mauvais nonce, flood, `__proto__`, fuites inter-tenants | partiellement (fuzz, flood) |
+| Sécurité | tests d'attaque : mauvaise origine, mauvais nonce, flood, `__proto__`, fuites inter-apps | partiellement (fuzz, flood) |

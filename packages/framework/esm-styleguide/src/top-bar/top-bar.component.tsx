@@ -5,7 +5,7 @@ import { cn } from '../page-background/page-background.utils.js';
 // =============================================================================
 //  TOPBAR — barre de navigation supérieure (Tailwind, présentationnelle)
 //
-//  Composant PUREMENT visuel : aucune logique de session, de tenant, de
+//  Composant PUREMENT visuel : aucune logique de session, de contexte organisationnel, de
 //  routage ni de panneau. L'app qui l'utilise garde toute sa logique et ne
 //  fournit que le CONTENU des trois zones (gauche / centre / droite) et,
 //  optionnellement, une seconde ligne (fil d'Ariane).
@@ -209,7 +209,7 @@ export const TopBarAvatar = forwardRef<HTMLButtonElement, TopBarAvatarProps>(fun
  *    wrapperClassName       classes Tailwind en plus sur le conteneur racine
  *
  *  BONNES PRATIQUES
- *    - Garder la logique (session, tenant, panneaux) DANS l'app : la TopBar ne
+ *    - Garder la logique (session, contexte, panneaux) DANS l'app : la TopBar ne
  *      fait que disposer ce qu'on lui donne.
  *    - Toujours fournir `label` aux TopBarIconButton (accessibilité + infobulle).
  *    - Couleurs/hauteur : pilotées par le thème (--card, --card-foreground,

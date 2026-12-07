@@ -1,7 +1,7 @@
 // ============================================================================
 //  Catégorie « selections »
 //  Composants de sélection dans une liste d'options (popover/dropdown avec
-//  déclencheur, recherche optionnelle, rendu personnalisable) — tenants,
+//  déclencheur, recherche optionnelle, rendu personnalisable) — organisations,
 //  langues, utilisateurs, rôles, etc.
 //
 //  Composants Tailwind (design copié à l'identique, entièrement configurables

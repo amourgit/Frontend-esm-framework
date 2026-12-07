@@ -64,7 +64,7 @@ Légende effort : S (< 1 semaine de travail d'un développeur expérimenté), M 
 
 | ID | Évolution | Dépend de | Risques | Effort |
 |---|---|---|---|---|
-| C1 | Capacité **`context`** (canaux, plafonds, purge au changement de tenant) | B1, B6 | fuite inter-tenants ⇒ tests SEC-08 | M |
+| C1 | Capacité **`context`** (canaux, plafonds, purge à la déconnexion) | B1, B6 | fuite inter-apps ⇒ tests SEC-08 | M |
 | C2 | Capacité **`overlays`** (modal, drawer, side) + UI Core + attribution SEC-07 | B1, B7 | accessibilité/focus ; limite « un par mode » | L |
 | C3 | Capacité **`storage`** (si D-05 favorable) | B1 | tentation d'y mettre des secrets ; quotas | M |
 | C4 | **Intents** (`provides`, registre opérateur) (si D-06 favorable) | B3, B4 | collisions ; gouvernance | M |

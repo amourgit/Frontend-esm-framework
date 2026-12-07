@@ -22,7 +22,7 @@ import styles from './testimonial-card-stack.module.css';
  * <TestimonialCardStack
  *   testimonials={[
  *     { id: 1, testimonial: 'Un outil qui a changé notre façon de travailler.', author: 'Amina N.' },
- *     { id: 2, testimonial: 'Déploiement multi-tenant en quelques jours.', author: 'Jean-Pierre O.' },
+ *     { id: 2, testimonial: 'Déploiement en quelques jours.', author: 'Jean-Pierre O.' },
  *     { id: 3, testimonial: 'Le support client est remarquable.', author: 'Chantal M.' },
  *   ]}
  * />

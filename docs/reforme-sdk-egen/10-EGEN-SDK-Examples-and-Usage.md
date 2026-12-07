@@ -25,7 +25,7 @@
   "navigation": { "mode": "history", "basePath": "/dossiers", "sensitiveParams": ["token", "nir"] },
   "placement": { "rail": "left", "icon": "folder" },
   "capabilities": {
-    "tenant": {}, "locale": {}, "navigation": {}, "config": {}, "telemetry": {}, "lifecycle": {},
+    "locale": {}, "navigation": {}, "config": {}, "telemetry": {}, "lifecycle": {},
     "notifications": {}, "dialogs": {},
     "events": { "publish": ["app.dossier-app.*"], "subscribe": ["core.*", "app.dossier-app.*"] },
     "context": { "read": ["core.*", "app.dossier-app.*"], "write": ["app.dossier-app.*"] },
@@ -96,7 +96,7 @@ import { App } from './App';
 const options = {
   moduleName: 'dossier-app',                                            // EXISTANT
   hostOrigins: ['https://shell.example.org'],                           // EXISTANT (obligatoire aujourd'hui)
-  capabilities: ['tenant', 'locale', 'navigation', 'notifications', 'dialogs', 'events', 'context', 'overlays'], // EXISTANT + NOUVEAU (context, overlays)
+  capabilities: ['locale', 'navigation', 'notifications', 'dialogs', 'events', 'context', 'overlays'], // EXISTANT + NOUVEAU (context, overlays)
   required: ['navigation'],                                             // NOUVEAU : échec explicite si refusée
 };
 createRoot(document.getElementById('root')!).render(
@@ -134,7 +134,7 @@ import App from './App.vue';
 
 createApp(App)
   .use(createEgenPlugin({ moduleName: 'dossier-app', hostOrigins: ['https://shell.example.org'],
-                          capabilities: ['tenant', 'locale', 'navigation', 'notifications'] }))
+                          capabilities: ['locale', 'navigation', 'notifications'] }))
   .mount('#app');
 ```
 ```vue
@@ -156,7 +156,7 @@ Nettoyage : `useEgenEvent` se désabonne dans `onScopeDispose` ; le plugin appel
 import { ApplicationConfig } from '@angular/core';
 import { provideEgenApp } from '@egen-civitas/sdk-angular';        // NOUVEAU — nom distinct de `provideEgen` (esm-angular-utils, voie native) pour éviter la collision (D-12)
 export const appConfig: ApplicationConfig = {
-  providers: [provideEgenApp({ moduleName: 'dossier-app', hostOrigins: ['https://shell.example.org'], capabilities: ['tenant','locale','navigation'] })],
+  providers: [provideEgenApp({ moduleName: 'dossier-app', hostOrigins: ['https://shell.example.org'], capabilities: ['locale','navigation'] })],
 };
 ```
 ```ts
@@ -164,7 +164,7 @@ export const appConfig: ApplicationConfig = {
 import { Component, inject } from '@angular/core';
 import { EgenService } from '@egen-civitas/sdk-angular';           // NOUVEAU
 @Component({ selector: 'app-root', standalone: true, template: `<main [attr.lang]="egen.locale()">{{ egen.mode() }}</main>` })
-export class AppComponent { egen = inject(EgenService); }          // signaux : locale(), tenant(), mode(), connected()
+export class AppComponent { egen = inject(EgenService); }          // signaux : locale(), mode(), connected()
 ```
 Nettoyage : `EgenService` s'enregistre sur `DestroyRef` ; `close()` à la destruction de l'injecteur racine. Erreurs : `connect` rejeté ⇒ `APP_INITIALIZER`/`provideAppInitializer` échoue et affiche l'état « non connecté ».
 
@@ -257,8 +257,8 @@ const off = app.navigation.onGoto((path) => router.push(path));
 
 ```ts
 // Lecture seule — EXISTANT
-const { id: tenantId } = await app.context.tenant.get();
-const off1 = app.context.tenant.onChange(({ id }) => resetCache(id));
+const locale = await app.locale.get();
+const off1 = app.locale.onChange((tag) => resetCache(tag));
 
 // Route courante (NOUVEAU)
 const route = await app.context.route.get();
@@ -355,7 +355,7 @@ Retrait automatique de toutes les contributions à la fermeture de l'app. **Erre
 const app = await connect({
   moduleName: 'dossier-app', hostOrigins: ['https://shell.example.org'],
   capabilities: [
-    'tenant', 'locale', 'navigation',                                  // accordées par défaut (EXISTANT : defaultGrant)
+    'locale', 'navigation',                                  // accordées par défaut (EXISTANT : defaultGrant)
     { id: 'events', version: 1 },                                      // CapabilityRequest { id, version } (EXISTANT, types.ts:21-24) ; la CONFIGURATION (motifs publish/subscribe) vient du manifeste et de l'approbation, pas de l'appel
     'overlays',                                                         // NOUVEAU : non accordée par défaut
   ],

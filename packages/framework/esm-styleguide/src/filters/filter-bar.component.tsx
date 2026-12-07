@@ -2,7 +2,7 @@
  * FilterBar — barre de filtres générique et pilotée par configuration
  * ============================================================================
  * Composant de référence pour tout écran qui a besoin de filtrer une liste de
- * contenu (articles, utilisateurs, tenants, commandes…) sans connaître à
+ * contenu (articles, utilisateurs, organisations, commandes…) sans connaître à
  * l'avance quels champs seront filtrables : les champs, leurs opérateurs et
  * leurs valeurs possibles sont entièrement fournis en configuration, jamais
  * codés en dur dans ce fichier.
@@ -1450,7 +1450,7 @@ export function matchesFilters<T>(
  *
  * Cas d'usage choisi : une liste d'articles (comme sur civitas-news), mais le
  * même schéma fonctionnerait pour n'importe quel contenu — utilisateurs,
- * tenants, commandes… Rien dans <FilterBar> ni dans la couche schéma ne
+ * organisations, commandes… Rien dans <FilterBar> ni dans la couche schéma ne
  * connaît la notion d'"article".
  *
  * ÉTAPE 1 — décrire les champs filtrables en JSON (FilterSchema).

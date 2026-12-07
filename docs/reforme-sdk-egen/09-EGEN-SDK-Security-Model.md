@@ -63,7 +63,7 @@
 | **Hameçonnage via UI du Shell** | une app affiche une notification/un dialogue imitant le Shell | attribution + libellés bornés + pas de `prompt` | libellé **« de la part de <app> »** dans toute modale/overlay ; interdire HTML (texte seul) — **le rendu côté Core n'a pas été audité `[OBS]`** : à vérifier que `title`/`subtitle`/`message` sont rendus comme texte |
 | **Détournement de navigation** | `navigate` vers URL externe/`javascript:` | `isInternalPath` | tests dédiés (`//evil`, `\\`, `%2f`, schémas) |
 | **Exfiltration par événements/contexte** | app publie des données vers une autre app | motifs `publish`/`subscribe` approuvés | `meta.source` non falsifiable ; `context` : lecture/écriture par motifs |
-| **Fuite inter-tenants** | stockage/contexte partagés | — | clés `egen:<tenant>:<app>:…` ; purge au changement de tenant ; test automatisé |
+| **Fuite inter-apps** | stockage/contexte partagés | — | clés `egen:<app>:…` ; purge à la déconnexion ; test automatisé |
 | **Élévation de capacités** | l'app demande plus que prévu | S5 | **pas** de demande en cours d'exécution ; audit des refus |
 | **Dérive du manifeste** | l'app publie un nouveau manifeste avec plus de droits | S13 (verrou SHA-256) | alerte opérateur + gel du déploiement tant que non ré-approuvé |
 | **Chaîne d'approvisionnement** | paquet npm compromis ; `remoteEntry.js` modifié | verrou de manifeste | provenance npm, `npm audit`, SBOM ; **intégrité des artefacts natifs** (hash dans le registre d'import map ; prise en charge de l'attribut `integrity` des import maps **à vérifier selon les navigateurs ciblés**) |
@@ -92,7 +92,7 @@
 | SEC-05 | Les nouvelles capacités ont des plafonds explicites (taille, nombre, débit). |
 | SEC-06 | `overlays.open` n'accepte qu'une route interne servie par une app **approuvée**. |
 | SEC-07 | Toute modale/overlay/notification est **attribuée** à l'app d'origine à l'écran. |
-| SEC-08 | `storage` et `context` sont **segmentés par tenant** et purgés au changement de tenant. |
+| SEC-08 | `storage` et `context` sont **segmentés par app** et purgés à la déconnexion de l'utilisateur. |
 | SEC-09 | Les valeurs `title`/`message` ne sont jamais interprétées comme HTML. |
 | SEC-10 | `egen-embed-check` signale `allow-same-origin`+`allow-scripts` sur même origine, absence de `frame-ancestors`, `sensitiveParams` manquants, stockage de jetons. |
 | SEC-11 | Les paquets npm du SDK sont publiés avec **provenance** et SBOM. |

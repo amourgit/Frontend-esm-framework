@@ -87,7 +87,7 @@ Un gabarit par couple (framework × mode d'intégration pertinent) :
 
 | Fonction | Conception |
 |---|---|
-| Simulateur de Shell | `egen sim` : hôte réel (`esm-embed-host`) + providers de démonstration ; panneau listant capacités accordées/refusées, journal RPC, boutons *revoke*, *change locale*, *change tenant*, *host down* |
+| Simulateur de Shell | `egen sim` : hôte réel (`esm-embed-host`) + providers de démonstration ; panneau listant capacités accordées/refusées, journal RPC, boutons *revoke*, *change locale*, *host down* |
 | Rechargement à chaud | assuré par le serveur de dev de l'app (Vite/Rspack/Angular) ; le simulateur **ne recharge pas** le port : `connect()` se reconnecte (`CLOSED` → reconnexion) |
 | Journal RPC | `EGEN_DEBUG=1` (ou `localStorage['egen:debug']`) active des logs `[egen:rpc]` (capacité, méthode, durée, code d'erreur) — **jamais les payloads** |
 | Diagnostic embarqué | `app.diagnose()` (`06 §12`) |
@@ -107,7 +107,7 @@ export interface TestShell {
   provide(p: Partial<HostProviders>): void;        // simule le Shell
   grant(g: Record<string, unknown>): void;         // droits approuvés
   revoke(id: CapabilityId, reason?: string): void; // simulation de révocation
-  emit: { locale(tag: string): void; tenant(id: string | null): void; flag(name: string, v: boolean): void; event(topic: string, payload?: unknown): void; visibility(v: boolean): void };
+  emit: { locale(tag: string): void; flag(name: string, v: boolean): void; event(topic: string, payload?: unknown): void; visibility(v: boolean): void };
   hostDown(): void;                                // coupe le port (CLOSED)
   advance(ms: number): Promise<void>;              // horloge simulée (timeouts, ping)
   openOverlays(): ReadonlyArray<{ id: string; mode: string; path: string }>;

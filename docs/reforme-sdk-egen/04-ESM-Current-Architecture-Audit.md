@@ -1,3 +1,5 @@
+> **Note du 7 décembre 2026 (ADR-21).** Document d'audit : il décrit l'état du code **avant** le retrait du système tenant (paquet `esm-tenant`, capacité embed `tenant`, en-tête `X-Tenant-ID`). Ces éléments sont supprimés ; le catalogue embed compte désormais **10 capacités**. Les mentions de « tenant » ci-dessous sont conservées à titre historique.
+
 # 04 — ESM : audit de l'architecture existante
 
 > Annexe de [`EGEN_Developer_SDK_Specification_Complete.md`](EGEN_Developer_SDK_Specification_Complete.md). Légende `[CODE]/[DOC]/[TEST]/[OBS]/[PROPOSÉ]` : voir [`01`](01-Luigi-Architecture-Audit.md).

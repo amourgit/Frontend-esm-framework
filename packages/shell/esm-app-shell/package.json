@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-app-shell",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "license": "MPL-2.0",
   "files": [
     "dist",
@@ -51,7 +51,7 @@
     "@egen-civitas/esm-react-utils": "^3.2.0",
     "@egen-civitas/esm-state": "^1.0.4",
     "@egen-civitas/esm-styleguide": "^7.8.1",
-    "@egen-civitas/esm-theme": "^2.1.0",
+    "@egen-civitas/esm-theme": "^3.0.0",
     "@egen-civitas/esm-utils": "^2.0.1",
     "@internationalized/date": "^3.8.0",
     "@rspack/cli": "1.7.9",

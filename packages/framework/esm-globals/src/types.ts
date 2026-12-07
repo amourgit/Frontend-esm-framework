@@ -65,7 +65,7 @@ declare global {
 
     // ── Système de contexte organisationnel (Espace / Site) ─────────────────
     // Injecté par le pont `.env` → `window.*` (voir
-    // packages/shell/esm-app-shell/rspack.config.js, `egen develop` et le
+    // esm-app-shell/rspack.config.js (Core), `egen develop` et le
     // serveur de production du Core). Toutes les valeurs sont des CHAÎNES :
     // c'est ce que transporte le pont, la normalisation (booléens,
     // énumérations) est faite par le lecteur côté Core.

@@ -15,7 +15,9 @@ import { describe, expect, it } from 'vitest';
 // =============================================================================
 
 const ROOT = join(process.cwd(), '..', '..', '..');
-const SOURCE_DIRS = ['packages/framework', 'packages/shell', 'packages/tooling'];
+// `packages/shell` a quitté ce dépôt (le shell vit dans le Core, qui a son propre garde-fou) :
+// ce test ne couvre plus que framework et tooling.
+const SOURCE_DIRS = ['packages/framework', 'packages/tooling'];
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage', 'storybook-static', '.turbo']);
 const SKIP_FILES = new Set(['CHANGELOG.md', 'zero-carbon.architecture.test.ts']);
 const SOURCE_FILE = /\.(ts|tsx|js|jsx|mjs|cjs|css|ejs|json)$/;

@@ -63,13 +63,6 @@
       }
     },
     {
-      "files": ["e2e/**/*.spec.ts"],
-      "extends": ["plugin:playwright/recommended"],
-      "rules": {
-        "testing-library/prefer-screen-queries": "off"
-      }
-    },
-    {
       "files": [
         "**/*.config.js",
         "**/*-config.js",

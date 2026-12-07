@@ -1,5 +1,14 @@
 # @egen-civitas/esm-navigation
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-globals@3.0.0
+  - @egen-civitas/esm-platform@1.3.2
+  - @egen-civitas/esm-state@1.0.4
+
 ## 1.1.0
 
 ### Minor Changes

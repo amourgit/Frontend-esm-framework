@@ -1,5 +1,16 @@
 # @egen-civitas/esm-integration-utils
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-api@4.0.0
+  - @egen-civitas/esm-globals@3.0.0
+  - @egen-civitas/esm-extensions@2.7.1
+  - @egen-civitas/esm-config@2.0.1
+  - @egen-civitas/esm-feature-flags@1.0.4
+
 ## 0.2.0
 
 ### Minor Changes

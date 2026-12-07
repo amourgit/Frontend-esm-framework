@@ -1,5 +1,12 @@
 # @egen-civitas/esm-utils
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-globals@3.0.0
+
 ## 2.0.0
 
 ### Major Changes

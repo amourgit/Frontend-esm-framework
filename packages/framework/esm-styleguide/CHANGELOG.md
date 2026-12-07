@@ -1,5 +1,22 @@
 # @egen-civitas/esm-styleguide
 
+## 7.8.1
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-api@4.0.0
+  - @egen-civitas/esm-react-utils@3.2.0
+  - @egen-civitas/esm-globals@3.0.0
+  - @egen-civitas/esm-data-api@3.0.1
+  - @egen-civitas/esm-extensions@2.7.1
+  - @egen-civitas/esm-config@2.0.1
+  - @egen-civitas/esm-error-handling@1.0.3
+  - @egen-civitas/esm-navigation@1.1.1
+  - @egen-civitas/esm-routes@1.3.2
+  - @egen-civitas/esm-state@1.0.4
+  - @egen-civitas/esm-utils@2.0.1
+
 ## 7.8.0
 
 ### Minor Changes

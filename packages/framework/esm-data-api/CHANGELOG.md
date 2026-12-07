@@ -1,5 +1,14 @@
 # @egen-civitas/esm-data-api
 
+## 3.0.1
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-api@4.0.0
+  - @egen-civitas/esm-offline@1.0.5
+  - @egen-civitas/esm-state@1.0.4
+
 ## 3.0.0
 
 ### Major Changes

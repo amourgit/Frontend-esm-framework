@@ -1,5 +1,20 @@
 # @egen-civitas/egen
 
+## 3.4.0
+
+### Minor Changes
+
+- 59b3f83: Retrait définitif du système tenant (ADR-21) : une instance EGEN est une unité d'exécution autonome. Supprimés : le paquet `esm-tenant`, `getTenantId`/`tenantHeaders`/`isMultiTenant`/`subscribeTenant`, l'en-tête `X-Tenant-ID`, les globales `egenTenant*` et `egenCtxTenantScoped`, les variables `EGEN_TENANT_*` et `EGEN_CTX_TENANT_SCOPED` (et leur préfixe public), la capacité `tenant` du protocole embed (`useEgenTenant`, `client.tenant`, `HostProviders.tenant`, option `tenant` du simulateur).
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-embed-protocol@0.15.0
+  - @egen-civitas/esm-embed-testing@0.11.0
+  - @egen-civitas/sdk@0.12.0
+  - @egen-civitas/rspack-config@3.2.0
+  - @egen-civitas/esm-app-shell@5.0.0
+
 ## 3.3.4
 
 ### Patch Changes

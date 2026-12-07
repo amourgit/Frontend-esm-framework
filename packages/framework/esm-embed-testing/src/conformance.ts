@@ -20,7 +20,7 @@ export function defineConformance(connect: ConnectFn, t: ConformanceApi): void {
   describe('conformité protocole v2 (client)', () => {
     it('poignée de main : connecté en protocole 2', async () => {
       const sim = createTestHost();
-      const c = await connect({ ...sim.connectOptions, capabilities: ['tenant'] });
+      const c = await connect({ ...sim.connectOptions, capabilities: ['locale'] });
       expect(c.connected).toBe(true);
       expect(c.protocol).toBe(2);
       c.close();
@@ -32,7 +32,7 @@ export function defineConformance(connect: ConnectFn, t: ConformanceApi): void {
       const silent = { postMessage: () => undefined };
       const c = await connect({ ...sim.connectOptions, host: silent as any, timeoutMs: 80 });
       expect(c.connected).toBe(false);
-      await expect(c.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
+      await expect(c.locale.get()).rejects.toMatchObject({ code: 'DENIED' });
       sim.destroy();
     });
 
@@ -52,8 +52,8 @@ export function defineConformance(connect: ConnectFn, t: ConformanceApi): void {
 
     it('règle d’or : identité, droits, thème et api ne sont pas des capacités du SDK', async () => {
       const sim = createTestHost();
-      const c = await connect({ ...sim.connectOptions, capabilities: ['tenant', 'session', 'theme', 'permissions', 'api'] as any });
-      expect(c.has('tenant')).toBe(true);
+      const c = await connect({ ...sim.connectOptions, capabilities: ['locale', 'session', 'theme', 'permissions', 'api'] as any });
+      expect(c.has('locale')).toBe(true);
       expect(c.denied.map((d) => d.id).sort()).toEqual(['api', 'permissions', 'session', 'theme']);
       expect(c.denied.every((d) => d.reason === 'UNKNOWN')).toBe(true);
       c.close();
@@ -62,7 +62,7 @@ export function defineConformance(connect: ConnectFn, t: ConformanceApi): void {
 
     it('moindre privilège : capacité non approuvée refusée à la négociation et localement', async () => {
       const sim = createTestHost();
-      const c = await connect({ ...sim.connectOptions, capabilities: ['tenant', 'events', 'notifications'] });
+      const c = await connect({ ...sim.connectOptions, capabilities: ['locale', 'events', 'notifications'] });
       expect(c.has('events')).toBe(false);
       expect(c.denied.map((d) => d.id).sort()).toEqual(['events', 'notifications']);
       await expect(c.notifications.show({ kind: 'info', title: 'x' })).rejects.toMatchObject({ code: 'DENIED' });
@@ -131,9 +131,9 @@ export function defineConformance(connect: ConnectFn, t: ConformanceApi): void {
 
     it('fermeture : appels suivants rejetés', async () => {
       const sim = createTestHost();
-      const c = await connect({ ...sim.connectOptions, capabilities: ['tenant'] });
+      const c = await connect({ ...sim.connectOptions, capabilities: ['locale'] });
       c.close();
-      await expect(c.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
+      await expect(c.locale.get()).rejects.toMatchObject({ code: 'DENIED' });
       sim.destroy();
     });
   });

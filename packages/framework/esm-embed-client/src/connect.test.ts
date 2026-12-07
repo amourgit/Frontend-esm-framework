@@ -26,17 +26,17 @@ describe('validation des options', () => {
 
 describe('poignée de main', () => {
   it('sonde, hello, connect (nonce, origine cible explicite), port : client connecté', async () => {
-    const { shell, p } = setup({ capabilities: ['tenant', 'locale', 'events'] });
+    const { shell, p } = setup({ capabilities: ['locale', 'events'] });
     expect(shell.hostWindow.posted[0]).toMatchObject({ message: { egen: 2, moduleName: shell.moduleName, message: { kind: 'probe' } }, targetOrigin: shell.origin });
     shell.hello();
-    expect(shell.connectMsg).toMatchObject({ kind: 'connect', nonce: 'nonce-0123456789', protocol: 2, requested: [{ id: 'tenant', version: 1 }, { id: 'locale', version: 1 }, { id: 'events', version: 1 }] });
+    expect(shell.connectMsg).toMatchObject({ kind: 'connect', nonce: 'nonce-0123456789', protocol: 2, requested: [{ id: 'locale', version: 1 }, { id: 'events', version: 1 }] });
     expect(shell.hostWindow.posted.at(-1)!.targetOrigin).toBe(shell.origin);
-    shell.accept([grant('tenant'), grant('locale')], { tenant: { get: () => ({ id: 't1' }) } });
+    shell.accept([grant('locale')], { locale: { get: () => 'fr' } });
     const c = await p;
     expect(c.connected).toBe(true);
-    expect(c.has('tenant')).toBe(true);
+    expect(c.has('locale')).toBe(true);
     expect(c.has('events')).toBe(false);
-    await expect(c.tenant.get()).resolves.toEqual({ id: 't1' });
+    await expect(c.locale.get()).resolves.toEqual('fr');
   });
 
   it('ignore une origine ou une source inattendue, puis repli autonome', async () => {
@@ -46,13 +46,13 @@ describe('poignée de main', () => {
     expect(shell.connectMsg).toBeUndefined();
     const c = await p;
     expect(c.connected).toBe(false);
-    await expect(c.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
+    await expect(c.locale.get()).rejects.toMatchObject({ code: 'DENIED' });
   });
 
   it('ignore un port avec un mauvais nonce ou sans port', async () => {
     const { shell, p } = setup();
     shell.hello();
-    shell.accept([grant('tenant')], { tenant: { get: () => 1 } }, 'autre-nonce-0123456');
+    shell.accept([grant('locale')], { locale: { get: () => 1 } }, 'autre-nonce-0123456');
     shell.deliver({ egen: 2, moduleName: shell.moduleName, message: { kind: 'port', nonce: 'nonce-0123456789', protocol: 2, granted: [], denied: [] } });
     expect((await p).connected).toBe(false);
   });
@@ -65,7 +65,7 @@ describe('poignée de main', () => {
     shell.hello('nonce-bbbbbbbbbb');
     expect(shell.hostWindow.posted.filter((m) => m.message.message.kind === 'connect')).toHaveLength(1);
     expect(shell.connectMsg.nonce).toBe('nonce-aaaaaaaaaa');
-    shell.accept([grant('tenant')], { tenant: { get: () => 1 } }, 'nonce-aaaaaaaaaa');
+    shell.accept([grant('locale')], { locale: { get: () => 1 } }, 'nonce-aaaaaaaaaa');
     expect((await p).connected).toBe(true);
   });
 
@@ -82,7 +82,7 @@ describe('poignée de main', () => {
 });
 
 describe('capacités', () => {
-  async function connected(granted = [grant('tenant'), grant('locale'), grant('lifecycle'), grant('events'), grant('extensions')], handlers: any = {}, subscribe?: any) {
+  async function connected(granted = [grant('locale'), grant('lifecycle'), grant('events'), grant('extensions')], handlers: any = {}, subscribe?: any) {
     const { shell, p } = setup();
     shell.hello();
     shell.accept(granted, handlers, 'nonce-0123456789', { subscribe });
@@ -91,7 +91,7 @@ describe('capacités', () => {
 
   it('capacité non accordée : rejet local sans aller-retour', async () => {
     let called = false;
-    const { c } = await connected([grant('tenant')], { notifications: { show: () => (called = true) } });
+    const { c } = await connected([grant('locale')], { notifications: { show: () => (called = true) } });
     await expect(c.dialogs.confirm({ title: 't', message: 'm' })).rejects.toMatchObject({ code: 'DENIED', message: expect.stringMatching(/dialogs/) });
     await expect(c.notifications.show({ kind: 'info', title: 'a' })).rejects.toMatchObject({ code: 'DENIED' });
     expect(called).toBe(false);
@@ -126,10 +126,10 @@ describe('capacités', () => {
   });
 
   it('fermeture : client fermé, appels rejetés', async () => {
-    const { c } = await connected(undefined, { tenant: { get: () => 1 } });
+    const { c } = await connected(undefined, { locale: { get: () => 1 } });
     c.close();
     expect(c.closed).toBe(true);
-    await expect(c.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
+    await expect(c.locale.get()).rejects.toMatchObject({ code: 'DENIED' });
   });
 });
 
@@ -143,7 +143,7 @@ describe('notify : un seul afficheur, jamais de doublon', () => {
 
   it('Core affiche seul (défaut) : envoyé au Core, affichage local non appelé', async () => {
     const show = vi.fn(async () => ({ displayed: true }));
-    const { c } = await connectedWith([grant('tenant'), grant('notifications')], { notifications: { show } });
+    const { c } = await connectedWith([grant('locale'), grant('notifications')], { notifications: { show } });
     const local = vi.fn();
     expect(c.coreDisplaysNotifications).toBe(true);
     await c.notify({ kind: 'success', title: 'OK' }, local);
@@ -162,7 +162,7 @@ describe('notify : un seul afficheur, jamais de doublon', () => {
   });
 
   it('capacité non accordée ou client autonome : affichage local', async () => {
-    const { c } = await connectedWith([grant('tenant')], { tenant: { get: () => 1 } });
+    const { c } = await connectedWith([grant('locale')], { locale: { get: () => 1 } });
     const local = vi.fn();
     expect(c.coreDisplaysNotifications).toBe(false);
     await c.notify({ kind: 'info', title: 'x' }, local);
@@ -219,7 +219,7 @@ describe('diagnostic du délai dépassé (jamais d’échec muet)', () => {
     const log = { warn: vi.fn() };
     const { shell, p } = setup({ log });
     shell.hello();
-    shell.accept([grant('tenant'), grant('locale')], { tenant: { get: () => ({ id: 't1' }) } });
+    shell.accept([grant('locale')], { locale: { get: () => 'fr' } });
     const client = await p;
     expect(client.connected).toBe(true);
     expect(log.warn).not.toHaveBeenCalled();

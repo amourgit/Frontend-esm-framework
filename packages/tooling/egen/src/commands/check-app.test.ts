@@ -90,7 +90,7 @@ describe('check-app — app embarquée, dépréciations et sécurité (SEC-10)',
     route: 'mon-app',
     technology: 'react',
     navigation: { mode: 'history', sensitiveParams: ['token'] },
-    capabilities: { tenant: {} },
+    capabilities: { locale: {} },
     ...extra,
   });
 

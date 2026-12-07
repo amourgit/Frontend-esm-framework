@@ -2,13 +2,12 @@
 
 > **Fichier généré** depuis `CAPABILITIES` (`esm-embed-protocol`). Ne pas modifier à la main : `yarn workspace @egen-civitas/esm-embed-protocol docs:generate`.
 
-Protocole : **2** · Capacités : **11**
+Protocole : **2** · Capacités : **10**
 
 ## Résumé
 
 | Capacité | Version | Grant par défaut | Méthodes | Événements | Listes de grant |
 |---|---|---|---|---|---|
-| [`tenant`](#tenant) | 1 | oui | `get` | `change` | — |
 | [`locale`](#locale) | 1 | oui | `get`, `set`, `fallbackChain` | `change` | — |
 | [`navigation`](#navigation) | 1 | oui | `report`, `navigate`, `current`, `exists`, `back`, `canGoBack`, `intent`, `notFound`, `setTitle`, `resize` | `goto` | — |
 | [`events`](#events) | 1 | non | `publish` | *(dynamiques)* | `publish`, `subscribe` |
@@ -19,17 +18,6 @@ Protocole : **2** · Capacités : **11**
 | [`telemetry`](#telemetry) | 1 | oui | `log`, `metric`, `error`, `trace`, `health` | — | — |
 | [`extensions`](#extensions) | 1 | non | `list` | *(dynamiques)* | `discover`, `contribute` |
 | [`lifecycle`](#lifecycle) | 1 | oui | `ready`, `canLeave`, `closing` | `visibility`, `focus` | — |
-
-## tenant
-
-- Version : 1
-- Accordée par défaut : oui (lecture sans risque)
-
-| Méthode | Sens |
-|---|---|
-| `tenant.get` | app → hôte |
-
-Événements : `change`
 
 ## locale
 

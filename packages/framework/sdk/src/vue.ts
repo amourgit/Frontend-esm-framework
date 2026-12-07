@@ -102,10 +102,6 @@ export function useEgenLocale(): Ref<string | undefined> {
   return live((a) => a.has('locale'), (a) => a.locale.get(), (a, cb) => a.locale.onChange(cb));
 }
 
-export function useEgenTenant(): Ref<{ id: string | null } | undefined> {
-  return live((a) => a.has('tenant'), (a) => a.tenant.get(), (a, cb) => a.tenant.onChange(cb));
-}
-
 export function useEgenExtensions(slot: string): Ref<ExtensionInfo[] | undefined> {
   return live((a) => a.has('extensions'), (a) => a.extensions.list(slot), (a, cb) => a.extensions.onChange(slot, cb));
 }

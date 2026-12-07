@@ -81,7 +81,6 @@
     "@egen-civitas/esm-globals": "^2.1.0",
     "@egen-civitas/esm-navigation": "^1.0.2",
     "@egen-civitas/esm-state": "^1.0.3",
-    "@egen-civitas/esm-tenant": "^1.0.2",
     "@egen-civitas/esm-utils": "^2.0.0",
     "dayjs": "1.x",
     "i18next": "25.x",

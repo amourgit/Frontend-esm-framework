@@ -11,7 +11,6 @@ Liste figée par le test `packages/framework/esm-api/src/egen-fetch.headers.test
 | `Accept` | toujours (`application/json`, sauf si l'appelant le retire) | `egenFetch` |
 | `Authorization` | natif : jeton fourni par le Host (`platform.session`) ; **jamais en Web** (cookie) | `egenFetch` + fournisseur d'autorisation (D1) |
 | `Disable-WWW-Authenticate` | requêtes sous `restBaseUrl` | `egenFetch` |
-| `X-Tenant-ID` | quand un tenant est actif | `esm-api/tenant.ts` |
 | `Content-Type` | corps JSON, posé **par l'appelant** | appelant |
 
 Les apps peuvent en ajouter d'autres : elles doivent alors les déclarer au backend.
@@ -19,7 +18,7 @@ Les apps peuvent en ajouter d'autres : elles doivent alors les déclarer au back
 ## Ce que le backend doit répondre
 
 - `Access-Control-Allow-Origin` : l'origine locale du Host (liste fermée, pas `*` : les requêtes natives n'envoient **pas** de cookie, `credentials: 'omit'`).
-- `Access-Control-Allow-Headers` : au minimum `Accept, Authorization, Content-Type, Disable-WWW-Authenticate, X-Tenant-ID`.
+- `Access-Control-Allow-Headers` : au minimum `Accept, Authorization, Content-Type, Disable-WWW-Authenticate`.
 - `Access-Control-Allow-Methods` : celles utilisées par l'API (`GET, POST, PUT, DELETE, OPTIONS`).
 - `Access-Control-Max-Age` : une valeur raisonnable pour limiter les preflights.
 - Réponse `401` **sans** `WWW-Authenticate` bloquant (le framework envoie `Disable-WWW-Authenticate`), pour déclencher le rafraîchissement unique puis le rejeu (D3).

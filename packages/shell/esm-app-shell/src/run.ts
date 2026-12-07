@@ -1,7 +1,6 @@
 import { setupLayoutHeightSync } from './layout-sync';
 import { start, triggerAppChange } from 'single-spa';
 import { setupTheme } from '@egen-civitas/esm-theme';
-import { setupTenantSystem } from '@egen-civitas/esm-tenant';
 import { type CalendarIdentifier } from '@internationalized/date';
 import {
   activateOfflineCapability,
@@ -489,25 +488,6 @@ export function run(configUrls: Array<string>) {
   const themeReady = setupTheme({
     runtime: { fonts: getPlatform().environment === 'web' ? {} : false },
   });
-
-  // ── Tenant system setup ─────────────────────────────────────────────────
-  // Initialisé juste avant le boot des apps. COMPLÈTEMENT INERTE si
-  // EGEN_TENANT_MODE="off" ou absent — zéro overhead.
-  //
-  // Configuration (voir @egen-civitas/esm-tenant/src/config/env.ts pour le détail) :
-  //   .env (build)      → EGEN_TENANT_MODE=multi | single | off, etc.
-  //   window.* (runtime) → window.egenTenantMode = 'multi' (pont injecté par
-  //                        rspack.config.js + index.ejs, seul canal
-  //                        fonctionnel — pas d'import.meta.env dans ce build)
-  //   setupTenantSystem  → options inline ci-dessous (priorité maximale)
-  //
-  // Rôle STRICT de ce système : capturer l'ID tenant depuis l'URL (sous-
-  // domaine) et le rendre disponible dans le store global + `X-Tenant-ID`
-  // sur chaque requête backend (voir @egen-civitas/esm-api). AUCUNE validation
-  // frontend (existence, statut, thème, permissions) — c'est une
-  // responsabilité backend. 100% synchrone, ne peut pas échouer : pas de
-  // `.catch()` nécessaire, pas de registry à charger.
-  setupTenantSystem();
 
   return Promise.all([import('@egen-civitas/esm-styleguide/src/index'), themeReady]).then(([_styleguide]) => {
     integrateBreakpoints();

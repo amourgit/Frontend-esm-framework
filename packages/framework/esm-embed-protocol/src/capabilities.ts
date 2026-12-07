@@ -131,7 +131,6 @@ const m = (validate: Validator, direction?: MethodDescriptor['direction']): Meth
  * une app embarquée les obtient directement, jamais relayés par le Core (voir `REMOVED_CAPABILITIES`).
  */
 export const CAPABILITIES: Readonly<Record<CapabilityId, CapabilityDescriptor>> = Object.freeze({
-  tenant: { id: 'tenant', version: 1, defaultGrant: true, methods: { get: m(none) }, events: ['change'], listKeys: {}, listDefaults: {} },
   locale: {
     id: 'locale',
     version: 1,

@@ -54,7 +54,6 @@ export interface HostControls {
 export function availableCapabilities(p: HostProviders): Set<CapabilityId> {
   const s = new Set<CapabilityId>(['navigation', 'lifecycle', 'telemetry']);
   const map: Array<[CapabilityId, unknown]> = [
-    ['tenant', p.tenant],
     ['locale', p.locale],
     ['config', p.config],
     ['flags', p.flags],
@@ -88,7 +87,6 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
 
   const denied = (msg: string) => new EmbedError('DENIED', msg);
 
-  if (cfgOf.has('tenant') && p.tenant) table.tenant = { get: async () => p.tenant!.get() };
   if (cfgOf.has('locale') && p.locale) {
     const canWrite = (cfgOf.get('locale') as { write?: unknown } | undefined)?.write === true;
     table.locale = {
@@ -273,8 +271,6 @@ export function createCapabilityTable(o: TableOptions): { table: HandlerTable; s
     if (cap === 'extensions') return slotAllowed(list(cfg, 'discover'), ev) && p.extensions!.subscribe ? p.extensions!.subscribe(ev, emit as (l: any) => void) : undefined;
     if (!desc.events.includes(ev)) return undefined;
     switch (cap) {
-      case 'tenant':
-        return p.tenant!.subscribe?.(emit);
       case 'locale':
         return p.locale!.subscribe?.(emit);
       case 'config':

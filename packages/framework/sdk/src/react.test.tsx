@@ -4,7 +4,7 @@ import { Component, createElement, type ReactNode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTestHost } from '@egen-civitas/esm-embed-testing';
-import { EgenProvider, useEgen, useEgenBeforeLeave, useEgenEvent, useEgenFormat, useEgenLocale, useEgenNavigation, useEgenNotify, useEgenState, useEgenTenant } from './react.js';
+import { EgenProvider, useEgen, useEgenBeforeLeave, useEgenEvent, useEgenFormat, useEgenLocale, useEgenNavigation, useEgenNotify, useEgenState } from './react.js';
 import type { EgenApp } from './app.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -33,7 +33,7 @@ describe('adaptateur React — exemple doc 10 §1', () => {
     render(
       createElement(
         EgenProvider,
-        { options: { ...sim.connectOptions, capabilities: ['tenant', 'locale', 'navigation', 'notifications'], required: ['navigation'] }, loading: createElement('p', null, 'Connexion au Shell…') },
+        { options: { ...sim.connectOptions, capabilities: ['locale', 'navigation', 'notifications'], required: ['navigation'] }, loading: createElement('p', null, 'Connexion au Shell…') },
         createElement(App),
       ),
     );
@@ -49,11 +49,11 @@ describe('adaptateur React — exemple doc 10 §1', () => {
   it('sans hôte : les enfants sont rendus en mode autonome', async () => {
     function App() {
       const egen = useEgen();
-      const { value } = useEgenTenant();
-      return createElement('p', { 'data-testid': 'm' }, `${egen.mode}:${value ? 'tenant' : '—'}`);
+      const { value } = useEgenLocale();
+      return createElement('p', { 'data-testid': 'm' }, `${egen.mode}:${value ? 'locale' : '—'}`);
     }
-    render(createElement(EgenProvider, { options: { moduleName: '@acme/x', standalone: { tenantId: 't9' } } }, createElement(App)));
-    await waitFor(() => expect(screen.getByTestId('m').textContent).toBe('standalone:tenant'));
+    render(createElement(EgenProvider, { options: { moduleName: '@acme/x', standalone: { locale: 'fr' } } }, createElement(App)));
+    await waitFor(() => expect(screen.getByTestId('m').textContent).toBe('standalone:locale'));
   });
 
   it('capacité required refusée : l’erreur est capturée par une error boundary', async () => {

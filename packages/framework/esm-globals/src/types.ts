@@ -63,64 +63,8 @@ declare global {
      */
     egenTarget?: EgenTarget;
 
-    // ── Tenant system globals ──────────────────────────────────────────────
-    // Injectées par le shell (esm-app-shell/rspack.config.js + src/index.ejs)
-    // à partir des variables EGEN_TENANT_* de .env. Lues par @egen-civitas/esm-tenant/config/env.ts.
-    // C'est l'UNIQUE canal de configuration par environnement — il n'existe
-    // pas d'équivalent `import.meta.env` fonctionnel dans ce projet (rspack).
-    //
-    // Refonte du 8 août 2026 : plus de registry de tenants ni de thème piloté
-    // par tenant côté frontend (egenTenantRegistryUrl / egenTenantApplyTheme
-    // retirés) — voir @egen-civitas/esm-tenant/src/types.ts.
-
-    /**
-     * Mode du système tenant : "off" | "single" | "multi".
-     * Depuis EGEN_TENANT_MODE.
-     * @default "off"
-     */
-    egenTenantMode?: 'off' | 'single' | 'multi';
-
-    /**
-     * Identifiant du tenant actif (mode "single") ou tenant par défaut.
-     * Depuis EGEN_TENANT_ID.
-     */
-    egenTenantId?: string;
-
-    /**
-     * "true" | "false" — active la persistance localStorage du tenant actif.
-     * Depuis EGEN_TENANT_PERSIST.
-     */
-    egenTenantPersist?: string;
-
-    /**
-     * Ordre des stratégies de résolution, CSV.
-     * Ex: "subdomain,jwt,localStorage"
-     * Depuis EGEN_TENANT_RESOLUTION_ORDER.
-     */
-    egenTenantResolutionOrder?: string;
-
-    /**
-     * Préfixe de path URL pour la stratégie "path".
-     * Ex: "/t/" pour /t/{tenantSlug}/...
-     * Depuis EGEN_TENANT_PATH_PREFIX.
-     */
-    egenTenantPathPrefix?: string;
-
-    /**
-     * Claim JWT portant l'ID tenant. Ex: "tenantId", "tid", "org".
-     * Depuis EGEN_TENANT_JWT_CLAIM.
-     */
-    egenTenantJwtClaim?: string;
-
-    /**
-     * Domaine racine explicite (ex: "egen.gabon.gov.ga"), utilisé pour toute
-     * dérivation hostname ↔ sous-domaine tenant (voir
-     * @egen-civitas/esm-tenant utils/domain-utils.ts). Depuis EGEN_TENANT_ROOT_DOMAIN.
-     */
-    egenTenantRootDomain?: string;
-
     // ── Système de contexte organisationnel (Espace / Site) ─────────────────
-    // Injecté par le même pont `.env` → `window.*` que le tenant (voir
+    // Injecté par le pont `.env` → `window.*` (voir
     // packages/shell/esm-app-shell/rspack.config.js, `egen develop` et le
     // serveur de production du Core). Toutes les valeurs sont des CHAÎNES :
     // c'est ce que transporte le pont, la normalisation (booléens,
@@ -180,13 +124,10 @@ declare global {
     /** Nom du paramètre d'URL de l'espace actif. Depuis EGEN_CTX_SPACE_PARAM. */
     egenCtxSpaceParam?: string;
 
-    /** "true" | "false" — préfixe les clés de stockage par le tenant actif. Depuis EGEN_CTX_TENANT_SCOPED. */
-    egenCtxTenantScoped?: string;
-
     // ── Bypass d'authentification dev ───────────────────────────────────────
     // Injecté au RUNTIME (serve-time), pas au build-time.
     //
-    // Contrairement à egenTenantMode/egenAi* ci-dessus (injectés dans le HTML
+    // Contrairement aux globales egenAi* ci-dessus (injectés dans le HTML
     // au moment où esm-app-shell est COMPILÉ), ce flag est injecté par
     // `egen develop` (voir packages/tooling/egen/src/commands/develop.ts)
     // au moment où il SERT le fichier index.html — parce que, depuis la

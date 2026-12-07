@@ -287,10 +287,6 @@ export class EgenClient {
     return this.rpc.subscribe(cap, ev, cb);
   }
 
-  readonly tenant = {
-    get: () => this.call<{ id: string | null }>('tenant', 'get'),
-    onChange: (cb: (t: { id: string | null }) => void) => this.on('tenant', 'change', cb),
-  };
   readonly locale = {
     get: async (): Promise<string> => {
       const tag = await this.call<string>('locale', 'get');

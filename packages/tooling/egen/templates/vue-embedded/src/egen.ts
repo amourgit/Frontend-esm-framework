@@ -7,6 +7,6 @@ import type { ConnectOptions } from '@egen-civitas/sdk';
 export const egenOptions: ConnectOptions = {
   moduleName: '__NAME__',
   hostOrigins: [import.meta.env.VITE_EGEN_SHELL_ORIGIN ?? 'http://localhost:8081'],
-  capabilities: ['tenant', 'locale', 'navigation', 'lifecycle', 'notifications'],
+  capabilities: ['locale', 'navigation', 'lifecycle', 'notifications'],
   required: ['navigation'],
 };

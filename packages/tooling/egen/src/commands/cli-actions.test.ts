@@ -9,7 +9,7 @@ const buf = () => {
   let text = '';
   return { out: { write: (t: string) => void (text += t) }, get text() { return text; } };
 };
-const manifest = { manifestVersion: 2, name: 'mon-app', version: '1.0.0', title: 'Mon app', url: 'https://mon-app.example.org', route: 'mon-app', technology: 'react', navigation: { mode: 'history', sensitiveParams: ['token'] }, capabilities: { tenant: {} } };
+const manifest = { manifestVersion: 2, name: 'mon-app', version: '1.0.0', title: 'Mon app', url: 'https://mon-app.example.org', route: 'mon-app', technology: 'react', navigation: { mode: 'history', sensitiveParams: ['token'] }, capabilities: { locale: {} } };
 const project = (m: object) => {
   const dir = mkdtempSync(join(tmpdir(), 'egen-actions-'));
   writeFileSync(join(dir, 'egen-config.json'), JSON.stringify(m));

@@ -72,11 +72,6 @@ export function useEgenLocale(): Live<string> {
   return useLive(c, c.has('locale'), () => c.locale.get(), (cb) => c.locale.onChange(cb));
 }
 
-export function useEgenTenant(): Live<{ id: string | null }> {
-  const c = useEgen();
-  return useLive(c, c.has('tenant'), () => c.tenant.get(), (cb) => c.tenant.onChange(cb));
-}
-
 /** Extensions attachées à un slot du Core (grant `extensions.discover`). */
 export function useEgenExtensions(slot: string): Live<ExtensionInfo[]> {
   const c = useEgen();

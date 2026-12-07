@@ -336,7 +336,7 @@ describe('proxyImportmapAndRoutes', () => {
         type: 'inline',
         value: JSON.stringify({
           imports: {
-            '@egen/esm-tenant-routing-app': 'http://localhost:8082/egen-esm-tenant-routing-app.js',
+            '@egen/esm-example-app': 'http://localhost:8082/egen-esm-example-app.js',
             '@egen-civitas/remote': 'http://localhost:8082/egen-civitas/spa/remote.js',
           },
         }),
@@ -345,10 +345,10 @@ describe('proxyImportmapAndRoutes', () => {
       watchedRoutesPaths: {},
     };
 
-    const result = proxyImportmapAndRoutes(input, localBackend, spaPath, ['@egen/esm-tenant-routing-app']);
+    const result = proxyImportmapAndRoutes(input, localBackend, spaPath, ['@egen/esm-example-app']);
 
     const map = JSON.parse(result.importmap.value);
-    expect(map.imports['@egen/esm-tenant-routing-app']).toBe('http://localhost:8082/egen-esm-tenant-routing-app.js');
+    expect(map.imports['@egen/esm-example-app']).toBe('http://localhost:8082/egen-esm-example-app.js');
     expect(map.imports['@egen-civitas/remote']).toBe('./remote.js');
   });
 

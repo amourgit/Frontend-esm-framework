@@ -12,7 +12,6 @@ export interface TestHostOptions {
   manifestIframe?: IframeRights;
   /** Plafond fixé par l'opérateur (défaut : rien d'approuvé hors capacités « par défaut » ; `iframe` : plafond des droits d'iframe). */
   approved?: ApprovedGrants;
-  tenant?: { id: string | null };
   locale?: string;
   config?: Record<string, unknown>;
   flags?: Record<string, boolean>;
@@ -52,7 +51,6 @@ export interface TestHost {
   published: Array<{ topic: string; payload: unknown; from: string }>;
   /** Pousse un changement vers l'app (comme le ferait le Core). */
   emit: {
-    tenant(v: { id: string | null }): void;
     locale(v: string): void;
     extensions(slot: string, list: ExtensionInfo[]): void;
     config(v: Record<string, unknown>): void;
@@ -83,8 +81,8 @@ function watchable<T>(initial: T) {
  * relié à votre app par de fausses fenêtres et un vrai `MessageChannel`. Aucun navigateur, aucun Core.
  *
  * ```ts
- * const sim = createTestHost({ locale: 'fr', tenant: { id: 'acme' } });
- * const egen = await connectToEgen({ ...sim.connectOptions, capabilities: ['locale', 'tenant'] });
+ * const sim = createTestHost({ locale: 'fr' });
+ * const egen = await connectToEgen({ ...sim.connectOptions, capabilities: ['locale'] });
  * ```
  */
 export function createTestHost(o: TestHostOptions = {}): TestHost {
@@ -95,7 +93,6 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
   const published: TestHost['published'] = [];
   const log = (cap: string, method: string, ...args: unknown[]) => void calls.push({ cap, method, args });
 
-  const tenant = watchable(o.tenant ?? { id: null });
   const locale = watchable(o.locale ?? 'fr');
   const extList = new Map<string, ExtensionInfo[]>(Object.entries(o.extensions ?? {}));
   const extSubs = new Map<string, Set<(l: ExtensionInfo[]) => void>>();
@@ -113,7 +110,6 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
   });
 
   const providers: HostProviders = {
-    tenant: wrapWatch('tenant', tenant),
     locale: wrapWatch('locale', locale),
     config: wrapWatch('config', config),
     flags: {
@@ -215,7 +211,6 @@ export function createTestHost(o: TestHostOptions = {}): TestHost {
     notifications,
     published,
     emit: {
-      tenant: (v) => tenant.set(v),
       locale: (v) => locale.set(v),
       extensions: (slot, list) => {
         extList.set(slot, list);

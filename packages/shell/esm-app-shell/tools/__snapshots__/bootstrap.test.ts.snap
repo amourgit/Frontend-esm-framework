@@ -65,11 +65,6 @@ exports[`index.ejs rendu > Web : inchangé > rendu de référence : le HTML Web 
 
 
 
-    <script>
-      // Pont EGEN_TENANT_* (.env, build) → window.egenTenant* (lu par @egen-civitas/esm-tenant au runtime)
-      Object.assign(window, {"egenTenantMode":"off"});
-    </script>
-
 
     <!-- Fond et centrage des modales (showModal). CSS simple : la fenêtre elle-même est stylée en ligne par esm-styleguide. -->
     <style>

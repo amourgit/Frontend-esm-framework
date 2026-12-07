@@ -22,10 +22,10 @@ const fakeWin = () => {
 describe('connect() — embarqué', () => {
   it('se connecte au Shell, expose le diagnostic et respecte required', async () => {
     const sim = createTestHost({ approved: { notifications: {} }, manifestCapabilities: { notifications: {} } });
-    const app = await connect({ ...sim.connectOptions, capabilities: ['notifications', 'tenant'] });
+    const app = await connect({ ...sim.connectOptions, capabilities: ['notifications', 'locale'] });
     expect(app.mode).toBe('embedded');
     expect(app.connected).toBe(true);
-    expect(app.capabilities.granted).toEqual(expect.arrayContaining(['notifications', 'tenant']));
+    expect(app.capabilities.granted).toEqual(expect.arrayContaining(['notifications', 'locale']));
     expect(app.diagnose()).toMatchObject({ mode: 'embedded', connected: true, sdkVersion: SDK_VERSION });
     await app.notifications.show({ kind: 'info', title: 'Bonjour' });
     expect(sim.notifications).toHaveLength(1);
@@ -43,7 +43,7 @@ describe('connect() — embarqué', () => {
 
   it('diagnose() explique un refus', async () => {
     const sim = createTestHost();
-    const app = await connect({ ...sim.connectOptions, capabilities: ['tenant', 'flags'] });
+    const app = await connect({ ...sim.connectOptions, capabilities: ['locale', 'flags'] });
     const d = app.diagnose();
     expect(d.denied.some((x) => x.id === 'flags')).toBe(true);
     expect(d.hints.join(' ')).toContain('flags');
@@ -53,7 +53,7 @@ describe('connect() — embarqué', () => {
 
   it('connectToEgen (ancienne API) reste exporté et fonctionnel', async () => {
     const sim = createTestHost();
-    const c = await connectToEgen({ ...sim.connectOptions, capabilities: ['tenant'] });
+    const c = await connectToEgen({ ...sim.connectOptions, capabilities: ['locale'] });
     expect(c.connected).toBe(true);
     c.close();
     sim.destroy();
@@ -62,10 +62,9 @@ describe('connect() — embarqué', () => {
 
 describe('connect() — repli et modes', () => {
   it('sans hostOrigins : autonome, utilisable', async () => {
-    const app = await connect({ moduleName: '@acme/x', standalone: { window: fakeWin(), tenantId: 't1', locale: 'fr' } });
+    const app = await connect({ moduleName: '@acme/x', standalone: { window: fakeWin(), locale: 'fr' } });
     expect(app.mode).toBe('standalone');
     expect(app.connected).toBe(false);
-    await expect(app.tenant.get()).resolves.toEqual({ id: 't1' });
     await expect(app.locale.get()).resolves.toBe('fr');
     expect(app.diagnose().hints[0]).toContain('autonome');
   });
@@ -91,7 +90,7 @@ describe('connect() — repli et modes', () => {
 describe('mode autonome — la même API sans Shell', () => {
   const make = async (extra: object = {}) => {
     const win = fakeWin();
-    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['navigation', 'events', 'notifications', 'dialogs', 'flags', 'config', 'telemetry', 'lifecycle', 'extensions', 'tenant', 'locale'], standalone: { window: win, flags: { beta: true }, config: { a: 1 }, ...extra } });
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['navigation', 'events', 'notifications', 'dialogs', 'flags', 'config', 'telemetry', 'lifecycle', 'extensions', 'locale'], standalone: { window: win, flags: { beta: true }, config: { a: 1 }, ...extra } });
     return { app, win };
   };
 
@@ -209,17 +208,17 @@ describe('mode autonome — la même API sans Shell', () => {
   });
 
   it('capacités sans équivalent local : refusées au diagnostic ; required les rend bloquantes', async () => {
-    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['tenant'], standalone: { window: fakeWin() } });
-    expect(app.has('tenant')).toBe(true);
+    const app = await connect({ moduleName: '@acme/x', mode: 'standalone', capabilities: ['locale'], standalone: { window: fakeWin() } });
+    expect(app.has('locale')).toBe(true);
     // 'telemetry' est servie ; une capacité non servie localement n'existe pas dans le catalogue v1 : on vérifie required sur une servie
-    const ok = await connect({ moduleName: '@acme/x', mode: 'standalone', required: ['tenant'], standalone: { window: fakeWin() } });
-    expect(ok.has('tenant')).toBe(true);
+    const ok = await connect({ moduleName: '@acme/x', mode: 'standalone', required: ['locale'], standalone: { window: fakeWin() } });
+    expect(ok.has('locale')).toBe(true);
   });
 
   it('close() : les appels suivants échouent CLOSED', async () => {
     const { app } = await make();
     app.close();
-    await expect(app.tenant.get()).rejects.toMatchObject({ code: 'DENIED' });
+    await expect(app.locale.get()).rejects.toMatchObject({ code: 'DENIED' });
   });
 });
 

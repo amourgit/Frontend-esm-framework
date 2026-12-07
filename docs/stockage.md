@@ -7,8 +7,6 @@ Inventaire réalisé le 2026-11-13 (`grep -rn "localStorage\|sessionStorage\|ind
 
 | Clé / base | Mécanisme | Package | Sensibilité | Comportement en natif |
 |---|---|---|---|---|
-| `egen:session:token`, `token` | localStorage / sessionStorage (**lecture seule**, écrits par une app de login hors framework) | `esm-tenant` (`resolveByJwt`) | **Secret (jeton)** | **Jamais lus** (E3) ; stratégie `jwt` inopérante, le tenant vient de `static`/`subdomain`/… ; Web inchangé |
-| `egen:tenant:active`, `…:header` | localStorage | `esm-tenant` | Identifiant de tenant (non secret) | Inchangé |
 | `egen:sessionStoreState` | sessionStorage | `esm-data-api` | Identifiants d'entité/session de travail (UUID, non secret) | Inchangé |
 | `egen:history` (clé d'historique) | sessionStorage | `esm-navigation` | URLs visitées (peut contenir des paramètres) | Inchangé |
 | `egen-routes:*`, `import-map-override:*`, désactivations | localStorage | `esm-dynamic-loading` | Configuration de développement | Ignorés en natif (F1, lockdown) |
@@ -25,7 +23,5 @@ Inventaire réalisé le 2026-11-13 (`grep -rn "localStorage\|sessionStorage\|ind
 
 ## Ce qui est fait / pas fait
 
-- **Fait** : `esm-tenant` ne lit plus de jeton en natif (tests : clés jamais ouvertes ; Web inchangé).
 - **Pas fait, volontairement** : aucune migration de stockage « par principe ». La persistance/quotas d'IndexedDB et `localStorage` en WebView Android / WKWebView est **non testée** : décision après constat sur appareil (X-4).
-- **À trancher avec le backend (X-1)** : ce que le jeton apporte exactement au tenant ; d'ici là le tenant natif vient de la configuration du build (`EGEN_TENANT_*`) ou du sous-domaine.
 - **À vérifier** : le contenu des données hors ligne (Dexie) avant tout usage natif avec des données sensibles (chiffrement via `secureStorage` à étudier).

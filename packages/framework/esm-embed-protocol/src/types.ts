@@ -3,7 +3,6 @@ import type { WireError } from './errors.js';
 import type { IframeRights } from './iframe.js';
 
 export type CapabilityId =
-  | 'tenant'
   | 'locale'
   | 'navigation'
   | 'events'

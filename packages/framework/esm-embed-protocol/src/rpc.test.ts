@@ -34,26 +34,26 @@ const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
 describe('RPC sur vrai MessageChannel', () => {
   it('appel nominal et résultat', async () => {
-    const { app } = pair({ tenant: { get: async () => ({ id: 't1' }) } });
-    await expect(app.call('tenant', 'get')).resolves.toEqual({ id: 't1' });
+    const { app } = pair({ locale: { get: async () => 'fr' } });
+    await expect(app.call('locale', 'get')).resolves.toEqual('fr');
   });
 
   it('capacité et méthode inconnues', async () => {
-    const { app } = pair({ tenant: { get: () => 1 } });
+    const { app } = pair({ config: { get: () => 1 } });
     await expect(app.call('locale', 'get')).rejects.toMatchObject({ code: 'UNKNOWN_CAPABILITY' });
-    await expect(app.call('tenant', 'set')).rejects.toMatchObject({ code: 'UNKNOWN_METHOD' });
+    await expect(app.call('config', 'set')).rejects.toMatchObject({ code: 'UNKNOWN_METHOD' });
   });
 
   it('dispatch fermé : constructor, __proto__, toString inatteignables', async () => {
     let touched = false;
-    const { app } = pair({ tenant: { get: () => (touched = true) } });
+    const { app } = pair({ locale: { get: () => (touched = true) } });
     for (const [cap, m] of [
       ['constructor', 'constructor'],
       ['__proto__', 'get'],
-      ['tenant', 'constructor'],
-      ['tenant', '__proto__'],
-      ['tenant', 'toString'],
-      ['tenant', 'hasOwnProperty'],
+      ['locale', 'constructor'],
+      ['locale', '__proto__'],
+      ['locale', 'toString'],
+      ['locale', 'hasOwnProperty'],
     ]) {
       await expect(app.call(cap, m)).rejects.toMatchObject({ code: expect.stringMatching(/UNKNOWN_(CAPABILITY|METHOD)/) });
     }
@@ -71,17 +71,17 @@ describe('RPC sur vrai MessageChannel', () => {
   it('erreurs : EmbedError conservée, erreur interne masquée', async () => {
     const { app } = pair({
       flags: { isEnabled: () => { throw new EmbedError('DENIED', 'non'); } },
-      tenant: { get: () => { throw new Error('secret interne /etc/passwd'); } },
+      locale: { get: () => { throw new Error('secret interne /etc/passwd'); } },
     });
     await expect(app.call('flags', 'isEnabled', ['x'])).rejects.toMatchObject({ code: 'DENIED', message: 'non' });
-    const e: any = await app.call('tenant', 'get').catch((x) => x);
+    const e: any = await app.call('locale', 'get').catch((x) => x);
     expect(e.code).toBe('INTERNAL');
     expect(e.message).not.toMatch(/secret|passwd/);
   });
 
   it('délai dépassé', async () => {
-    const { app } = pair({ tenant: { get: () => new Promise(() => undefined) } });
-    await expect(app.call('tenant', 'get', [], 50)).rejects.toMatchObject({ code: 'TIMEOUT' });
+    const { app } = pair({ locale: { get: () => new Promise(() => undefined) } });
+    await expect(app.call('locale', 'get', [], 50)).rejects.toMatchObject({ code: 'TIMEOUT' });
   });
 
   it('appels hôte → app (rappel)', async () => {
@@ -119,28 +119,28 @@ describe('RPC sur vrai MessageChannel', () => {
   });
 
   it('limite de débit puis coupure', async () => {
-    const { app, host } = pair({ tenant: { get: () => 1 } }, {}, { limits: { pingIntervalMs: 0, requestsPerSecond: 5 } });
-    const results = await Promise.allSettled(Array.from({ length: 8 }, () => app.call('tenant', 'get')));
+    const { app, host } = pair({ locale: { get: () => 1 } }, {}, { limits: { pingIntervalMs: 0, requestsPerSecond: 5 } });
+    const results = await Promise.allSettled(Array.from({ length: 8 }, () => app.call('locale', 'get')));
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5);
     expect(results.filter((r) => r.status === 'rejected' && (r.reason as any).code === 'RATE_LIMITED').length).toBeGreaterThan(0);
-    const burst = await Promise.allSettled(Array.from({ length: 30 }, () => app.call('tenant', 'get')));
+    const burst = await Promise.allSettled(Array.from({ length: 30 }, () => app.call('locale', 'get')));
     expect(burst.some((r) => r.status === 'rejected')).toBe(true);
     await tick();
     expect(host.closed).toBe(true);
   });
 
   it('message trop volumineux', async () => {
-    const { app } = pair({ tenant: { get: () => 1 } }, {}, { limits: { pingIntervalMs: 0, maxMessageBytes: 1000 } });
-    await expect(app.call('tenant', 'get', ['x'.repeat(5000)])).rejects.toMatchObject({ code: 'TOO_LARGE' });
+    const { app } = pair({ locale: { get: () => 1 } }, {}, { limits: { pingIntervalMs: 0, maxMessageBytes: 1000 } });
+    await expect(app.call('locale', 'get', ['x'.repeat(5000)])).rejects.toMatchObject({ code: 'TOO_LARGE' });
   });
 
   it('fermeture : appels en cours rejetés, appels suivants refusés, pair prévenu', async () => {
-    const { app, host } = pair({ tenant: { get: () => new Promise(() => undefined) } });
-    const p = app.call('tenant', 'get');
+    const { app, host } = pair({ locale: { get: () => new Promise(() => undefined) } });
+    const p = app.call('locale', 'get');
     await tick();
     app.close();
     await expect(p).rejects.toMatchObject({ code: 'CLOSED' });
-    await expect(app.call('tenant', 'get')).rejects.toMatchObject({ code: 'CLOSED' });
+    await expect(app.call('locale', 'get')).rejects.toMatchObject({ code: 'CLOSED' });
     await tick();
     expect(host.closed).toBe(true);
   });

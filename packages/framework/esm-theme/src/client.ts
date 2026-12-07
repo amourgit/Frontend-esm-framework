@@ -5,7 +5,7 @@
  *  - `GET  /api/theme[?app=<id>]`  → `{ styles, checksum, sources }`, avec `ETag` ; `304` si `If-None-Match` est à jour ;
  *  - `POST /api/theme/applied`     → le navigateur indique le thème réellement appliqué (audit), sans rien changer au rendu.
  *
- * L'identité (tenant, utilisateur) vient de la session côté serveur : ce client n'envoie ni tenant ni utilisateur.
+ * L'identité (utilisateur) vient de la session côté serveur : ce client n'envoie aucune identité.
  * Aucune URL absolue n'est acceptée : un chemin qui ne commence pas par une seule `/` est refusé.
  */
 import type { ThemeStyles } from './theme-styles.js';

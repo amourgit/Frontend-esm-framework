@@ -7,7 +7,6 @@ type Json = Record<string, unknown>;
 export interface StandaloneOptions {
   /** Nom du module : `meta.source` des événements publiés localement (défaut : `standalone`). Renseigné par `connect()`. */
   moduleName?: string;
-  tenantId?: string | null;
   locale?: string;
   /** Langues gérées par l'app (`locales` du manifeste) : restreignent `locale.fallbackChain`. */
   locales?: string[];
@@ -66,7 +65,6 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
   };
 
   const handlers: Record<string, Record<string, Handler>> = {
-    tenant: { get: () => ({ id: opts.tenantId ?? null }) },
     locale: {
       get: () => locale,
       // Hors Shell, l'app est sa propre source de langue : la demande est acceptée et notifiée localement.
@@ -187,4 +185,4 @@ export function createStandaloneRuntime(opts: StandaloneOptions = {}): RpcLike {
 }
 
 /** Capacités servies localement en mode autonome. */
-export const STANDALONE_CAPABILITIES: readonly CapabilityId[] = ['tenant', 'locale', 'config', 'flags', 'telemetry', 'lifecycle', 'extensions', 'events', 'notifications', 'dialogs', 'navigation'];
+export const STANDALONE_CAPABILITIES: readonly CapabilityId[] = ['locale', 'config', 'flags', 'telemetry', 'lifecycle', 'extensions', 'events', 'notifications', 'dialogs', 'navigation'];

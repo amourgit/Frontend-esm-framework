@@ -111,12 +111,12 @@ const cfg = await (await fetch('/api/config')).json();
 const $ = (id) => document.getElementById(id);
 const log = (...a) => { $('log').textContent = new Date().toLocaleTimeString() + ' ' + a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\\n' + $('log').textContent; };
 const watch = (v) => { const s = new Set(); return { get: () => v, subscribe: (cb) => (s.add(cb), () => s.delete(cb)), set: (n) => { v = n; s.forEach((f) => f(n)); } }; };
-const locale = watch('fr'), tenant = watch({ id: 'sim-tenant' }), conf = watch({});
+const locale = watch('fr'), conf = watch({});
 const topics = new Map(), seenToasts = new Set();
 const extState = new Map(Object.entries(cfg.extensions)), extSubs = new Map();
 const wrap = (cap, p) => Object.fromEntries(Object.entries(p).map(([k, f]) => [k, typeof f === 'function' ? (...a) => { log('←', cap + '.' + k, a); return f(...a); } : f]));
 const providers = {
-  locale: wrap('locale', locale), tenant: wrap('tenant', tenant), config: wrap('config', conf),
+  locale: wrap('locale', locale), config: wrap('config', conf),
   flags: wrap('flags', { isEnabled: () => true }),
   extensions: { list: (slot) => { log('← extensions.list', slot); return extState.get(slot) || []; }, subscribe: (slot, cb) => { const s = extSubs.get(slot) || new Set(); s.add(cb); extSubs.set(slot, s); return () => s.delete(cb); } },
   events: { publish: (t, p, c) => { log('← events.publish', t, p, 'de', c.moduleName); (topics.get(t) || []).forEach((f) => f(p)); }, subscribe: (t, cb) => { log('← events.subscribe', t); const l = topics.get(t) || []; l.push(cb); topics.set(t, l); return () => topics.set(t, (topics.get(t) || []).filter((f) => f !== cb)); } },

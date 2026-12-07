@@ -9,7 +9,7 @@ const write = (content: string) => {
   writeFileSync(f, content);
   return f;
 };
-const valid = { manifestVersion: 2, name: 'mon-app', version: '1.0.0', title: 'Mon app', url: 'https://mon-app.example.org', route: 'mon-app', technology: 'react', navigation: { mode: 'history' }, capabilities: { tenant: {} } };
+const valid = { manifestVersion: 2, name: 'mon-app', version: '1.0.0', title: 'Mon app', url: 'https://mon-app.example.org', route: 'mon-app', technology: 'react', navigation: { mode: 'history' }, capabilities: { locale: {} } };
 
 describe('manifest validate', () => {
   it('v2 valide', () => {

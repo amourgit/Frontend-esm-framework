@@ -37,9 +37,9 @@ Effectif = demande ∩ plafond, chaque jeton validé par liste blanche : une app
 import { RpcEndpoint, validateCall } from '@egen-civitas/esm-embed-protocol';
 
 const { port1, port2 } = new MessageChannel();
-const host = new RpcEndpoint({ port: port1, validate: validateCall, handlers: { tenant: { get: () => ({ id: 'acme' }) } } });
+const host = new RpcEndpoint({ port: port1, validate: validateCall, handlers: { locale: { get: () => 'fr' } } });
 const app = new RpcEndpoint({ port: port2 });
-await app.call('tenant', 'get'); // { id: 'acme' }
+await app.call('locale', 'get'); // 'fr'
 ```
 
 Sécurité : la table de dispatch est une `Map` construite des seules propriétés propres ; `constructor`, `__proto__` ou tout chemin dynamique sont inatteignables.

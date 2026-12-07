@@ -73,7 +73,7 @@ const ACTIONS_SCRIPT = `document.addEventListener('click', function (event) {
 });`;
 
 /**
- * Script chargé dans le `<head>`, bloquant, AVANT les bundles : thème, puis ponts `window.egen*` (cible, IA, tenant).
+ * Script chargé dans le `<head>`, bloquant, AVANT les bundles : thème, puis ponts `window.egen*` (cible, IA, contexte).
  * Les ponts sont des chaînes JSON déjà sérialisées par `rspack.config.js` ; une valeur absente est ignorée.
  *
  * @param {{ bridges?: Array<string | null | undefined | false> }} options

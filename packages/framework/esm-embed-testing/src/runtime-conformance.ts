@@ -14,11 +14,10 @@ export interface ConformanceRuntime {
   create(capabilities: CapabilityId[]): Promise<{ client: EgenClient; dispose(): void }>;
 }
 
-const ALL: CapabilityId[] = ['tenant', 'locale', 'navigation', 'events', 'notifications', 'dialogs', 'flags', 'config', 'telemetry', 'lifecycle', 'extensions'];
+const ALL: CapabilityId[] = ['locale', 'navigation', 'events', 'notifications', 'dialogs', 'flags', 'config', 'telemetry', 'lifecycle', 'extensions'];
 const STATES = ['connecting', 'ready', 'active', 'hidden', 'closing', 'closed', 'failed', 'standalone'];
 
 const SURFACE: Record<string, string[]> = {
-  tenant: ['get', 'onChange'],
   locale: ['get', 'onChange', 'set', 'fallbackChain'],
   navigation: ['report', 'navigate', 'current', 'exists', 'back', 'canGoBack', 'intent', 'link', 'notFound', 'setTitle', 'resize', 'onGoto'],
   events: ['publish', 'subscribe', 'on', 'once', 'request', 'respond', 'define'],
@@ -55,10 +54,10 @@ export function defineRuntimeConformance(runtime: ConformanceRuntime, t: Conform
       }));
 
     it('identité : moduleName, connected et listes accordées/refusées cohérents', () =>
-      use(['tenant'], (c) => {
+      use(['locale'], (c) => {
         expect(typeof c.moduleName).toBe('string');
         expect(typeof c.connected).toBe('boolean');
-        expect(c.has('tenant')).toBe(true);
+        expect(c.has('locale')).toBe(true);
         expect(Array.isArray(c.capabilities)).toBe(true);
         expect(Array.isArray(c.denied)).toBe(true);
         expect(c.capabilities.every((g) => typeof g.id === 'string' && typeof g.version === 'number')).toBe(true);
@@ -91,7 +90,7 @@ export function defineRuntimeConformance(runtime: ConformanceRuntime, t: Conform
       }));
 
     it('capacité non demandée : DENIED, jamais d’exception synchrone', () =>
-      use(['tenant'], async (c) => {
+      use(['locale'], async (c) => {
         let thrown = false;
         let p: Promise<unknown> | undefined;
         try {
@@ -135,12 +134,12 @@ export function defineRuntimeConformance(runtime: ConformanceRuntime, t: Conform
       }));
 
     it('fermeture : close() idempotent ; ensuite les appels sont rejetés CLOSED ou DENIED, sans exception synchrone', async () => {
-      const { client, dispose } = await runtime.create(['tenant']);
+      const { client, dispose } = await runtime.create(['locale']);
       client.close();
       client.close();
       let p: Promise<unknown> | undefined;
       expect(() => {
-        p = client.tenant.get();
+        p = client.locale.get();
       }).not.toThrow();
       const code = await (p as Promise<unknown>).then(
         () => 'resolved',

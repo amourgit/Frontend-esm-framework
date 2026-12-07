@@ -9,7 +9,7 @@ describe('isPublicEnvKey — préfixes publics', () => {
     expect(PUBLIC_ENV_PREFIXES).toContain('EGEN_CTX_');
   });
 
-  it.each(['EGEN_DEV_NO_AUTH', 'EGEN_TENANT_MODE', 'EGEN_CTX_MODE', 'EGEN_CTX_PERSIST_URL'])('publie %s', (key) => {
+  it.each(['EGEN_DEV_NO_AUTH', 'EGEN_CTX_MODE', 'EGEN_CTX_PERSIST_URL'])('publie %s', (key) => {
     expect(isPublicEnvKey(key)).toBe(true);
   });
 

@@ -23,7 +23,6 @@ Ce repo contient **3 familles de packages** :
 | `@egen-civitas/esm-error-handling` | Gestion des erreurs |
 | `@egen-civitas/esm-feature-flags` | Feature flags runtime |
 | `@egen-civitas/esm-context` | Contexte React partagé |
-| `@egen-civitas/esm-tenant` | Support multi-tenant |
 | `@egen-civitas/esm-offline` | Mode hors-ligne (IndexedDB/Dexie) |
 | `@egen-civitas/esm-extensions` | Système de plugins/extensions |
 | `@egen-civitas/esm-dynamic-loading` | Chargement dynamique de modules |

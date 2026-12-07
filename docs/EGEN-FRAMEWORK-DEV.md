@@ -2,6 +2,7 @@
 
 
 **Statut** : document de référence du dépôt `Frontend-esm-framework` pour la réforme multiplateforme.
+**Note (2026-12-06)** : le système tenant (`esm-tenant`, `X-Tenant-ID`, `EGEN_TENANT_*`) a été supprimé du framework ; les passages du journal d'avancement ci-dessous qui le mentionnent sont historiques.
 **Date de rédaction** : 2026-11-06 · **Base de code lue** : analyse sur `fd3d468` ; existence des chemins cités revérifiée sur `7f6775a` (écarts sur les fichiers concernés : mineurs).
 **Public** : développeurs du framework. Chaque tâche indique *où toucher*, *quoi faire*, *quoi ne pas faire*, *comment valider*.
 
@@ -36,7 +37,7 @@
 - **R4** Toute interaction native passe par `esm-platform`. Les apps ne voient jamais le pont.
 - **R5** Toute erreur de plateforme est un `PlatformError` typé (jamais une `Error` générique, jamais une chaîne).
 - **R6** Tout changement public = **changeset** (`.changeset/*.md`) + semver correct.
-- **R7** Un nouveau package suit le **gabarit `esm-tenant`** (§ C1). Pas d'écart de structure.
+- **R7** Un nouveau package suit le **gabarit d'un package existant**, ex. `esm-platform` (§ C1). Pas d'écart de structure.
 - **R8** Réutiliser l'existant avant de créer : `egenFetch`, `esm-state`, `esm-config`, pont `window.*` du shell, `composeMiddlewares`. Une abstraction nouvelle n'est acceptée que si elle a ≥ 2 usages réels.
 
 **À NE PAS FAIRE**
@@ -160,7 +161,7 @@ Taille : **S** ≤ 0,5 j · **M** 1–2 j · **L** 3–5 j · **XL** > 5 j (à d
 
 ### B3 — Pont build → `window` : `egenTarget` · S
 - **Fichiers** : `rspack.config.js` (nouveau `egenTargetConfigDef`), `src/index.ejs`, `esm-globals/src/types.ts` (interface `Window`).
-- **Faire** : sur le modèle **exact** du pont `egenTenantConfigDef` : `Object.assign(window, {"egenTarget":"android"})` en `<script>` **avant** `initializeSpa`. Typer `egenTarget?: 'web'|'android'|'ios'` ; défaut absent ⇒ `web`.
+- **Faire** : sur le modèle **exact** du pont `egenCtxConfigDef` : `Object.assign(window, {"egenTarget":"android"})` en `<script>` **avant** `initializeSpa`. Typer `egenTarget?: 'web'|'android'|'ios'` ; défaut absent ⇒ `web`.
 - ✅ **Correction** : aucun test du garde-fou ne couvrait le pont d'un `egenTarget`. Le test de `egenTarget` est donc **créé** dans le shell (`tools/targets.test.ts`, liste blanche `['egenTarget']`, pas de nom sensible, valeur = la seule cible). Le pont n'est injecté qu'en natif (HTML Web identique, R2).
 - **Ne pas faire** : ajouter d'autres clés au pont sans les mettre dans la liste blanche (N3).
 
@@ -198,9 +199,9 @@ Taille : **S** ≤ 0,5 j · **M** 1–2 j · **L** 3–5 j · **XL** > 5 j (à d
 
 **Responsabilité unique** : exposer aux apps une API de capacités **indépendante de l'environnement**, et parler au Host par un protocole versionné. Il ne contient **aucun** code natif.
 
-### C1 — Création du package (gabarit `esm-tenant`) · M
+### C1 — Création du package (gabarit d'un package existant) · M
 - **Créer** `packages/framework/esm-platform/` avec : `package.json`, `tsconfig.build.json`, `vitest.config.ts`, `src/index.ts`, `CHANGELOG.md` (laissé vide, géré par changesets), `README.md`.
-- **`package.json`** : recopier celui d'`esm-tenant` (champs `main/module/types/exports`, scripts `build/typescript/test/lint`, devDependencies identiques, `repository.directory` adapté). Version initiale `1.0.0`. `peerDependencies` : `rxjs 7.x` uniquement si des Observables sont exposés ; sinon aucune.
+- **`package.json`** : recopier celui d'un package existant (ex. `esm-platform`) (champs `main/module/types/exports`, scripts `build/typescript/test/lint`, devDependencies identiques, `repository.directory` adapté). Version initiale `1.0.0`. `peerDependencies` : `rxjs 7.x` uniquement si des Observables sont exposés ; sinon aucune.
 - **Câblage (4 endroits, tous obligatoires)** :
   1. `esm-framework/package.json` → dépendance `@egen-civitas/esm-platform`.
   2. `esm-framework/src/index.ts` **et** `src/internal.ts` → `export * from '@egen-civitas/esm-platform';`.
@@ -331,8 +332,8 @@ Taille : **S** ≤ 0,5 j · **M** 1–2 j · **L** 3–5 j · **XL** > 5 j (à d
 ### D5 — URL d'API absolue · S
 - ✅ `makeUrl` supporte déjà `http…` ; `egenBase` accepte une base absolue ; couvrir par tests (`egen-fetch.test.ts`, test `index`). Vérifier tous les `new URL(..., window.location.origin)` du dépôt : `grep -rn "location.origin" packages/` ; chacun doit supporter une base absolue.
 
-### D6 — Tenant et en-têtes · S
-- `X-Tenant-ID` reste injecté par `egenFetch` ✅ (inchangé). Vérifier que la liste d'en-têtes envoyés est **exactement** celle autorisée en CORS (document de contrat X-1).
+### D6 — En-têtes · S
+- Aucun en-tête de périmètre n'est injecté par `egenFetch` (le système tenant est retiré, ADR-21). Vérifier que la liste d'en-têtes envoyés est **exactement** celle autorisée en CORS (document de contrat X-1).
 
 ---
 
@@ -395,7 +396,7 @@ Taille : **S** ≤ 0,5 j · **M** 1–2 j · **L** 3–5 j · **XL** > 5 j (à d
 ## CHANTIER G — Sécurité
 
 ### G1 — Garde-fou des ponts `EGEN_*` → `window.*` · S
-- ✅ Liste blanche : `EGEN_TENANT_ENV_TO_WINDOW_KEY` dans `rspack.config.js` ; test `env-bridge.test.ts`.
+- ✅ Liste blanche : `EGEN_CTX_ENV_TO_WINDOW_KEY` dans `rspack.config.js` ; test `env-bridge.test.ts`.
 - **Faire** : ajouter un test qui **échoue** si une clé ajoutée aux ponts contient (insensible à la casse) `SECRET`, `PRIVATE`, `PASSWORD`, `TOKEN`, `API_KEY` — sauf allowlist explicite commentée (ex. `JWKS` = clés **publiques**). Appliquer à `egenTarget`.
 - ⚠️ Revue manuelle demandée du `dist/index.html` réellement déployé : aucune valeur sensible ne doit y figurer. Les valeurs viennent des `.env` : la liste blanche protège les **noms**, pas les **valeurs**.
 

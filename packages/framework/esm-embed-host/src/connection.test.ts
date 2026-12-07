@@ -19,16 +19,15 @@ const watch = <T>(v: T) => {
 
 describe('poignée de main bout en bout (vrai client ↔ vraie connexion hôte)', () => {
   it('l’app (sonde) déclenche hello, connect, port ; capacités par défaut servies accordées', async () => {
-    const { client, conn } = await h({ providers: { locale: watch('fr') as any, tenant: watch({ id: 't1' }) as any } });
+    const { client, conn } = await h({ providers: { locale: watch('fr') as any } });
     expect(client.connected).toBe(true);
     expect(conn.connected).toBe(true);
     expect(client.has('locale')).toBe(true);
     expect(client.protocol).toBe(2);
     await expect(client.locale.get()).resolves.toBe('fr');
-    await expect(client.tenant.get()).resolves.toEqual({ id: 't1' });
   });
 
-  it('langue et tenant : changements poussés', async () => {
+  it('langue : changements poussés', async () => {
     const locale = watch('fr');
     const { client } = await h({ providers: { locale: locale as any } });
     const got: string[] = [];

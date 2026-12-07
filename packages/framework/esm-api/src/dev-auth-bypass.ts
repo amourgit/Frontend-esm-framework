@@ -52,8 +52,7 @@
 //     Sans cela, chaque conteneur fédéré aurait sa propre copie du registre
 //     de stores globaux, et cette injection ne serait visible que dans le
 //     shell. Voir packages/*/package.json (peerDependencies) et
-//     esm-app-shell/dependencies.json — c'est la même exigence que pour le
-//     store tenant (voir @egen-civitas/esm-tenant/src/context/store.ts).
+//     esm-app-shell/dependencies.json.
 //
 //  2. INTERCEPTION FETCH (filet de sécurité) : intercepte window.fetch pour
 //     l'URL du session endpoint, au cas où un code appellerait explicitement

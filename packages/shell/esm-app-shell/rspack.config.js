@@ -51,51 +51,9 @@ const egenThemeColor = process.env.EGEN_THEME_COLOR || '#161616';
 const egenBranding = resolveBranding(process.env, { defaultAssetsDir: resolve(__dirname, 'src/assets') });
 
 /**
- * Pont EGEN_TENANT_* (process.env, coté build Node) → window.egenTenant*
- * (runtime navigateur).
- * Nécessaire car le bundle shell est construit avec rspack : il n'y a pas d'`import.meta.env` dans le bundle
- * produit, et `process.env[key]` en accès dynamique n'est pas remplaçable par un `DefinePlugin` (remplacement
- * textuel statique). Voir @egen-civitas/esm-tenant/src/config/env.ts pour le détail complet et le
- * tableau de correspondance. Sans ce pont, tout `.env` EGEN_TENANT_* est
- * silencieusement ignoré et `setupTenantSystem()` démarre toujours en
- * mode "off", quelle que soit la configuration.
- *
- * La correspondance nom↔nom n'est pas mécanique partout : on utilise donc
- * une table explicite plutôt qu'une fonction de transformation générique,
- * pour rester sans ambiguïté.
- *
- * Refonte du 8 août 2026 : EGEN_TENANT_REGISTRY_URL / EGEN_TENANT_THEME_APPLY
- * retirés — il n'y a plus de registry de tenants ni de thème piloté par
- * tenant côté frontend (voir @egen-civitas/esm-tenant/src/types.ts).
- */
-const EGEN_TENANT_ENV_TO_WINDOW_KEY = {
-  EGEN_TENANT_MODE: 'egenTenantMode',
-  EGEN_TENANT_ID: 'egenTenantId',
-  EGEN_TENANT_PERSIST: 'egenTenantPersist',
-  EGEN_TENANT_RESOLUTION_ORDER: 'egenTenantResolutionOrder',
-  EGEN_TENANT_PATH_PREFIX: 'egenTenantPathPrefix',
-  EGEN_TENANT_JWT_CLAIM: 'egenTenantJwtClaim',
-  EGEN_TENANT_ROOT_DOMAIN: 'egenTenantRootDomain',
-};
-
-assertSafeBridgeKeys('EGEN_TENANT_*', [
-  ...Object.keys(EGEN_TENANT_ENV_TO_WINDOW_KEY),
-  ...Object.values(EGEN_TENANT_ENV_TO_WINDOW_KEY),
-]);
-
-const egenTenantWindowOverrides = Object.entries(EGEN_TENANT_ENV_TO_WINDOW_KEY).reduce((acc, [envKey, winKey]) => {
-  if (process.env[envKey] !== undefined) {
-    acc[winKey] = process.env[envKey];
-  }
-  return acc;
-}, {});
-const egenTenantConfigDef =
-  Object.keys(egenTenantWindowOverrides).length > 0 ? JSON.stringify(egenTenantWindowOverrides) : null;
-
-/**
  * Pont EGEN_CTX_* (process.env, côté build Node) → window.egenCtx* (runtime navigateur).
- * Même mécanique et même raison que le pont EGEN_TENANT_* ci-dessus (pas d'`import.meta.env` dans le bundle,
- * `process.env[key]` dynamique non remplaçable par un `DefinePlugin`) : sans ce pont, tout `.env` EGEN_CTX_* serait
+ * Pont nécessaire car il n'y a pas d'`import.meta.env` dans le bundle et que
+ * `process.env[key]` dynamique n'est pas remplaçable par un `DefinePlugin` : sans ce pont, tout `.env` EGEN_CTX_* serait
  * silencieusement ignoré et le système de contexte organisationnel (Espace/Site, côté Core) resterait éteint.
  *
  * Le framework ne fait que TRANSPORTER ces variables : il ne connaît ni la signification des valeurs ni la moindre
@@ -120,7 +78,6 @@ const EGEN_CTX_ENV_TO_WINDOW_KEY = {
   EGEN_CTX_REMEMBER: 'egenCtxRemember',
   EGEN_CTX_URL_SYNC: 'egenCtxUrlSync',
   EGEN_CTX_SPACE_PARAM: 'egenCtxSpaceParam',
-  EGEN_CTX_TENANT_SCOPED: 'egenCtxTenantScoped',
 };
 
 assertSafeBridgeKeys('EGEN_CTX_*', [
@@ -281,7 +238,7 @@ module.exports = (env, argv = []) => {
   let egenBootstrap = null;
   let bootstrapFiles = [];
   if (target.native) {
-    const headSource = buildHeadBootstrap({ bridges: [egenTargetConfigDef, egenTenantConfigDef, egenCtxConfigDef] });
+    const headSource = buildHeadBootstrap({ bridges: [egenTargetConfigDef, egenCtxConfigDef] });
     const bodySource = buildBodyBootstrap({
       apiUrl: egenApiUrl,
       spaPath: egenPublicPath,
@@ -573,7 +530,6 @@ module.exports = (env, argv = []) => {
           egenCoreRoutes: Object.keys(coreRoutes).length > 0 && JSON.stringify(coreRoutes),
           egenCssFilename,
           egenExtraAssets: egenJsCssAssets.map((fileName) => 'assets/' + basename(fileName)),
-          egenTenantConfigDef,
           egenCtxConfigDef,
           egenTargetConfigDef,
           egenBootstrap,

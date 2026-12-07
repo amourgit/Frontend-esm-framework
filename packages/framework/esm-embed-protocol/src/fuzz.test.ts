@@ -138,7 +138,7 @@ describe('fuzz : les gardes ne lèvent jamais et ne s’auto-accordent rien', ()
     const r = rng(6);
     for (let i = 0; i < 1000; i++) {
       const granted = effectiveGrants(junk(r) as never, {});
-      expect(Object.keys(granted).every((k) => ['tenant', 'locale', 'navigation', 'flags', 'config', 'telemetry', 'lifecycle', 'dialogs', 'extensions', 'events', 'notifications'].includes(k))).toBe(true);
+      expect(Object.keys(granted).every((k) => ['locale', 'navigation', 'flags', 'config', 'telemetry', 'lifecycle', 'dialogs', 'extensions', 'events', 'notifications'].includes(k))).toBe(true);
     }
   });
 

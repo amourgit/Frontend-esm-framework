@@ -32,7 +32,7 @@ describe('adaptateur Vue — exemple doc 10 §2', () => {
         return () => h('main', { lang: locale.value }, egen.value?.mode ?? 'connexion…');
       },
     });
-    const { el } = mount(App, { ...sim.connectOptions, capabilities: ['tenant', 'locale', 'navigation', 'notifications'] });
+    const { el } = mount(App, { ...sim.connectOptions, capabilities: ['locale', 'navigation', 'notifications'] });
     expect(egen.value).toBeNull();
     expect(el.textContent).toBe('connexion…');
     await until(() => el.textContent === 'embedded');

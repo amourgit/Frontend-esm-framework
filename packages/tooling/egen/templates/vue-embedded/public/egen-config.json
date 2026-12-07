@@ -11,5 +11,5 @@
   "sdk": { "range": "^__SDK_VERSION__" },
   "navigation": { "mode": "history", "sensitiveParams": ["token", "access_token"] },
   "locales": ["fr", "en"],
-  "capabilities": { "tenant": {}, "locale": {}, "navigation": {}, "lifecycle": {}, "notifications": {} }
+  "capabilities": { "locale": {}, "navigation": {}, "lifecycle": {}, "notifications": {} }
 }

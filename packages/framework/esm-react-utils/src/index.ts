@@ -42,4 +42,3 @@ export * from './useSessionContextStore.js';
 export * from './useSessionTypes.js';
 export * from './useStore.js';
 export * from './UserHasAccess.js';
-// NOTE: see public.ts — tenant hooks exported from @egen-civitas/esm-tenant directly.

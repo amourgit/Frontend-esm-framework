@@ -48,9 +48,9 @@ describe('gardes de poignée de main', () => {
 
 describe('parseRpc', () => {
   it('valide chaque type', () => {
-    expect(parseRpc({ t: 'req', id: 1, cap: 'tenant', m: 'get', a: [] })).toBeTruthy();
-    expect(parseRpc({ t: 'req', id: -1, cap: 'tenant', m: 'get', a: [] })).toBeNull();
-    expect(parseRpc({ t: 'req', id: 1, cap: 'tenant', m: 'get', a: 'x' })).toBeNull();
+    expect(parseRpc({ t: 'req', id: 1, cap: 'locale', m: 'get', a: [] })).toBeTruthy();
+    expect(parseRpc({ t: 'req', id: -1, cap: 'locale', m: 'get', a: [] })).toBeNull();
+    expect(parseRpc({ t: 'req', id: 1, cap: 'locale', m: 'get', a: 'x' })).toBeNull();
     expect(parseRpc({ t: 'res', id: 1, ok: false, e: { code: 'DENIED', message: 'x' } })).toBeTruthy();
     expect(parseRpc({ t: 'res', id: 1, ok: false })).toBeNull();
     expect(parseRpc({ t: 'inconnu' })).toBeNull();
@@ -85,10 +85,10 @@ describe('chemins internes et sujets', () => {
 
 describe('validation des appels', () => {
   it('catalogue', () => {
-    expect(validateCall('tenant', 'get', [])).toBeNull();
-    expect(validateCall('tenant', 'get', [1])).toBeTruthy();
+    expect(validateCall('locale', 'get', [])).toBeNull();
+    expect(validateCall('locale', 'get', [1])).toBeTruthy();
     expect(validateCall('nope', 'x', [])).toMatch(/inconnue/);
-    expect(validateCall('tenant', 'constructor', [])).toMatch(/inconnue/);
+    expect(validateCall('locale', 'constructor', [])).toMatch(/inconnue/);
     expect(validateCall('lifecycle', 'canLeave', [])).toMatch(/sens/);
     expect(validateCall('lifecycle', 'canLeave', [], 'host-to-app')).toBeNull();
     expect(validateCall('navigation', 'report', ['//evil'])).toBeTruthy();
@@ -147,7 +147,6 @@ describe('grants effectifs (demandé ∩ approuvé)', () => {
     expect(g.events).toBeUndefined();
     expect(g.notifications).toBeUndefined();
     expect(g.locale).toBeDefined(); // par défaut
-    expect(g.tenant).toBeDefined();
     expect(g.navigation).toBeDefined();
   });
   it('plafond opérateur : intersection des listes', () => {
@@ -182,7 +181,7 @@ describe('négociation', () => {
         { id: 'locale', version: 9 },
         { id: 'zzz', version: 1 },
         { id: 'session', version: 1 },
-        { id: 'tenant', version: CAPABILITIES.tenant.version + 1 },
+        { id: 'navigation', version: CAPABILITIES.navigation.version + 1 },
       ],
       eff,
     );
@@ -191,7 +190,7 @@ describe('négociation', () => {
       { id: 'events', reason: 'NOT_APPROVED' },
       { id: 'zzz', reason: 'UNKNOWN' },
       { id: 'session', reason: 'UNKNOWN' },
-      { id: 'tenant', reason: 'VERSION' },
+      { id: 'navigation', reason: 'VERSION' },
     ]);
   });
 });

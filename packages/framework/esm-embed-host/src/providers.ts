@@ -57,7 +57,6 @@ export interface ExtensionInfo {
  * API relayés : l'app les obtient directement auprès de leurs sources (Keycloak, backends, service de thèmes).
  */
 export interface HostProviders {
-  tenant?: Watchable<{ id: string | null }>;
   /** `set` (optionnel) : demande de changement de langue d'une app ayant `write` dans son grant `locale` ; le Core reste la source. */
   locale?: Watchable<string> & { set?(tag: string, ctx: CallerContext): void | Promise<void> };
   config?: Watchable<Record<string, unknown>>;

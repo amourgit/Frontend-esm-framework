@@ -91,12 +91,7 @@
       Object.assign(window, <%= egenTargetConfigDef %>);
     </script>
 <% } %>
-<% if (egenTenantConfigDef && !egenBootstrap) { %>
-    <script>
-      // Pont EGEN_TENANT_* (.env, build) → window.egenTenant* (lu par @egen-civitas/esm-tenant au runtime)
-      Object.assign(window, <%= egenTenantConfigDef %>);
-    </script>
-<% } %><% if (egenCtxConfigDef && !egenBootstrap) { %>
+<% if (egenCtxConfigDef && !egenBootstrap) { %>
     <script>
       // Pont EGEN_CTX_* (.env, build) → window.egenCtx* (lu par le noyau de contexte du Core au runtime)
       Object.assign(window, <%= egenCtxConfigDef %>);

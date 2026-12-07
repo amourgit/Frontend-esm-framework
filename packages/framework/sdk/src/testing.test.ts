@@ -11,16 +11,16 @@ const manifest = {
   route: 'demo',
   technology: 'react',
   navigation: { mode: 'history' },
-  capabilities: { tenant: {}, locale: {}, notifications: {}, events: { publish: ['demo.*'], subscribe: ['demo.*'] }, navigation: {}, telemetry: {} },
+  capabilities: { locale: {}, notifications: {}, events: { publish: ['demo.*'], subscribe: ['demo.*'] }, navigation: {}, telemetry: {} },
   config: { theme: 'clair' },
 } as any;
 
 describe('createTestShell — embarqué', () => {
   it('connecte l’app, journalise les appels et sert les capacités du manifeste', async () => {
-    const shell = await createTestShell({ manifest, locale: 'fr', tenant: { id: 'acme' } });
+    const shell = await createTestShell({ manifest, locale: 'fr' });
     expect(shell.mode).toBe('embedded');
     expect(shell.app.mode).toBe('embedded');
-    expect(await shell.app.tenant.get()).toEqual({ id: 'acme' });
+    expect(await shell.app.locale.get()).toEqual('fr');
     await shell.app.notifications.show({ kind: 'info', title: 'Salut' });
     expect(shell.notifications).toHaveLength(1);
     expect(shell.calls.some((c) => c.cap === 'notifications' && c.method === 'show')).toBe(true);
@@ -33,8 +33,8 @@ describe('createTestShell — embarqué', () => {
   });
 
   it('grants plus étroit que la demande : capacité refusée', async () => {
-    const shell = await createTestShell({ manifest, grants: { tenant: {} } });
-    expect(shell.app.has('tenant')).toBe(true);
+    const shell = await createTestShell({ manifest, grants: { locale: {} } });
+    expect(shell.app.has('locale')).toBe(true);
     expect(shell.app.has('notifications')).toBe(false);
     await expect(shell.app.notifications.show({ kind: 'info', title: 'x' })).rejects.toMatchObject({ code: 'DENIED' });
     shell.destroy();
@@ -48,8 +48,8 @@ describe('createTestShell — embarqué', () => {
     shell.emit.locale('en');
     await new Promise((r) => setTimeout(r, 20));
     expect(seen).toContain('en');
-    shell.provide({ tenant: { get: () => ({ id: 'autre' }), subscribe: () => () => undefined } });
-    expect(await shell.app.tenant.get()).toEqual({ id: 'autre' });
+    shell.provide({ locale: { get: () => 'en', subscribe: () => () => undefined } });
+    expect(await shell.app.locale.get()).toEqual('en');
     shell.destroy();
   });
 
@@ -67,7 +67,7 @@ describe('createTestShell — embarqué', () => {
     shell.hostDown();
     let p: Promise<unknown> | undefined;
     expect(() => {
-      p = shell.app.tenant.get();
+      p = shell.app.locale.get();
     }).not.toThrow();
     const settled = await Promise.race([
       (p as Promise<unknown>).then(
@@ -132,9 +132,9 @@ describe('createTestShell — intents', () => {
 
 describe('createTestShell — autonome', () => {
   it('même app hors Shell ; emit/hostDown/provide : UNSUPPORTED_IN_MODE', async () => {
-    const shell = await createTestShell({ manifest, mode: 'standalone', locale: 'fr', tenant: { id: 'solo' } });
+    const shell = await createTestShell({ manifest, mode: 'standalone', locale: 'fr' });
     expect(shell.app.mode).toBe('standalone');
-    expect(await shell.app.tenant.get()).toEqual({ id: 'solo' });
+    expect(await shell.app.locale.get()).toEqual('fr');
     expect(() => shell.emit.locale('en')).toThrowError(/mode autonome/);
     expect(() => shell.hostDown()).toThrowError(/mode autonome/);
     shell.destroy();

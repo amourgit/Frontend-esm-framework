@@ -31,7 +31,6 @@ export class EgenApp {
   readonly sdkVersion = SDK_VERSION;
   readonly client: EgenClient;
 
-  readonly tenant: EgenClient['tenant'];
   readonly locale: EgenClient['locale'];
   readonly navigation: EgenClient['navigation'];
   readonly events: EgenClient['events'];
@@ -46,7 +45,6 @@ export class EgenApp {
   constructor(client: EgenClient, mode: EgenMode, private readonly note?: string) {
     this.client = client;
     this.mode = mode;
-    this.tenant = client.tenant;
     this.locale = client.locale;
     this.navigation = client.navigation;
     this.events = client.events;

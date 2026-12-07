@@ -11,11 +11,11 @@ afterEach(() => {
 const SECRET = 'jeton-ultra-secret-42';
 
 async function setup(audit: (e: AuditEvent) => void, extra: Partial<HostProviders> = {}) {
-  const providers: HostProviders = { events: createEventBus(), notifications: { show: () => true }, tenant: { get: () => ({ id: 't1' }) }, audit, ...extra };
+  const providers: HostProviders = { events: createEventBus(), notifications: { show: () => true }, locale: { get: () => 'fr' }, audit, ...extra };
   const r = await harness({
     providers,
-    approved: { events: { publish: ['app.demo.*'], subscribe: ['app.demo.*'] }, notifications: {}, tenant: {} } as any,
-    requested: ['events', 'notifications', 'tenant'],
+    approved: { events: { publish: ['app.demo.*'], subscribe: ['app.demo.*'] }, notifications: {}, locale: {} } as any,
+    requested: ['events', 'notifications', 'locale'],
   });
   closers.push(r.close);
   return r;
@@ -26,7 +26,7 @@ describe('audit du Shell (A6)', () => {
     const log: AuditEvent[] = [];
     const { client } = await setup((e) => log.push(e));
     await tick();
-    await client.tenant.get();
+    await client.locale.get();
     await client.events.publish('app.demo.x', { a: 1 });
     await expect(client.events.publish('core.interdit', 1)).rejects.toMatchObject({ code: 'DENIED' });
     await expect(client.notifications.show({ kind: 'bad' as any, title: 't' })).rejects.toMatchObject({ code: 'INVALID_ARGS' });
@@ -35,9 +35,9 @@ describe('audit du Shell (A6)', () => {
     await tick();
 
     expect(log[0]).toMatchObject({ kind: 'connection.opened', moduleName: MODULE });
-    expect((log[0] as any).granted).toEqual(expect.arrayContaining(['events', 'tenant']));
+    expect((log[0] as any).granted).toEqual(expect.arrayContaining(['events', 'locale']));
     const calls = log.filter((e) => e.kind === 'call') as Extract<AuditEvent, { kind: 'call' }>[];
-    expect(calls.find((c) => c.capability === 'tenant' && c.method === 'get')).toMatchObject({ outcome: 'ok', moduleName: MODULE });
+    expect(calls.find((c) => c.capability === 'locale' && c.method === 'get')).toMatchObject({ outcome: 'ok', moduleName: MODULE });
     expect(calls.find((c) => c.method === 'publish' && c.outcome === 'ok')).toBeDefined();
     expect(calls.find((c) => c.method === 'publish' && c.outcome === 'DENIED')).toBeDefined();
     expect(calls.find((c) => c.capability === 'notifications' && c.outcome === 'INVALID_ARGS')).toBeDefined();
@@ -48,12 +48,12 @@ describe('audit du Shell (A6)', () => {
 
   it('CONFIDENTIALITÉ : aucune charge utile, argument, sujet ni valeur retournée dans le journal', async () => {
     const log: AuditEvent[] = [];
-    const { client, close } = await setup((e) => log.push(e), { tenant: { get: () => ({ id: SECRET }) } });
+    const { client, close } = await setup((e) => log.push(e), { locale: { get: () => SECRET } });
     await client.events.publish('app.demo.prive', { token: SECRET }, { correlationId: SECRET.slice(0, 20) });
     await client.events.publish('app.demo.prive', SECRET).catch(() => undefined);
     await client.notifications.show({ kind: 'info', title: SECRET, subtitle: SECRET, id: 'secret.id' });
     await client.events.subscribe('app.demo.prive', () => undefined);
-    await client.tenant.get();
+    await client.locale.get();
     await tick();
     close();
     await tick();
@@ -70,7 +70,7 @@ describe('audit du Shell (A6)', () => {
     const { client } = await setup(() => {
       throw new Error('journal HS');
     });
-    await expect(client.tenant.get()).resolves.toEqual({ id: 't1' });
+    await expect(client.locale.get()).resolves.toEqual('fr');
     await client.events.publish('app.demo.ok', 1);
   });
 
@@ -84,6 +84,6 @@ describe('audit du Shell (A6)', () => {
 
   it('sans fournisseur d’audit : aucun changement de comportement', async () => {
     const { client } = await setup(undefined as any);
-    await expect(client.tenant.get()).resolves.toEqual({ id: 't1' });
+    await expect(client.locale.get()).resolves.toEqual('fr');
   });
 });

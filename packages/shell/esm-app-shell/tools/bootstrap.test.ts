@@ -151,13 +151,13 @@ describe('thème de la dernière visite : posé dès le <head>, fichier natif �
 describe('buildHeadBootstrap', () => {
   it('thème d’abord, puis chaque pont fourni ; les ponts absents sont ignorés', () => {
     const source = buildHeadBootstrap({
-      bridges: ['{"egenTarget":"ios"}', null, undefined, false, '{"egenTenantMode":"off"}'],
+      bridges: ['{"egenTarget":"ios"}', null, undefined, false, '{"egenCtxMode":"off"}'],
     });
     expect(source.startsWith(THEME_SCRIPT)).toBe(true);
     expect(source).toContain('Object.assign(window, {"egenTarget":"ios"});');
-    expect(source).toContain('Object.assign(window, {"egenTenantMode":"off"});');
+    expect(source).toContain('Object.assign(window, {"egenCtxMode":"off"});');
     expect(source.match(/Object\.assign/g)).toHaveLength(2);
-    expect(source.indexOf('egenTarget')).toBeLessThan(source.indexOf('egenTenantMode'));
+    expect(source.indexOf('egenTarget')).toBeLessThan(source.indexOf('egenCtxMode'));
   });
 
   it('sans pont : uniquement le thème, et pas de code qui référence un script HTML', () => {
@@ -306,7 +306,6 @@ describe('index.ejs rendu', () => {
       egenRoutesUrl: '/app/routes.registry.json',
       egenCoreImportmap: false,
       egenCoreRoutes: false,
-      egenTenantConfigDef: '{"egenTenantMode":"off"}',
       egenCtxConfigDef: null,
       egenTargetConfigDef: null,
       egenApiUrl: '/egen',
@@ -338,7 +337,6 @@ describe('index.ejs rendu', () => {
       expect(webHtml).toContain('initializeSpa({');
       expect(webHtml).toContain('onclick="location.reload()"');
       expect(webHtml).toContain('onclick="copyText(this.parentElement)"');
-      expect(webHtml).toContain('Object.assign(window, {"egenTenantMode":"off"});');
       expect(webHtml).not.toContain('data-egen-action');
       expect(webHtml).not.toContain('bootstrap');
     });

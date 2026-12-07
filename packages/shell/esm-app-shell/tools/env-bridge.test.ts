@@ -8,33 +8,33 @@ const config = readFileSync(resolve(__dirname, '../rspack.config.js'), 'utf8');
 
 describe('assertSafeBridgeKeys (G1)', () => {
   it.each([
-    'EGEN_TENANT_SECRET',
+    'EGEN_CTX_SECRET',
     'EGEN_DEV_TOKEN',
     'EGEN_DEV_API_KEY',
     'EGEN_DEV_APIKEY',
-    'EGEN_TENANT_PASSWORD',
-    'EGEN_TENANT_PASSWD',
+    'EGEN_CTX_PASSWORD',
+    'EGEN_CTX_PASSWD',
     'EGEN_PRIVATE_KEY',
     'EGEN_DB_CREDENTIALS',
-    'egenTenantToken',
-    'egenTenantSecret',
+    'egenCtxToken',
+    'egenCtxSecret',
   ])('refuse %s', (key) => {
     expect(() => assertSafeBridgeKeys('TEST', [key])).toThrow(/évoque un secret/);
   });
 
   it('liste tous les noms fautifs et nomme le pont', () => {
     expect(() =>
-      assertSafeBridgeKeys('EGEN_TENANT_*', ['EGEN_TENANT_MODE', 'EGEN_TENANT_TOKEN', 'EGEN_TENANT_PASSWORD']),
-    ).toThrow(/Pont EGEN_TENANT_\* : EGEN_TENANT_TOKEN, EGEN_TENANT_PASSWORD/);
+      assertSafeBridgeKeys('EGEN_CTX_*', ['EGEN_CTX_MODE', 'EGEN_CTX_TOKEN', 'EGEN_CTX_PASSWORD']),
+    ).toThrow(/Pont EGEN_CTX_\* : EGEN_CTX_TOKEN, EGEN_CTX_PASSWORD/);
   });
 
   it.each([
-    'EGEN_TENANT_JWKS', // ensemble de clés PUBLIQUES
-    'EGEN_TENANT_JWKS_URL',
-    'EGEN_TENANT_REQUIRED_PRIVILEGES', // « privilege » n'est pas « private »
-    'EGEN_TENANT_JWT_CLAIM',
+    'EGEN_CTX_JWKS', // ensemble de clés PUBLIQUES
+    'EGEN_CTX_JWKS_URL',
+    'EGEN_CTX_REQUIRED_PRIVILEGES', // « privilege » n'est pas « private »
+    'EGEN_CTX_JWT_CLAIM',
     'egenTarget',
-    'egenTenantMode',
+    'egenCtxMode',
   ])('accepte %s', (key) => {
     expect(() => assertSafeBridgeKeys('TEST', [key])).not.toThrow();
   });
@@ -44,34 +44,16 @@ describe('assertSafeBridgeKeys (G1)', () => {
   });
 
   it('une exception explicite est respectée', () => {
-    ALLOWED_BRIDGE_KEYS.add('EGEN_TENANT_PUBLIC_TOKEN_KEY');
+    ALLOWED_BRIDGE_KEYS.add('EGEN_CTX_PUBLIC_TOKEN_KEY');
     try {
-      expect(() => assertSafeBridgeKeys('TEST', ['EGEN_TENANT_PUBLIC_TOKEN_KEY'])).not.toThrow();
+      expect(() => assertSafeBridgeKeys('TEST', ['EGEN_CTX_PUBLIC_TOKEN_KEY'])).not.toThrow();
     } finally {
-      ALLOWED_BRIDGE_KEYS.delete('EGEN_TENANT_PUBLIC_TOKEN_KEY');
+      ALLOWED_BRIDGE_KEYS.delete('EGEN_CTX_PUBLIC_TOKEN_KEY');
     }
   });
 });
 
 describe('ponts réels de rspack.config.js', () => {
-  const tenantTable = config.match(/const EGEN_TENANT_ENV_TO_WINDOW_KEY = \{([\s\S]*?)\};/)?.[1] ?? '';
-  const tenantKeys = [...tenantTable.matchAll(/(EGEN_TENANT_[A-Z_]+):\s*'(egenTenant[A-Za-z]+)'/g)].flatMap((m) => [
-    m[1],
-    m[2],
-  ]);
-
-  it('la liste est bien extraite (le test voit la vraie liste)', () => {
-    expect(tenantKeys.length).toBeGreaterThanOrEqual(10);
-  });
-
-  it('aucun nom du pont EGEN_TENANT_* ne trahit un secret', () => {
-    expect(() => assertSafeBridgeKeys('EGEN_TENANT_*', tenantKeys)).not.toThrow();
-  });
-
-  it('la config appelle le garde-fou sur le pont (le build échoue si un nom suspect est ajouté)', () => {
-    expect(config).toMatch(/assertSafeBridgeKeys\('EGEN_TENANT_\*'/);
-  });
-
   it('le motif interdit reste insensible à la casse', () => {
     expect(FORBIDDEN_BRIDGE_KEY.flags).toContain('i');
   });
@@ -83,11 +65,11 @@ describe('pont réel EGEN_CTX_* (système de contexte)', () => {
   const ctxKeys = ctxPairs.flat();
   const template = readFileSync(resolve(__dirname, '../src/index.ejs'), 'utf8');
 
-  it('la table est bien extraite (15 variables)', () => {
-    expect(ctxPairs).toHaveLength(15);
+  it('la table est bien extraite (14 variables)', () => {
+    expect(ctxPairs).toHaveLength(14);
   });
 
-  it('chaque clé window est le camelCase de la variable (convention egenTenantMode)', () => {
+  it('chaque clé window est le camelCase de la variable', () => {
     for (const [envKey, winKey] of ctxPairs) {
       const camel = envKey
         .replace(/^EGEN_CTX_/, '')
@@ -113,7 +95,7 @@ describe('pont réel EGEN_CTX_* (système de contexte)', () => {
     );
   });
 
-  it("n'injecte rien quand aucune variable n'est définie (aucune trace, comme le tenant)", () => {
+  it("n'injecte rien quand aucune variable n'est définie (aucune trace)", () => {
     expect(config).toMatch(
       /const egenCtxConfigDef = Object\.keys\(egenCtxWindowOverrides\)\.length > 0 \? JSON\.stringify\(egenCtxWindowOverrides\) : null;/,
     );

@@ -8,7 +8,7 @@ import { connect } from '@egen-civitas/sdk';
 const egen = await connect({
   moduleName: '@acme/dossier-app',
   hostOrigins: ['https://egen.exemple.org'],
-  capabilities: ['navigation', 'notifications', 'tenant'],
+  capabilities: ['navigation', 'notifications', 'locale'],
   required: ['navigation'],          // échoue (EgenError DENIED) si non accordée
 });
 

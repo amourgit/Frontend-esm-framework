@@ -27,7 +27,7 @@ Ce document décrit l'existant. **Rien n'a été corrigé ici** (règle A1) : le
 `.eslintrc` (ligne 13) étend `plugin:playwright/recommended`, mais `eslint-plugin-playwright` n'est déclaré dans **aucun** `package.json`
 (seul `@playwright/test` l'est). ESLint s'arrête avec « The plugin "eslint-plugin-playwright" was referenced from the config file ».
 Conséquence : `yarn verify` ne peut pas être vert, ni en local ni en CI, tant que ce plugin n'est pas ajouté aux devDependencies racine.
-Preuve : `cd packages/framework/esm-tenant && yarn lint`.
+Preuve : `cd packages/framework/esm-api && yarn lint`.
 
 ### Défaut n°2 — `build.integration.test.ts` fragile sous charge
 `packages/tooling/egen/src/commands/build.integration.test.ts` : 3 tests sur 5 échouent par dépassement de délai (~90 s) lorsque turbo
@@ -64,7 +64,7 @@ Après `yarn build`, `packages/shell/esm-app-shell/dist` (287 fichiers) **ne con
 ## Écarts entre la doc de développement et le code (à reporter dans `EGEN-FRAMEWORK-DEV.md`)
 
 1. **`env-bridge.test.ts` (B3, G1)** : le « garde-fou existant » ne couvrait que le pont de l'ancienne couche d'assistance (retirée depuis)
-   (synchro avec `defaults.ts`). Il n'y a **aucun** test sur le pont `EGEN_TENANT_*`. Le test pour `egenTarget` et le contrôle
+   (synchro avec `defaults.ts`). Il n'y a **aucun** test sur le pont `EGEN_CTX_*`. Le test pour `egenTarget` et le contrôle
    `SECRET/TOKEN/…` sont donc à **créer** dans le shell.
 2. **`resolveTarget(process.env)` (B1/B2)** : les validations « `EGEN_ENV` ≠ production » et « `EGEN_DEV_NO_AUTH` » ne peuvent pas lire `process.env` brut :
    `EGEN_ENV` est résolu par `resolveEnvironment(mode)` (repli sur `NODE_ENV`/mode) et `EGEN_DEV_NO_AUTH` par `resolvePublicEnv()` (fichiers `.env*`).

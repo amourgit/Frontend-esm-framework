@@ -80,7 +80,6 @@
     "@egen-civitas/esm-error-handling": "^1.0.2",
     "@egen-civitas/esm-globals": "^2.1.0",
     "@egen-civitas/esm-navigation": "^1.0.2",
-    "@egen-civitas/esm-tenant": "^1.0.2",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",
     "@vitest/coverage-v8": "^4.1.2",

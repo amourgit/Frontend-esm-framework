@@ -83,7 +83,6 @@
     "@egen-civitas/esm-routes": "^1.2.0",
     "@egen-civitas/esm-state": "^1.0.3",
     "@egen-civitas/esm-styleguide": "^7.1.0",
-    "@egen-civitas/esm-tenant": "^1.0.0",
     "@egen-civitas/esm-translations": "^1.0.4",
     "@egen-civitas/esm-utils": "^2.0.0"
   },

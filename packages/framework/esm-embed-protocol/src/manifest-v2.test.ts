@@ -10,7 +10,7 @@ const base = {
   route: 'dossiers',
   technology: 'react',
   navigation: { mode: 'history' },
-  capabilities: { tenant: {} },
+  capabilities: { locale: {} },
 };
 const v2 = (extra: Record<string, unknown> = {}) => ({ ...base, manifestVersion: 2, ...extra });
 const errs = (m: unknown) => {

@@ -4,7 +4,6 @@ import { isPlainObject } from 'lodash-es';
 import { getConfig } from '@egen-civitas/esm-config';
 import { clearHistory, navigate } from '@egen-civitas/esm-navigation';
 import type { FetchResponse } from './types/index.js';
-import { getTenantId } from './tenant.js';
 import { defaultRedirectAuthFailureUrl, type EsmApiConfigObject } from './config-schema.js';
 import { isProblemDetails, type ProblemDetails } from './problem-details.js';
 import { getAuthorizationProvider, refreshAuthorization } from './authorization.js';
@@ -138,20 +137,6 @@ export function egenFetch<T = any>(path: string, fetchInit: FetchConfig = {}): P
    */
   if (path.startsWith(restBaseUrl) && typeof fetchInit.headers['Disable-WWW-Authenticate'] === 'undefined') {
     fetchInit.headers['Disable-WWW-Authenticate'] = 'true';
-  }
-
-  /* Inject the X-Tenant-ID header automatically if a tenant is active.
-   * This allows the backend to scope requests to the correct tenant without
-   * requiring each caller to handle this manually.
-   * The caller can override this by passing 'X-Tenant-ID' explicitly.
-   * In mode "off" (no tenant system), getTenantId() returns undefined
-   * and no header is injected — zero overhead.
-   */
-  if (typeof fetchInit.headers['X-Tenant-ID'] === 'undefined') {
-    const tenantId = getTenantId();
-    if (tenantId) {
-      fetchInit.headers['X-Tenant-ID'] = tenantId;
-    }
   }
 
   /* We capture the stacktrace before making the request, so that if an error occurs we can

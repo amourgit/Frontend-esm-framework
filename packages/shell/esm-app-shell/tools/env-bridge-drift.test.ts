@@ -40,7 +40,6 @@ const publicPrefixes = [
 ].map((m) => m[1]);
 
 describe.each([
-  ['EGEN_TENANT_', 'EGEN_TENANT_ENV_TO_WINDOW_KEY'],
   ['EGEN_CTX_', 'EGEN_CTX_ENV_TO_WINDOW_KEY'],
 ])('dérive des ponts %s*', (prefix, shellTableName) => {
   const shell = shellTable(shellTableName, prefix);

@@ -107,7 +107,7 @@ export async function createTestShell(opts: TestShellOptions): Promise<TestShell
   };
 
   if (mode === 'standalone') {
-    const app = await connect({ moduleName: manifest.name, mode: 'standalone', capabilities, required: opts.required, standalone: { locales: manifest.locales, tenantId: opts.tenant?.id, locale: opts.locale, config: manifest.config, flags: opts.flags, ...opts.standalone } });
+    const app = await connect({ moduleName: manifest.name, mode: 'standalone', capabilities, required: opts.required, standalone: { locales: manifest.locales, locale: opts.locale, config: manifest.config, flags: opts.flags, ...opts.standalone } });
     return {
       mode,
       app,
@@ -117,7 +117,7 @@ export async function createTestShell(opts: TestShellOptions): Promise<TestShell
       warnings: [],
       iframe: { sandbox: [], allow: [] },
       provide: unsupported('provide'),
-      emit: { tenant: unsupported('emit.tenant'), locale: unsupported('emit.locale'), extensions: unsupported('emit.extensions'), config: unsupported('emit.config'), event: unsupported('emit.event'), goto: unsupported('emit.goto'), visibility: unsupported('emit.visibility') },
+      emit: { locale: unsupported('emit.locale'), extensions: unsupported('emit.extensions'), config: unsupported('emit.config'), event: unsupported('emit.event'), goto: unsupported('emit.goto'), visibility: unsupported('emit.visibility') },
       hostDown: unsupported('hostDown'),
       advance,
       destroy: () => app.close(),

@@ -18,7 +18,7 @@ expectTypeOf(app.connected).toEqualTypeOf<boolean>();
 expectTypeOf(app.diagnose().recentErrors).toBeArray();
 
 // Options : les capacités sont un ensemble FERMÉ
-expectTypeOf<ConnectOptions['required']>().toEqualTypeOf<Array<'tenant' | 'locale' | 'navigation' | 'events' | 'notifications' | 'dialogs' | 'flags' | 'config' | 'telemetry' | 'lifecycle' | 'extensions'> | undefined>();
+expectTypeOf<ConnectOptions['required']>().toEqualTypeOf<Array<'locale' | 'navigation' | 'events' | 'notifications' | 'dialogs' | 'flags' | 'config' | 'telemetry' | 'lifecycle' | 'extensions'> | undefined>();
 // @ts-expect-error une capacité inconnue est refusée à la compilation
 const bad: ConnectOptions = { moduleName: 'x', required: ['session'] };
 void bad;

@@ -1,6 +1,6 @@
 # ADR-21 — Retrait du système tenant
 
-- **Statut** : Accepté (décision de l'équipe du 6 décembre 2026)
+- **Statut** : Accepté et **exécuté** (décision de l'équipe du 6 décembre 2026 ; retrait réalisé par l'équipe, voir « Mise à jour »)
 - **Date** : 2026-12-06
 - **Amende** : ADR-03, ADR-04 (et la mention « par tenant » de PM-02, PM-10, XIV.5)
 - **Tickets / références** : FW-05, FW-22, FW-23, CO-02, CO-03, PM-02, PM-10
@@ -22,6 +22,14 @@ Le système tenant (`esm-tenant`, en-tête `X-Tenant-ID`, globales `egenTenant*`
 - Les phases 3 et 4 : retirer l'axe tenant des spécifications avant implémentation (CO-02, CO-03, PM-02, PM-10, XIV.5). À traiter dans une révision du document d'architecture ; tant qu'elle n'est pas faite, les passages « par tenant » du document **ne font pas foi**.
 - Les apps du Core appellent encore `getTenantId`, `tenantHeaders`, etc. : elles fonctionnent en mode `off` (aucun tenant, objets vides). Leur nettoyage fait partie de la suppression future.
 - Risque : une personne réactivant `multi` ou `single` dans un autre environnement ferait réapparaître le comportement ; la suppression définitive lève ce risque.
+
+## Mise à jour : retrait exécuté
+
+La suppression prévue en décision 2 a été **réalisée par l'équipe** (commits `59b3f83` et `cfaa0d4`) : paquet `esm-tenant`, `X-Tenant-ID`, globales `egenTenant*`, pont de build, capacité « tenant » de l'embarquement, visibilité de script `tenant` devenue `instance`, champ `tenantId` du thème écarté. Le principe retenu est **une instance EGEN dédiée par organisation**. En conséquence :
+
+- le mode `off` et la neutralisation par l'environnement (décision 2) ne sont plus nécessaires dans le framework ; la variable `EGEN_TENANT_MODE` du `.env.development` du Core doit disparaître avec le reste (à vérifier côté Core) ;
+- le test `no-business-code` interdit désormais « tenant » **partout** (le paquet n'existe plus) ; sa baseline est passée de 763 à 561 occurrences, dont 30 « tenant » (notes de migration et gestion d'un champ hérité) ;
+- les passages « par tenant » du document d'architecture ne font pas foi : voir l'[errata](../ERRATA-ADR-21-tenant.md), ticket par ticket.
 
 ## Signature
 

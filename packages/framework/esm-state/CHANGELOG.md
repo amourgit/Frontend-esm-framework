@@ -1,5 +1,13 @@
 # @egen-civitas/esm-state
 
+## 1.0.4
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-globals@3.0.0
+  - @egen-civitas/esm-utils@2.0.1
+
 ## 1.0.3
 
 ### Patch Changes

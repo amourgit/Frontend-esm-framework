@@ -1,5 +1,12 @@
 # @egen-civitas/esm-dynamic-loading
 
+## 2.2.1
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-globals@3.0.0
+
 ## 2.2.0
 
 ### Minor Changes

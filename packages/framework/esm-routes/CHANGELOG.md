@@ -1,5 +1,17 @@
 # @egen-civitas/esm-routes
 
+## 1.3.2
+
+### Patch Changes
+
+- Updated dependencies [59b3f83]
+  - @egen-civitas/esm-globals@3.0.0
+  - @egen-civitas/esm-extensions@2.7.1
+  - @egen-civitas/esm-config@2.0.1
+  - @egen-civitas/esm-dynamic-loading@2.2.1
+  - @egen-civitas/esm-feature-flags@1.0.4
+  - @egen-civitas/esm-utils@2.0.1
+
 ## 1.3.1
 
 ### Patch Changes

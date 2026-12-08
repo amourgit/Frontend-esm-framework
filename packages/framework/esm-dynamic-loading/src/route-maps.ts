@@ -6,6 +6,7 @@ import {
   type EgenAppRoutes,
   type EgenRoutes,
 } from '@egen-civitas/esm-globals';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 
 const OVERRIDE_PREFIX = 'egen-routes:';
 const CHANGE_EVENT = 'egen-routes:change';
@@ -279,7 +280,7 @@ export function setupRouteMapOverrides(): Promise<void> {
 
   // Cibles natives : les overrides sont TOUJOURS désactivés (aucun code non prévu ne doit pouvoir être chargé),
   // même si `window.spaEnv` valait « development » (le build natif impose déjà la production : seconde ceinture).
-  devMode = window.spaEnv === 'development' && !isNativeTarget();
+  devMode = getFrameworkConfig().dev.environment === 'development' && !isNativeTarget();
 
   if (devMode) {
     setupPromise = readOverrideMap().then((snapshot) => {

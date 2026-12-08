@@ -1,5 +1,6 @@
 /** @module @category Import Map */
 import { isNativeTarget, type ImportMap } from '@egen-civitas/esm-globals';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 
 const OVERRIDE_PREFIX = 'import-map-override:';
 const DISABLED_KEY = 'import-map-overrides-disabled';
@@ -271,7 +272,7 @@ export function setupImportMapOverrides() {
 
   // Cibles natives : les overrides sont TOUJOURS désactivés (aucun code non prévu ne doit pouvoir être chargé),
   // même si `window.spaEnv` valait « development » (le build natif impose déjà la production : seconde ceinture).
-  devMode = window.spaEnv === 'development' && !isNativeTarget();
+  devMode = getFrameworkConfig().dev.environment === 'development' && !isNativeTarget();
 
   if (devMode) {
     initialOverrideSnapshot = readOverrideMap();

@@ -1,5 +1,6 @@
 /** @module @category Store */
 import type {} from '@egen-civitas/esm-globals';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { shallowEqual } from '@egen-civitas/esm-utils';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { StoreApi } from 'zustand/vanilla';
@@ -16,7 +17,7 @@ const availableStores: Record<string, StoreEntity> = {};
 // spaEnv isn't available immediately. Wait a bit before making stores available
 // on window in development mode.
 globalThis.setTimeout?.(() => {
-  if (typeof window !== 'undefined' && window.spaEnv === 'development') {
+  if (typeof window !== 'undefined' && getFrameworkConfig().dev.environment === 'development') {
     window['stores'] = availableStores;
   }
 }, 1000);

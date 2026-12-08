@@ -1,8 +1,9 @@
 import type {} from '@egen-civitas/esm-globals';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 
 /**
  * Determines if the application should behave as if it is online.
- * When offline mode is enabled (`window.offlineEnabled`), this returns the
+ * When offline mode is enabled (`offline.enabled`), this returns the
  * provided `online` parameter or falls back to `navigator.onLine`.
  * When offline mode is disabled, this always returns `true`.
  *
@@ -13,5 +14,5 @@ import type {} from '@egen-civitas/esm-globals';
  * @category Utility
  */
 export function isOnline(online?: boolean) {
-  return window.offlineEnabled ? online ?? navigator.onLine : true;
+  return getFrameworkConfig().offline.enabled ? online ?? navigator.onLine : true;
 }

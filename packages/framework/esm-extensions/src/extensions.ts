@@ -9,6 +9,7 @@
  */
 
 import { type Session, type SessionStore, sessionStore, userHasAccess } from '@egen-civitas/esm-api';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import {
   type ExtensionSlotConfig,
   type ExtensionSlotsConfigStore,
@@ -401,7 +402,7 @@ function getAssignedExtensionsFromSlotData(
         continue;
       }
 
-      if (window.offlineEnabled && !checkStatusFor(isOnline, extension.online, extension.offline)) {
+      if (getFrameworkConfig().offline.enabled && !checkStatusFor(isOnline, extension.online, extension.offline)) {
         continue;
       }
 

@@ -63,6 +63,7 @@
 // =============================================================================
 
 import { sessionStore, type SessionStore } from './current-user.js';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { sessionEndpoint } from './egen-fetch.js';
 import { isNativeTarget } from '@egen-civitas/esm-globals';
 
@@ -87,7 +88,7 @@ export function isDevAuthBypassEnabled(): boolean {
   }
 
   try {
-    if (typeof window !== 'undefined' && window.egenDevNoAuth === true) {
+    if (getFrameworkConfig().dev.authBypass) {
       return true;
     }
   } catch {

@@ -1,4 +1,5 @@
 import { type ActivityFn, pathToActiveWhen, registerApplication } from 'single-spa';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { registerModuleWithConfigSystem } from '@egen-civitas/esm-config';
 import { setModuleAliases } from './module-aliases.js';
 import {
@@ -67,7 +68,7 @@ function wrapPageActivityFn(
   activityFn: ActivityFn,
   { online, offline, featureFlag }: RegisteredPageDefinition,
 ): ActivityFn {
-  if (window.offlineEnabled) {
+  if (getFrameworkConfig().offline.enabled) {
     return (location) => {
       // basically, if the page should only work online and we're offline or if the
       // page should only work offline and we're online, defaulting to always rendering

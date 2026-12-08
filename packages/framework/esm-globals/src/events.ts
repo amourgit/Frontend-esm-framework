@@ -1,3 +1,4 @@
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 export interface ConnectivityChangedEvent {
   online: boolean;
 }
@@ -11,7 +12,7 @@ export function dispatchConnectivityChanged(online: boolean) {
 
 /** @category Offline */
 export function subscribeConnectivityChanged(cb: (ev: ConnectivityChangedEvent) => void) {
-  if (!window.offlineEnabled) {
+  if (!getFrameworkConfig().offline.enabled) {
     return () => {};
   }
 
@@ -22,7 +23,7 @@ export function subscribeConnectivityChanged(cb: (ev: ConnectivityChangedEvent) 
 
 /** @category Offline */
 export function subscribeConnectivity(cb: (ev: ConnectivityChangedEvent) => void) {
-  cb({ online: window.offlineEnabled ? navigator.onLine : true });
+  cb({ online: getFrameworkConfig().offline.enabled ? navigator.onLine : true });
   return subscribeConnectivityChanged(cb);
 }
 

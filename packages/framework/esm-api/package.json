@@ -72,6 +72,7 @@
     "@egen-civitas/esm-error-handling": "^1.0.3",
     "@egen-civitas/esm-globals": "^3.0.0",
     "@egen-civitas/esm-navigation": "^1.1.1",
+    "@egen-civitas/esm-runtime-config": ">=0.2.0 <1.0.0",
     "@egen-civitas/esm-state": "^1.0.4",
     "rxjs": "7.x"
   },
@@ -80,6 +81,7 @@
     "@egen-civitas/esm-error-handling": "^1.0.3",
     "@egen-civitas/esm-globals": "^3.0.0",
     "@egen-civitas/esm-navigation": "^1.1.1",
+    "@egen-civitas/esm-runtime-config": "^0.2.0",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",
     "@vitest/coverage-v8": "^4.1.2",

@@ -70,10 +70,12 @@
   },
   "peerDependencies": {
     "@egen-civitas/esm-globals": "^3.0.0",
+    "@egen-civitas/esm-runtime-config": ">=0.2.0 <1.0.0",
     "@egen-civitas/esm-utils": "^2.0.1"
   },
   "devDependencies": {
     "@egen-civitas/esm-globals": "^3.0.0",
+    "@egen-civitas/esm-runtime-config": "^0.2.0",
     "@egen-civitas/esm-utils": "^2.0.1",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

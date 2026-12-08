@@ -48,9 +48,9 @@
  * compatibilité node10 n'a jamais été un objectif. node16 (CJS/ESM) et
  * bundler restent entièrement vérifiés et bloquants.
  *
- * Sous-chemins SCSS exclus de l'analyse : certains packages (ex.
- * esm-styleguide) exposent des sous-chemins comme "./styles" ou
- * "./src/vars" vers une feuille de style `.css` (ex. `@egen-civitas/esm-styleguide/styles`), sans aucune condition
+ * Sous-chemins SCSS exclus de l'analyse : certains packages exposent
+ * des sous-chemins comme "./styles" ou "./src/vars" vers une feuille de
+ * style `.css`, sans aucune condition
  * "types"/JS. attw les traite comme des imports JS/TS ordinaires et les
  * rapporte à tort en échec de résolution. On détecte et exclut
  * automatiquement (--exclude-entrypoints) tout sous-chemin dont la seule
@@ -105,7 +105,7 @@ for (const { dir, name, pkg } of packages) {
   }
 
   console.log(`\n=== attw: ${name} ===`);
-  const result = spawnSync(attwBin, attwArgs, { cwd: dir, encoding: 'utf8', shell: true });
+  const result = spawnSync(`"${attwBin}"`, attwArgs, { cwd: dir, encoding: 'utf8', shell: true });
   const output = (result.stdout || '') + (result.stderr || '');
   console.log(output.trim());
 

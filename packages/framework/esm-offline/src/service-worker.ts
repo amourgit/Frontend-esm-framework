@@ -1,4 +1,4 @@
-import { Workbox } from 'workbox-window';
+import type { Workbox } from 'workbox-window';
 
 let workboxRegistration: Promise<Workbox> | undefined = undefined;
 
@@ -21,8 +21,12 @@ export function registerEgenServiceWorker(scriptUrl: string, registerOptions?: o
     throw new Error('Registering the Service Worker is not possible due to missing browser capabilities.');
   }
 
-  const wb = new Workbox(scriptUrl, registerOptions);
-  workboxRegistration = wb.register().then(() => wb.controlling.then(() => wb));
+  // workbox-window est un paquet UMD sans exports ESM nommés sous Node : import dynamique
+  // pour que ce module reste importable hors bundler (la lib n'est chargée qu'à l'enregistrement).
+  workboxRegistration = import('workbox-window').then(({ Workbox }) => {
+    const wb = new Workbox(scriptUrl, registerOptions);
+    return wb.register().then(() => wb.controlling.then(() => wb));
+  });
   return workboxRegistration;
 }
 

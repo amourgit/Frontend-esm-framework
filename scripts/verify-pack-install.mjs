@@ -32,7 +32,6 @@ const KEEP_TMP = process.argv.includes('--keep');
 // n'est PAS un bug : à documenter ici plutôt que de faire échouer le
 // script pour un cas structurellement hors-scope de ce test précis.
 const BUNDLER_ONLY = new Set([
-  '@egen-civitas/esm-styleguide',
   '@egen-civitas/esm-offline',
   '@egen-civitas/esm-data-api',
   '@egen-civitas/esm-react-utils',
@@ -75,7 +74,10 @@ function main() {
     }
     let filename;
     try {
-      filename = JSON.parse(packResult.stdout)[0].filename;
+      // npm pack --json renvoie un tableau selon les versions, ou un objet indexé par nom sur les récentes.
+      const parsed = JSON.parse(packResult.stdout);
+      const entry = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
+      filename = entry.filename;
     } catch {
       console.error(`Impossible de lire la sortie de npm pack pour ${name} : ${packResult.stdout}`);
       process.exit(1);

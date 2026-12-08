@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestHost } from '@egen-civitas/esm-embed-testing';
@@ -12,7 +12,7 @@ describe('bundle navigateur — exemple doc 10 §4', () => {
   let code: string;
 
   beforeAll(async () => {
-    const out = await build({ entryPoints: [new URL('./browser.ts', import.meta.url).pathname], bundle: true, format: 'esm', platform: 'browser', target: 'es2020', minify: true, write: false, logLevel: 'silent' });
+    const out = await build({ entryPoints: [fileURLToPath(new URL('./browser.ts', import.meta.url))], bundle: true, format: 'esm', platform: 'browser', target: 'es2020', minify: true, write: false, logLevel: 'silent' });
     code = out.outputFiles[0]!.text;
     file = join(mkdtempSync(join(tmpdir(), 'egen-bundle-')), 'egen-sdk.mjs');
     writeFileSync(file, code);

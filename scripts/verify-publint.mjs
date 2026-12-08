@@ -48,7 +48,7 @@ for (const { dir, name } of packages) {
 
   console.log(`\n=== publint: ${name} ===`);
   const result = spawnSync(
-    publintBin,
+    `"${publintBin}"`,
     ['.', '--pack', 'npm'],
     { cwd: dir, stdio: 'inherit', shell: true },
   );

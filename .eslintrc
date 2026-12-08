@@ -20,8 +20,6 @@
         "**/mock-jest.tsx",
         "**/setup-tests.*",
         "e2e/**",
-        "packages/tooling/storybook/mocks/**",
-        "packages/tooling/storybook/mocks/**",
         "packages/framework/esm-runtime-config/src/keys.ts"
       ],
       "rules": {
@@ -43,24 +41,6 @@
     {
       "files": ["**/*.test.tsx"],
       "extends": ["plugin:testing-library/react"]
-    },
-    {
-      // Tests de structure DOM du styleguide : ils vérifient des attributs `data-*`, des variables CSS et l'ordre des enveloppes
-      // (aucun rôle accessible à interroger). Les règles « pas d'accès direct au DOM » ne s'y appliquent donc pas ;
-      // les autres règles testing-library et jest-dom restent actives.
-      "files": [
-        "packages/framework/esm-styleguide/src/section/*.test.tsx",
-        "packages/framework/esm-styleguide/src/page-background/*.test.tsx",
-        "packages/framework/esm-styleguide/src/spinner/*.test.tsx",
-        "packages/framework/esm-styleguide/src/staggered-menu/*.test.tsx",
-        "packages/framework/esm-styleguide/src/workbench/*.test.tsx",
-        "packages/framework/esm-styleguide/src/sites/*.test.tsx",
-        "packages/framework/esm-styleguide/src/selections/async-select/*.test.tsx"
-      ],
-      "rules": {
-        "testing-library/no-container": "off",
-        "testing-library/no-node-access": "off"
-      }
     },
     {
       "files": [
@@ -110,14 +90,14 @@
       "error",
       {
         "paths": [
-          // Carbon a été retiré du projet : les composants de base vivent dans `@egen-civitas/esm-styleguide` (Tailwind).
+          // Carbon a été retiré du projet : les composants UI vivent dans le design system (repo Core).
           {
             "name": "@carbon/react",
-            "message": "Carbon a été retiré : utiliser les composants de `@egen-civitas/esm-styleguide` (Button, Tile, Dialog…)."
+            "message": "Carbon a été retiré : utiliser les composants UI du design system."
           },
           {
             "name": "@carbon/icons-react",
-            "message": "Carbon a été retiré : utiliser `lucide-react` ou les icônes d'`@egen-civitas/esm-styleguide`."
+            "message": "Carbon a été retiré : utiliser `lucide-react` ou les icônes du design system."
           }
         ]
       }

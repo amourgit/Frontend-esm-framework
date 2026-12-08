@@ -1,5 +1,0 @@
-export * from './action-menu-button/action-menu-button.component.js';
-export * from './container/action-menu.component.js';
-export * from './container/workspace-container.component.js';
-export * from './notification/workspace-notification.component.js';
-export * from './workspaces.js';

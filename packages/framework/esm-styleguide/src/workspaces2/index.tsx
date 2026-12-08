@@ -1,3 +1,0 @@
-export * from './workspace2.component.js';
-export * from './workspace2.js';
-export * from './action-menu2/action-menu-button2.component.js';

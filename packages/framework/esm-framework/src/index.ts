@@ -13,6 +13,5 @@ export * from '@egen-civitas/esm-navigation';
 export * from '@egen-civitas/esm-offline';
 export * from '@egen-civitas/esm-react-utils';
 export * from '@egen-civitas/esm-state';
-export * from '@egen-civitas/esm-styleguide';
 export * from '@egen-civitas/esm-translations';
 export * from '@egen-civitas/esm-utils';

@@ -18,7 +18,6 @@
     "verify": "turbo run lint test typescript",
     "test": "turbo run test --continue",
     "coverage": "turbo run test --coverage",
-    "storybook": "yarn workspace @egen-civitas/storybook storybook",
     "ci:publish-next": "changeset publish --tag next",
     "ci:publish": "changeset publish",
     "release": "changeset version && node scripts/sync-sdk-version.mjs && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install",

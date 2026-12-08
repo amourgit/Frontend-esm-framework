@@ -31,8 +31,6 @@
       "@egen-civitas/esm-routes": ["../esm-routes/src/index.ts"],
       "@egen-civitas/esm-state": ["../esm-state/src/index.ts"],
       "@egen-civitas/esm-state/src/public": ["../esm-state/src/public.ts"],
-      "@egen-civitas/esm-styleguide/src/internal": ["../esm-styleguide/src/internal.ts"],
-      "@egen-civitas/esm-styleguide/src/public": ["../esm-styleguide/src/public.ts"],
       "@egen-civitas/esm-translations": ["../esm-translations/src/index.ts"],
       "@egen-civitas/esm-translations/src/public": ["../esm-translations/src/public.ts"],
       "@egen-civitas/esm-utils": ["../esm-utils/src/index.ts"]

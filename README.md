@@ -28,9 +28,10 @@ Ce repo contient **3 familles de packages** :
 | `@egen-civitas/esm-dynamic-loading` | Chargement dynamique de modules |
 | `@egen-civitas/esm-react-utils` | Hooks React réutilisables |
 | `@egen-civitas/esm-routes` | Système de routing |
-| `@egen-civitas/esm-styleguide` | Design system + composants UI |
 | `@egen-civitas/esm-expression-evaluator` | Évaluateur d'expressions |
 | **`@egen-civitas/esm-framework`** | **Façade publique — point d'entrée unique** |
+
+> `@egen-civitas/esm-styleguide` (design system + composants UI) a été déplacé vers le repo **Core** (`Frontend-esm-core`) : il n'est plus ré-exporté par `esm-framework` à partir de la prochaine majeure. La dernière version publiée reste disponible sur npm pour les consommateurs existants.
 
 ### `packages/tooling/` — Outils de build
 
@@ -39,7 +40,6 @@ Ce repo contient **3 familles de packages** :
 | `browserslist-config-egen` | Cibles de compatibilité navigateurs |
 | `@egen-civitas/rspack-config` | Configuration Rspack partagée |
 | `@egen-civitas/webpack-config` | Configuration Webpack partagée |
-| `@egen-civitas/storybook` | Storybook du styleguide |
 | `@egen-civitas/typedoc-plugin-file-categories` | Plugin TypeDoc |
 | `@egen-civitas/egen` | CLI (commande : `egen`) : `serve`, `build`, `develop` |
 
@@ -68,7 +68,7 @@ Ce repo contient **3 familles de packages** :
 
 ```bash
 # Dans le package.json de ton projet
-yarn add @egen-civitas/esm-framework @egen-civitas/esm-theme @egen-civitas/esm-styleguide
+yarn add @egen-civitas/esm-framework @egen-civitas/esm-theme
 
 # CLI de développement
 yarn add --dev @egen-civitas/egen
@@ -116,7 +116,6 @@ yarn build
 yarn build           # Build tous les packages (ordonné par Turborepo)
 yarn test            # Tests unitaires
 yarn verify          # lint + test + typescript
-yarn storybook       # Storybook du styleguide
 ```
 
 ### Vérifier qu'un package est réellement installable (avant de publier)
@@ -184,7 +183,6 @@ Mon-Projet/
 │   └── dependencies:
 │       ├── "@egen-civitas/esm-framework": "^1.0.0"
 │       ├── "@egen-civitas/esm-theme": "^1.0.0"
-│       ├── "@egen-civitas/esm-styleguide": "^1.0.0"
 │       └── "@egen-civitas/egen": "^1.0.0"
 ├── packages/
 │   ├── shell/                   ← copié depuis packages/shell/esm-app-shell

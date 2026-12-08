@@ -12,7 +12,7 @@ Construire l'**état d'un run** à partir du flux d'événements du backend, et 
 
 - **Une commande n'est jamais appliquée localement** : l'état change seulement quand le backend l'annonce.
 - Il n'ouvre aucune connexion (c'est `esm-agent-channel`) et ne dessine rien.
-- Les composants visuels (badges, liste du plan, carte d'accord…) vivent dans `esm-styleguide/src/agent/`, pas ici.
+- Les composants visuels (badges, liste du plan, carte d'accord…) vivent dans `esm-styleguide/src/agent/` (styleguide désormais dans le repo Core), pas ici.
 - Il n'exécute aucune action métier.
 
 ## API publique prévue

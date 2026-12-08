@@ -1,5 +1,13 @@
 # @egen-civitas/esm-globals
 
+## 3.0.1
+
+### Patch Changes
+
+- dc0da4a: Lecture de la configuration d'exécution via `getFrameworkConfig()` (FW-22a) au lieu des globales `window` (`offlineEnabled`, `egenDevNoAuth`, `spaEnv`). Comportement inchangé : les globales sont lues par le pont d'environnement d'`esm-runtime-config`. Nouvelle dépendance de pair `@egen-civitas/esm-runtime-config` (`>=0.2.0 <1.0.0`).
+- Updated dependencies [d8bf0e0]
+  - @egen-civitas/esm-runtime-config@0.3.0
+
 ## 3.0.0
 
 ### Major Changes

@@ -25,7 +25,7 @@ describe('egenFetch', () => {
       }),
     );
     window.egenBase = '/egen-civitas';
-    window.getEgenSpaBase = () => '/egen-civitas/spa/';
+    window.getEgenSpaBase = () => '/egen/';
     window.fetch = vi.fn();
     Object.defineProperty(window, 'location', {
       writable: true,
@@ -409,7 +409,7 @@ describe('egenFetch', () => {
     mockGetConfig.mockResolvedValueOnce({
       redirectAuthFailure: {
         enabled: true,
-        url: '/egen-civitas/spa/login',
+        url: '/egen/login',
         errors: [401],
         resolvePromise: true,
       },
@@ -428,7 +428,7 @@ describe('egenFetch', () => {
     await egenFetch('/ws/rest/v1/session');
 
     expect(mockNavigate.mock.calls[0][0]).toStrictEqual({
-      to: '/egen-civitas/spa/login',
+      to: '/egen/login',
     });
   });
 });

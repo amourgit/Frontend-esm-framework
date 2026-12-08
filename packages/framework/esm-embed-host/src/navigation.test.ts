@@ -28,14 +28,14 @@ describe('navigation partagée : fonctions pures', () => {
   });
 
   it('coreSubpath / buildCoreUrl : aller-retour sur la route de la page', () => {
-    expect(coreSubpath('/egen/spa/penpot', '/egen/spa/', 'penpot')).toBe('/');
-    expect(coreSubpath('/egen/spa/penpot/', '/egen/spa/', 'penpot')).toBe('/');
-    expect(coreSubpath('/egen/spa/penpot/dash/x', '/egen/spa/', 'penpot')).toBe('/dash/x');
-    expect(coreSubpath('/egen/spa/penpotx', '/egen/spa/', 'penpot')).toBeNull();
-    expect(coreSubpath('/egen/spa/home', '/egen/spa/', 'penpot')).toBeNull();
+    expect(coreSubpath('/egen/penpot', '/egen/', 'penpot')).toBe('/');
+    expect(coreSubpath('/egen/penpot/', '/egen/', 'penpot')).toBe('/');
+    expect(coreSubpath('/egen/penpot/dash/x', '/egen/', 'penpot')).toBe('/dash/x');
+    expect(coreSubpath('/egen/penpotx', '/egen/', 'penpot')).toBeNull();
+    expect(coreSubpath('/egen/home', '/egen/', 'penpot')).toBeNull();
     expect(coreSubpath('/penpot/a', '/', 'penpot')).toBe('/a');
-    expect(buildCoreUrl('/egen/spa/', 'penpot', '/dash/x?q=1')).toBe('/egen/spa/penpot/dash/x?q=1');
-    expect(buildCoreUrl('/egen/spa/', 'penpot', '/')).toBe('/egen/spa/penpot');
+    expect(buildCoreUrl('/egen/', 'penpot', '/dash/x?q=1')).toBe('/egen/penpot/dash/x?q=1');
+    expect(buildCoreUrl('/egen/', 'penpot', '/')).toBe('/egen/penpot');
     expect(buildCoreUrl('/', 'penpot', '/a')).toBe('/penpot/a');
   });
 

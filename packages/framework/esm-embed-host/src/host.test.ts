@@ -14,8 +14,8 @@ let posted: Array<{ message: any; origin: string; transfer?: any[] }>;
 let appWin: any;
 
 beforeEach(() => {
-  (window as any).happyDOM.setURL(`${SHELL}/egen/spa/studio`);
-  (window as any).getEgenSpaBase = () => '/egen/spa/';
+  (window as any).happyDOM.setURL(`${SHELL}/egen/studio`);
+  (window as any).getEgenSpaBase = () => '/egen/';
   posted = [];
   appWin = { postMessage: (message: any, origin: string, transfer?: any[]) => posted.push({ message, origin, transfer }) };
 });
@@ -116,12 +116,12 @@ describe('protocole 2', () => {
     expect(client.connected).toBe(true);
     const gotos: any[] = [];
     await client.navigation.onGoto((m) => gotos.push(m));
-    window.history.pushState({}, '', '/egen/spa/studio/themes/1?x=1');
+    window.history.pushState({}, '', '/egen/studio/themes/1?x=1');
     window.dispatchEvent(new Event('popstate'));
     await tick();
     expect(gotos).toEqual([{ path: '/themes/1?x=1', seq: 1 }]);
     await client.navigation.report('/themes/2', { title: 'Thème 2' });
-    expect(window.location.pathname).toBe('/egen/spa/studio/themes/2');
+    expect(window.location.pathname).toBe('/egen/studio/themes/2');
     expect(h.iframe.title).toBe('Thème 2');
     client.close();
   });
@@ -200,15 +200,15 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
   }
 
   it('ouverture sur une URL du Core : la query-string est reportée dans l’iframe (lien partagé, actualisation)', () => {
-    const h = mountPenpot(`/egen/spa/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1`);
+    const h = mountPenpot(`/egen/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1`);
     expect(h.iframe).toHaveAttribute('src', `${PENPOT}${PAGE}`);
   });
 
   it('page annoncée par l’app : une page qui ne diffère QUE par la query met l’URL du Core à jour', async () => {
-    const h = mountPenpot('/egen/spa/penpot');
+    const h = mountPenpot('/egen/penpot');
     const client = await connectClient(h);
     await client.navigation.report('/?screen=dashboard-projects&team-id=t1');
-    expect(window.location.pathname).toBe('/egen/spa/penpot/');
+    expect(window.location.pathname).toBe('/egen/penpot/');
     expect(window.location.search).toBe('?screen=dashboard-projects&team-id=t1');
     await client.navigation.report(PAGE);
     expect(window.location.search).toBe('?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
@@ -218,7 +218,7 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
   });
 
   it('la même page annoncée deux fois n’ajoute qu’une entrée à l’historique du Core', async () => {
-    const h = mountPenpot('/egen/spa/penpot');
+    const h = mountPenpot('/egen/penpot');
     const client = await connectClient(h);
     const before = window.history.length;
     await client.navigation.report(PAGE);
@@ -228,13 +228,13 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
   });
 
   it('retour/avance du Core : le goto porte la query complète, avec le chemin de base', async () => {
-    const h = mountPenpot('/egen/spa/penpot');
+    const h = mountPenpot('/egen/penpot');
     const client = await connectClient(h);
     const gotos: any[] = [];
     await client.navigation.onGoto((m) => gotos.push(m.path));
-    window.history.pushState({}, '', '/egen/spa/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
+    window.history.pushState({}, '', '/egen/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
     window.dispatchEvent(new Event('popstate'));
-    window.history.pushState({}, '', '/egen/spa/penpot');
+    window.history.pushState({}, '', '/egen/penpot');
     window.dispatchEvent(new Event('popstate'));
     await tick();
     expect(gotos).toEqual([PAGE, '/']);
@@ -242,7 +242,7 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
   });
 
   it('les paramètres sensibles ne sont jamais recopiés, les autres paramètres de Penpot si', async () => {
-    const h = mountPenpot('/egen/spa/penpot');
+    const h = mountPenpot('/egen/penpot');
     const client = await connectClient(h);
     await client.navigation.report('/?screen=auth-verify-token&token=SECRET&team-id=t1');
     expect(window.location.search).toBe('?screen=auth-verify-token&team-id=t1');
@@ -251,7 +251,7 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
   });
 
   it('une URL de Penpot longue (identifiants UUID, plusieurs paramètres) reste acceptée', async () => {
-    const h = mountPenpot('/egen/spa/penpot');
+    const h = mountPenpot('/egen/penpot');
     const client = await connectClient(h);
     const uuid = (n: string) => `${n}6f5fdd5-1a78-818e-8008-fb9491a8867f`;
     const page = `/?screen=workspace&team-id=${uuid('16e')}&file-id=${uuid('e86')}&page-id=${uuid('0f5')}&board-id=${uuid('abc')}&layout=layers&share-id=${uuid('def')}`;

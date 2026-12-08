@@ -13,8 +13,8 @@ let appWin: any;
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
 beforeEach(() => {
-  (window as any).happyDOM.setURL(`${SHELL}/egen/spa/studio`);
-  (window as any).getEgenSpaBase = () => '/egen/spa/';
+  (window as any).happyDOM.setURL(`${SHELL}/egen/studio`);
+  (window as any).getEgenSpaBase = () => '/egen/';
   appWin = { postMessage: () => undefined };
 });
 afterEach(() => {

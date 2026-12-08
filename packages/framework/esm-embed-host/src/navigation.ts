@@ -77,7 +77,7 @@ function decodeSafe(s: string): string {
 
 /**
  * Sous-chemin de l'application déduit de l'URL du Core, ou `null` si le Core n'est pas sur cette page.
- * `pathname=/egen/spa/penpot/dashboard/x`, `spaBase=/egen/spa/`, `route=penpot` → `/dashboard/x` (`/` à la racine).
+ * `pathname=/egen/penpot/dashboard/x`, `spaBase=/egen/`, `route=penpot` → `/dashboard/x` (`/` à la racine).
  */
 export function coreSubpath(pathname: string, spaBase: string, route: string): string | null {
   const base = '/' + trimSlashes(spaBase);

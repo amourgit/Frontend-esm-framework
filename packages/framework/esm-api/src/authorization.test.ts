@@ -41,7 +41,7 @@ describe("egenFetch — fournisseur d'autorisation (cibles natives)", () => {
       }),
     );
     window.egenBase = '/egen-civitas';
-    window.getEgenSpaBase = () => '/egen-civitas/spa/';
+    window.getEgenSpaBase = () => '/egen/';
     window.fetch = vi.fn();
   });
 

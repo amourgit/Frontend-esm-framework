@@ -48,9 +48,9 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-window.egenBase = '/egen';
-window.spaBase = '/spa';
-window.getEgenSpaBase = () => '/egen-civitas/spa/';
+window.egenBase = '/api';
+window.spaBase = '/egen';
+window.getEgenSpaBase = () => '/egen/';
 const { getComputedStyle } = window;
 window.getComputedStyle = (elt) => getComputedStyle(elt);
 

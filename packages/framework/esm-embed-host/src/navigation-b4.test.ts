@@ -13,8 +13,8 @@ let appWin: any;
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
 beforeEach(() => {
-  (window as any).happyDOM.setURL(`${SHELL}/egen/spa/studio/liste?x=1#top`);
-  (window as any).getEgenSpaBase = () => '/egen/spa/';
+  (window as any).happyDOM.setURL(`${SHELL}/egen/studio/liste?x=1#top`);
+  (window as any).getEgenSpaBase = () => '/egen/';
   appWin = { postMessage: () => undefined };
 });
 afterEach(() => {
@@ -129,7 +129,7 @@ describe('navigation étendue (B4) — hôte', () => {
 
   it('canGoBack / back', async () => {
     const c = await setup();
-    window.history.pushState({}, '', '/egen/spa/studio/autre');
+    window.history.pushState({}, '', '/egen/studio/autre');
     await expect(c.navigation.canGoBack()).resolves.toBe(true);
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
     await c.navigation.back();
@@ -141,7 +141,7 @@ describe('navigation étendue (B4) — hôte', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const c = await setup();
     await c.navigation.navigate('/studio/p', { target: 'newTab' });
-    expect(open).toHaveBeenCalledWith('/egen/spa/studio/p', '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledWith('/egen/studio/p', '_blank', 'noopener,noreferrer');
     c.close();
   });
 

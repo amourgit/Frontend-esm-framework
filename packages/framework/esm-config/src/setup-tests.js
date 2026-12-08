@@ -9,6 +9,6 @@ global.window.System = {
   register: vi.fn(),
 };
 
-global.window.egenBase = '/egen';
-global.window.spaBase = '/spa';
-global.window.getEgenSpaBase = () => '/egen-civitas/spa/';
+global.window.egenBase = '/api';
+global.window.spaBase = '/egen';
+global.window.getEgenSpaBase = () => '/egen/';

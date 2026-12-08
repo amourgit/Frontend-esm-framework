@@ -1,6 +1,6 @@
 # ADR-13 — Sortie du code métier du framework
 
-- **Statut** : Accepté (XIV.3 bis)
+- **Statut** : Accepté ; **exécuté pour le styleguide** (framework `ec863f4`, voir [ADR-22](./ADR-22-shell-et-cli-au-core.md)) ; reste `esm-data-api` (FW-30)
 - **Date** : 2026-12-06
 - **Tickets / références** : FW-30, FW-31, CO-12
 

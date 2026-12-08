@@ -32,10 +32,10 @@ test('location : l’accès technique au navigateur ne compte pas, le sens méti
   assert.deepEqual(scanText('const location = pickLocation(); useLocations'), { location: 3 });
 });
 
-test('tenant est ignoré dans esm-tenant uniquement', () => {
-  assert.deepEqual(scanText('tenantId tenant', { skipTenant: true }), {});
-  assert.deepEqual(scanText('tenantId tenant', { skipTenant: false }), { tenant: 2 });
-  assert.deepEqual(scanText('plugin tenant', { skipTenant: true }), { plugin: 1 });
+test('tenant est interdit partout, sans exemption', () => {
+  assert.deepEqual(scanText('tenantId tenant'), { tenant: 2 });
+  assert.deepEqual(scanText('plugin tenant'), { plugin: 1, tenant: 1 });
+  assert.deepEqual(scanText('getTenantId(); X-Tenant-ID'), { tenant: 2 });
 });
 
 test('périmètre : source des paquets du framework, hors tests et mocks', () => {

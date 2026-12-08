@@ -1,6 +1,6 @@
 # ADR-21 — Retrait du système tenant
 
-- **Statut** : Accepté et **exécuté** (décision de l'équipe du 6 décembre 2026 ; retrait réalisé par l'équipe, voir « Mise à jour »)
+- **Statut** : Accepté, **signé** et **exécuté** (décision de l'équipe du 6 décembre 2026, confirmée le 7 décembre ; retrait réalisé par l'équipe, voir « Mise à jour »)
 - **Date** : 2026-12-06
 - **Amende** : ADR-03, ADR-04 (et la mention « par tenant » de PM-02, PM-10, XIV.5)
 - **Tickets / références** : FW-05, FW-22, FW-23, CO-02, CO-03, PM-02, PM-10
@@ -31,6 +31,10 @@ La suppression prévue en décision 2 a été **réalisée par l'équipe** (comm
 - le test `no-business-code` interdit désormais « tenant » **partout** (le paquet n'existe plus) ; sa baseline est passée de 763 à 561 occurrences, dont 30 « tenant » (notes de migration et gestion d'un champ hérité) ;
 - les passages « par tenant » du document d'architecture ne font pas foi : voir l'[errata](../ERRATA-ADR-21-tenant.md), ticket par ticket, **accepté par l'équipe** (hiérarchie instance → espace → site ; sujets d'événements et comptes NATS par plugin confirmés).
 
+## Principe
+
+**La logique tenant n'existe plus nulle part dans le système** : ni dans le framework, ni dans le Core, ni dans le Plugin Manager et ses outils. Toute nouvelle mention (code, configuration, API, modèle d'autorisation, événement) est un défaut, sauf la documentation du retrait lui-même.
+
 ## Signature
 
-- [ ] Validé par : ______________________  Date : ____________
+- [x] Validé par : l'équipe EGEN (décision orale)  Date : 2026-12-07

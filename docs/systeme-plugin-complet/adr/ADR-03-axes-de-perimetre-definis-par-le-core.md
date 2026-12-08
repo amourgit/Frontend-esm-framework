@@ -10,7 +10,7 @@ Un autre projet bâti sur le framework peut avoir d'autres axes.
 
 ## Décision
 
-Le tenant est un axe serveur ; espace et site sont des axes d'affichage, tous définis par le Core.
+L'espace et le site sont les axes de périmètre, définis par le Core ; l'instance est le niveau implicite le plus haut (ADR-21).
 
 ## Conséquences
 

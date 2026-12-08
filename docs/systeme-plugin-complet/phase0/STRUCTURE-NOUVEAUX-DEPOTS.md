@@ -33,7 +33,7 @@ packages/backend-sdk-ts/   # bibliothèque TypeScript backend (CL-07)
 conformance/               # suite de conformité backend (XIV.4.7)
 templates/                 # gabarits natif, embarqué, backend
 ```
-Note : le groupe `egen plugin …` doit s'intégrer à la CLI `egen` existante du framework (TypeScript). Proposition : `egen plugin` délègue au binaire Go, installé séparément, pour éviter de dupliquer la validation. **À trancher** (nouvelle ADR).
+Note : depuis la réforme (ADR-22), la CLI `egen` (TypeScript) vit dans le **Core** (`packages/tooling/egen`), pas dans le framework. Le groupe `egen plugin …` doit s'y intégrer ; le rattachement exact est une décision ouverte (`PLAN-REVISE-POST-REFORME.md`, § 5, point 2). Proposition : `egen plugin` délègue au binaire Go, installé séparément, pour éviter de dupliquer la validation. **À trancher** (nouvelle ADR).
 
 ## `egen-plugin-infra`
 

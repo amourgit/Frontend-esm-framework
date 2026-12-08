@@ -4,7 +4,7 @@
  *
  * Mots interdits (XIV.3 bis.6) : plugin, espace, site, catalogue, éditeur, élève, étudiant, patient, concept, lieu,
  * location (au sens métier : `window.location`, `location.href`… sont de l'accès technique et ne comptent pas) et tenant
- * (système supprimé, ADR-21 : le mot est interdit partout ; l'exemption historique d'`esm-tenant` n'a plus d'effet, le paquet n'existe plus).
+ * (système supprimé, ADR-21 : le mot est interdit partout, sans aucune exemption).
  *
  * Le code existant contient déjà des occurrences : le contrôle fonctionne donc en CLIQUET. `no-business-code.baseline.json`
  * enregistre le nombre d'occurrences par fichier et par mot ; le contrôle échoue dès qu'un compte AUGMENTE ou qu'un nouveau
@@ -56,15 +56,14 @@ const singular = (w) => CANONICAL[w] ?? w.replace(/s$/, '');
 const TECHNICAL_LOCATION =
   /(?:\?\.|\.)\s*location\b|\blocation\s*\.\s*[a-z]+|\buseLocation\b|\bLocation(?:Change|Listener)\b/gi;
 
-/** Compte les occurrences de chaque mot interdit dans un texte. `skipTenant` : fichier de `esm-tenant`. */
-export function scanText(text, { skipTenant = false } = {}) {
+/** Compte les occurrences de chaque mot interdit dans un texte. */
+export function scanText(text) {
   const counts = {};
   for (const rawLine of text.split('\n')) {
     const line = normalize(split(rawLine.replace(TECHNICAL_LOCATION, ' ')));
     const lower = line.toLowerCase();
     for (const m of lower.matchAll(WORD_RE)) {
       const word = singular(m[1]);
-      if (skipTenant && word === 'tenant') continue;
       counts[word] = (counts[word] ?? 0) + 1;
     }
   }
@@ -84,9 +83,7 @@ export function scanRepo() {
     .filter(isInScope);
   const result = {};
   for (const f of files.sort()) {
-    const counts = scanText(readFileSync(join(ROOT, f), 'utf8'), {
-      skipTenant: f.startsWith('packages/framework/esm-tenant/'),
-    });
+    const counts = scanText(readFileSync(join(ROOT, f), 'utf8'));
     if (Object.keys(counts).length) result[f] = counts;
   }
   return result;

@@ -11,7 +11,7 @@
 
 ## 2. Constats F-01 à F-15
 
-Relus et **confirmés exacts** sur le code actuel : **F-01** (`installedModules`), **F-07** (rôle « System Developer »), **F-09** (`getCoreExtensions`), **F-15** (`initializedApps`). Aucune des nouvelles API du document n'existe encore (`registerVisibilityPolicy`, `unregisterApp`, `RegistrySource`, `esm-runtime-config`).
+Relus et **confirmés exacts** sur le code actuel : **F-01** (`installedModules`), **F-07** (rôle « System Developer »), **F-09** (rattachement erroné : voir `ETAT-DES-LIEUX-POST-REFORME.md`, qui relit les quinze constats), **F-15** (`initializedApps`). Aucune des nouvelles API du document n'existe encore (`registerVisibilityPolicy`, `unregisterApp`, `RegistrySource`, `esm-runtime-config`).
 **Non encore relus** : F-02 à F-06, F-08, F-10 à F-14. Ils seront vérifiés ticket par ticket (Annexe A §4, étape 1), avant toute modification.
 
 ## 3. CO-10a — Chaîne `verify`

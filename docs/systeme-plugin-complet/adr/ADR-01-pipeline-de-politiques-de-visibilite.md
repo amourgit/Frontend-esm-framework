@@ -10,7 +10,7 @@ Le framework doit rester neutre : il ne peut pas connaître les axes de périmè
 
 ## Décision
 
-Adopter un pipeline `registerVisibilityPolicy` évalué après les contrôles existants (ET logique, échec fermé, synchrone). Aucune notion de plugin, tenant, espace ou site dans le framework.
+Adopter un pipeline `registerVisibilityPolicy` évalué après les contrôles existants (ET logique, échec fermé, synchrone). Aucune notion de plugin, d'espace ou de site dans le framework.
 
 ## Conséquences
 

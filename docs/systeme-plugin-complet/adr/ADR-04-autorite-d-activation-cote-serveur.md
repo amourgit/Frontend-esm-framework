@@ -10,7 +10,7 @@ P9 : le frontend n'est pas une barrière de sécurité.
 
 ## Décision
 
-Le Plugin Manager (serveur, par tenant, OpenFGA) est l'autorité ; le Core affiche une projection.
+Le Plugin Manager (serveur, à l'échelle de l'instance, OpenFGA) est l'autorité ; le Core affiche une projection.
 
 ## Conséquences
 

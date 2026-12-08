@@ -37,7 +37,7 @@ export async function harness(opts: { providers?: HostProviders; approved?: Appr
   const client: EgenClient = await new Promise<EgenClient>((resolve) => {
     connectToEgen({ moduleName, hostOrigins: [ORIGIN], window: appWindow as any, host: hostWindow, capabilities: opts.requested, timeoutMs: 400 }).then(resolve);
   });
-  return { client, conn, channel, sentByApp, close: () => (client.close(), conn.destroy()) };
+  return { client, conn, channel, sentByApp, appWindow, hostWindow, close: () => (client.close(), conn.destroy()) };
 }
 
 export const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));

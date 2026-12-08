@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { harness, tick } from './__tests__/harness.js';
-import { type ExtensionInfo, type HostProviders } from './index.js';
+import { connectToEgen } from '@egen-civitas/esm-embed-client';
+import { effectiveGrants, wrapHandshake } from '@egen-civitas/esm-embed-protocol';
+import { harness, tick, MODULE, ORIGIN } from './__tests__/harness.js';
+import { createBus, HostConnection, type ExtensionInfo, type HostProviders } from './index.js';
 
 const closers: Array<() => void> = [];
 afterEach(() => {
@@ -140,7 +142,7 @@ describe('application des grants', () => {
 });
 
 describe('cycle de connexion', () => {
-  it('hello ferme la connexion précédente (rechargement de l’iframe)', async () => {
+  it('hello() explicite ferme la connexion précédente', async () => {
     const { conn, client } = await h({ providers: { locale: watch('fr') as any } });
     expect(conn.connected).toBe(true);
     conn.hello();
@@ -223,5 +225,79 @@ describe('toasts partagés (le Core est l’afficheur)', () => {
     await limited.client.notify({ kind: 'info', title: '2' }, local);
     expect(show).toHaveBeenCalledTimes(1);
     expect(local).not.toHaveBeenCalled();
+  });
+});
+
+describe('événement `load` de l’iframe et nouveaux documents (app lourde ou rapide, même comportement)', () => {
+  /** Connexion nue (sans client) : on voit exactement ce que l'hôte poste et on joue la poignée de main à la main. */
+  function bare() {
+    const posted: any[] = [];
+    const conn = new HostConnection({ moduleName: MODULE, grants: effectiveGrants(undefined, {}), providers: {}, controls: { channel: createBus() }, limits: { pingIntervalMs: 0 }, post: (m) => posted.push(m) });
+    const probe = () => conn.handle(wrapHandshake(MODULE, { kind: 'probe' }));
+    const connect = (nonce: string) => conn.handle(wrapHandshake(MODULE, { kind: 'connect', nonce, protocol: 2, sdk: 'test', requested: [] }));
+    const hellos = () => posted.filter((m) => m?.message?.kind === 'hello').map((m) => m.message.nonce as string);
+    return { conn, probe, connect, hellos };
+  }
+
+  it('app lourde : `load` arrive APRÈS la connexion — la connexion vivante n’est pas abattue (bug Penpot)', async () => {
+    const { client, conn } = await h({ providers: { locale: watch('fr') as any } });
+    expect(conn.connected).toBe(true);
+    conn.frameLoaded();
+    await tick();
+    expect(conn.connected).toBe(true);
+    await expect(client.locale.get()).resolves.toBe('fr');
+  });
+
+  it('app rapide : `load` arrive AVANT la connexion — l’hôte invite l’app (hello), la connexion aboutit ensuite', () => {
+    const { conn, probe, connect, hellos } = bare();
+    conn.frameLoaded();
+    expect(conn.state).toBe('hello');
+    expect(hellos()).toHaveLength(1);
+    probe(); // l'app charge après `load` : sa sonde fait renvoyer le hello
+    connect(hellos()[0]);
+    expect(conn.connected).toBe(true);
+  });
+
+  it('`load` en pleine poignée de main : le nonce ne change pas, le client en cours de connexion reste valide', () => {
+    const { conn, probe, connect, hellos } = bare();
+    probe();
+    const first = hellos()[0];
+    conn.frameLoaded(); // entre le hello et le connect de l'app
+    expect(hellos()).toEqual([first, first]); // ré-invitation à l'identique, jamais un second nonce
+    connect(first);
+    expect(conn.connected).toBe(true);
+  });
+
+  it('`load` après destruction : rien', () => {
+    const { conn, hellos } = bare();
+    conn.destroy();
+    conn.frameLoaded();
+    expect(conn.state).toBe('closed');
+    expect(hellos()).toHaveLength(0);
+  });
+
+  it('sonde reçue alors que la connexion est établie = nouveau document : ancienne connexion fermée, nouveau nonce, le nouveau client se connecte', async () => {
+    const { client, conn, appWindow, hostWindow } = await h({ providers: { locale: watch('fr') as any } });
+    expect(conn.connected).toBe(true);
+    const next = await connectToEgen({ moduleName: MODULE, hostOrigins: [ORIGIN], window: appWindow as any, host: hostWindow, capabilities: ['locale'], timeoutMs: 400 });
+    expect(next.connected).toBe(true);
+    expect(conn.connected).toBe(true);
+    await expect(next.locale.get()).resolves.toBe('fr');
+    await expect(client.locale.get()).rejects.toBeTruthy(); // l'ancien document n'a plus de connexion
+  });
+
+  it('sonde reçue alors que la connexion est établie : un nonce neuf est émis (l’ancien ne peut pas être rejoué)', () => {
+    const { conn, probe, connect, hellos } = bare();
+    probe();
+    connect(hellos()[0]);
+    expect(conn.connected).toBe(true);
+    probe();
+    const [old, fresh] = hellos();
+    expect(fresh).not.toBe(old);
+    expect(conn.state).toBe('hello');
+    connect(old); // rejeu de l'ancien nonce : sans effet
+    expect(conn.connected).toBe(false);
+    connect(fresh);
+    expect(conn.connected).toBe(true);
   });
 });

@@ -181,7 +181,8 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
     return mount({ src: PENPOT, allowedOrigin: PENPOT, navigation: { route: 'penpot', mode: 'history' } });
   }
 
-  async function connectClient(h: EmbedHost) {
+  /** `loadBeforeConnect: false` = app lourde : son client se connecte (script d'embarquement exécuté tôt) AVANT l'événement `load`. */
+  async function connectClient(h: EmbedHost, { loadBeforeConnect = true } = {}) {
     const clientWin = new EventTarget();
     appWin.postMessage = (message: any, _origin: string, transfer?: any[]) => {
       const ev: any = new Event('message');
@@ -192,7 +193,7 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
       queueMicrotask(() => clientWin.dispatchEvent(ev));
     };
     const parentWin: any = { postMessage: (message: any) => queueMicrotask(() => fromApp(message, { origin: PENPOT })) };
-    h.iframe.dispatchEvent(new Event('load'));
+    if (loadBeforeConnect) h.iframe.dispatchEvent(new Event('load'));
     const client = await connectToEgen({ moduleName: MODULE, hostOrigins: [SHELL], window: clientWin as any, host: parentWin, capabilities: ['navigation'], timeoutMs: 500 });
     await tick();
     expect(client.connected).toBe(true);
@@ -247,6 +248,46 @@ describe('navigation dont la page est dans la query-string (routeur de Penpot : 
     await client.navigation.report('/?screen=auth-verify-token&token=SECRET&team-id=t1');
     expect(window.location.search).toBe('?screen=auth-verify-token&team-id=t1');
     expect(window.location.href).not.toContain('SECRET');
+    client.close();
+  });
+
+  it('app lourde (Penpot) : `load` arrive APRÈS la connexion — les pages annoncées par l’app atteignent toujours l’URL du Core', async () => {
+    const h = mountPenpot('/egen/penpot');
+    const client = await connectClient(h, { loadBeforeConnect: false });
+    h.iframe.dispatchEvent(new Event('load')); // plusieurs secondes plus tard, une fois toute l'app chargée
+    await tick();
+    expect(h.connection.connected).toBe(true);
+    await client.navigation.report(PAGE);
+    expect(window.location.search).toBe('?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
+    await client.navigation.report('/?screen=workspace&team-id=t1&file-id=f1&page-id=p2'); // changement de page dans Penpot
+    expect(window.location.search).toBe('?screen=workspace&team-id=t1&file-id=f1&page-id=p2');
+    client.close();
+  });
+
+  it('app lourde : après `load`, le Core → app passe encore par `goto` (pas de rechargement de l’iframe)', async () => {
+    const h = mountPenpot('/egen/penpot');
+    const client = await connectClient(h, { loadBeforeConnect: false });
+    h.iframe.dispatchEvent(new Event('load'));
+    await tick();
+    const src = h.iframe.getAttribute('src') ?? '';
+    const gotos: any[] = [];
+    await client.navigation.onGoto((m) => gotos.push(m.path));
+    window.history.pushState({}, '', '/egen/penpot/?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
+    window.dispatchEvent(new Event('popstate'));
+    await tick();
+    expect(gotos).toEqual([PAGE]);
+    expect(h.iframe).toHaveAttribute('src', src);
+    client.close();
+  });
+
+  it('app rapide : `load` AVANT la connexion — même résultat que pour l’app lourde', async () => {
+    const h = mountPenpot('/egen/penpot');
+    const client = await connectClient(h, { loadBeforeConnect: true });
+    h.iframe.dispatchEvent(new Event('load')); // un second `load` (rechargement sans SDK, etc.) ne change rien non plus
+    await tick();
+    expect(h.connection.connected).toBe(true);
+    await client.navigation.report(PAGE);
+    expect(window.location.search).toBe('?screen=workspace&team-id=t1&file-id=f1&page-id=p1');
     client.close();
   });
 

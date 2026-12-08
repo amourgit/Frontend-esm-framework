@@ -43,12 +43,32 @@ export class HostConnection {
 
   constructor(private readonly o: ConnectionOptions) {}
 
-  /** Nouvelle poignée de main (à chaque chargement de l'iframe) : ferme toute connexion précédente. */
+  /**
+   * Nouvelle poignée de main EXPLICITE : ferme toute connexion précédente, puis invite l'app à se connecter
+   * (nouveau nonce). Pour réagir à un événement `load` de l'iframe, utiliser `frameLoaded()`, pas cette méthode.
+   */
   hello(): void {
     this.reset();
     this.nonce = createNonce();
     this.state = 'hello';
-    this.o.post(wrapHandshake(this.o.moduleName, { kind: 'hello', nonce: this.nonce, protocols: [EGEN_EMBED_PROTOCOL], hostVersion: this.o.hostVersion }));
+    this.invite();
+  }
+
+  /**
+   * L'iframe vient de finir de charger (événement `load`).
+   *
+   * `load` n'est PAS la preuve d'un nouveau document : le script d'embarquement de l'app s'exécute tôt et peut
+   * très bien avoir déjà terminé la poignée de main quand `load` se déclenche — c'est la règle pour une app lourde
+   * (Penpot : plusieurs secondes entre les deux). Fermer alors la connexion, ou changer de nonce en pleine poignée
+   * de main (le client ne retient que le premier `hello`), laisserait une app qui croit être connectée face à un hôte
+   * qui ne l'écoute plus : ses rapports de navigation seraient rejetés en silence.
+   * Un `load` n'abat donc jamais une connexion vivante ni une poignée de main en cours ; un NOUVEAU document est
+   * détecté par son propre `probe` (voir `handle`).
+   */
+  frameLoaded(): void {
+    if (this.state === 'idle') this.hello();
+    else if (this.state === 'hello') this.invite(); // même nonce : le client en cours de connexion reste valide
+    // 'connected' : la connexion appartient au document qui vient de finir de charger. 'closed' : plus rien à faire.
   }
 
   /** Traite un message de poignée de main v2 ; `true` si le message est de la famille v2 (consommé). */
@@ -57,14 +77,23 @@ export class HostConnection {
     if (!env || env.egen !== EGEN_EMBED_PROTOCOL || env.moduleName !== this.o.moduleName) return false;
     const m = env.message;
     if (m.kind === 'probe') {
+      // Un client n'envoie sa sonde qu'UNE fois, au début de `connectToEgen`, jamais après s'être connecté.
       if (this.state === 'idle') this.hello();
-      else if (this.state === 'hello' && this.nonce) this.o.post(wrapHandshake(this.o.moduleName, { kind: 'hello', nonce: this.nonce, protocols: [EGEN_EMBED_PROTOCOL], hostVersion: this.o.hostVersion }));
+      else if (this.state === 'hello') this.invite();
+      // Sonde reçue alors que la connexion est établie : c'est un NOUVEAU document de l'iframe (l'app s'est
+      // rechargée ou a navigué vers une autre page) ; l'ancienne connexion ne peut plus servir.
+      else if (this.state === 'connected') this.hello();
     } else if (m.kind === 'connect' && this.state === 'hello') {
       const c = parseConnect(m);
       if (!c || c.nonce !== this.nonce || negotiateProtocol(c.protocol, [EGEN_EMBED_PROTOCOL]) === null) return true;
       this.open(c.requested);
     }
     return true;
+  }
+
+  /** Propose (ou re-propose) la connexion avec le nonce courant. */
+  private invite(): void {
+    this.o.post(wrapHandshake(this.o.moduleName, { kind: 'hello', nonce: this.nonce!, protocols: [EGEN_EMBED_PROTOCOL], hostVersion: this.o.hostVersion }));
   }
 
   private open(requested: Parameters<typeof negotiateCapabilities>[0]): void {
@@ -122,7 +151,7 @@ export class HostConnection {
     return this.state === 'connected' && !!this.rpc && !this.rpc.closed;
   }
 
-  /** Ferme la connexion courante (rechargement de l'iframe) sans détruire l'objet. */
+  /** Ferme la connexion courante (nouveau document de l'iframe) sans détruire l'objet. */
   reset(): void {
     this.rpc?.close();
     this.rpc = undefined;

@@ -241,7 +241,7 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
       win.addEventListener('message', onMessage as EventListener);
       stop.push(() => win.removeEventListener('message', onMessage as EventListener));
 
-      const onLoad = () => connection.hello();
+      const onLoad = () => connection.frameLoaded();
       iframe.addEventListener('load', onLoad);
       stop.push(() => iframe.removeEventListener('load', onLoad));
 

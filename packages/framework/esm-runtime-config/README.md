@@ -34,6 +34,21 @@ yarn workspace @egen-civitas/esm-runtime-config generate:check  # échoue si le 
 
 Les ponts de build, le CLI et `serve-prod` dériveront leurs tables de ce fichier (FW-23) : aucune table écrite à la main.
 
+## Pont d'environnement (FW-22a, ADR-14)
+
+Un shell définit des globales `window` avant de lancer l'application (`offlineEnabled`, `serviceWorkerEnabled`, `egenDevNoAuth`, `spaEnv`…). Elles restent fonctionnelles pour n'importe quel shell (le shell du Core comme un shell npm `^5`), mais les paquets du framework ne les lisent plus directement : ils lisent `getFrameworkConfig()`.
+
+| Clé | Globale | Conversion | Défaut |
+| --- | --- | --- | --- |
+| `offline.enabled` | `offlineEnabled` | `truthy` (comme `if (window.x)`) | `false` |
+| `offline.serviceWorker.enabled` | `serviceWorkerEnabled` | `truthy` | `false` |
+| `dev.authBypass` | `egenDevNoAuth` | `strict-true` (comme `=== true`) | `false` |
+| `dev.environment` | `spaEnv` | `environment` : seule la valeur `development` donne `development` | `production` |
+
+Fonctionnement : la synchronisation est **paresseuse et idempotente**. Chaque lecture publique compare les globales à la dernière valeur vue et ne réapplique que ce qui a changé ; une globale qui disparaît fait retomber la clé sur son défaut ; une valeur inconvertible est journalisée sans lever d'erreur. La valeur posée par le Core (`configureFramework`) reste prioritaire (règle C3). Après `lockFrameworkConfig()`, une globale qui change sur une clé statique est refusée et journalisée (règle C4). La table de pont fait partie des définitions de clés (`bridge` dans `keys.ts`) et figure dans `framework-configurables.json`.
+
+**Dépendance** : les paquets qui lisent la configuration déclarent `@egen-civitas/esm-runtime-config` en dépendance de pair `>=0.2.0 <1.0.0`. Les évolutions du paquet sont additives (ADR-10) : une montée mineure ne doit pas forcer de version majeure chez les consommateurs.
+
 ## Garde-fous (FW-21)
 
 - **`@egen-civitas/framework/configurables-complete`** (ESLint) : signale toute valeur en dur égale au défaut d'une clé `guarded` (chemin, en-tête, identifiant), ou commençant par ce défaut suivi de `/` ou `?`. Elle s'étend seule quand une clé est ajoutée. Exceptions : tests, mocks, E2E, `keys.ts`, et une **liste de dette** dans `.eslintrc` (fichiers encore à migrer ; on ne l'allonge jamais). Limite assumée : un défaut banal comme `warn` ne se détecte pas par sa valeur ; cela relève de la revue.

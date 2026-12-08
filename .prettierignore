@@ -10,3 +10,6 @@ docs/
 packages/framework/esm-agent-protocol/src/__fixtures__/*.json
 packages/framework/esm-agent-protocol/src/__fixtures__/*.jsonl
 packages/framework/esm-agent-protocol/src/__fixtures__/*.md
+
+# Fichier généré (esm-runtime-config, règle C5) : ne pas reformater à la main
+packages/framework/esm-runtime-config/framework-configurables.json

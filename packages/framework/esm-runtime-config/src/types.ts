@@ -6,6 +6,20 @@ export type WritableConfigSource = Exclude<ConfigSource, 'default'>;
 
 export type ConfigKeyKind = 'string' | 'number' | 'boolean' | 'string[]' | 'record';
 
+/**
+ * Conversion d'une globale `window` en valeur de clé (pont d'environnement, ADR-14).
+ * - `truthy` : `Boolean(valeur)`, reproduit `if (window.x)`.
+ * - `strict-true` : `valeur === true`, reproduit `window.x === true`.
+ * - `environment` : `'development'` si la valeur vaut exactement « development », sinon `'production'`.
+ */
+export type BridgeTransform = 'truthy' | 'strict-true' | 'environment';
+
+/** Globale `window` lue comme source « env-bridge » d'une clé. */
+export interface ConfigKeyBridge {
+  readonly global: string;
+  readonly transform: BridgeTransform;
+}
+
 /** Définition d'une clé de configuration : source unique de vérité du type, du défaut et du caractère dynamique (règle C5). */
 export interface ConfigKeyDefinition {
   /** Chemin pointé, ex. `http.suppressAuthChallengeHeader`. Unique, et jamais préfixe d'un autre chemin. */
@@ -24,6 +38,8 @@ export interface ConfigKeyDefinition {
   readonly min?: number;
   readonly max?: number;
   readonly oneOf?: ReadonlyArray<string>;
+  /** Globale `window` alimentant cette clé (source « env-bridge »). Absente : la clé n'a pas de pont. */
+  readonly bridge?: ConfigKeyBridge;
 }
 
 export interface EffectiveConfigurationEntry {
@@ -49,6 +65,10 @@ export interface ConfigureOptions {
 
 export interface ConfigStore<T = Record<string, any>> {
   configure(partial: DeepPartial<T>, options?: ConfigureOptions): void;
+  /** Pose une valeur par chemin pointé (même validation, même priorité que `configure`). */
+  set(path: string, value: unknown, options?: ConfigureOptions): void;
+  /** Retire la valeur posée par une source ; la clé retombe sur la source inférieure puis sur le défaut. */
+  unset(path: string, source: WritableConfigSource): void;
   get(): DeepReadonly<T>;
   effective(): ReadonlyArray<EffectiveConfigurationEntry>;
   onChange(path: string, listener: (value: unknown) => void): () => void;
@@ -71,5 +91,19 @@ export interface FrameworkConfig {
   http: {
     /** Nom de l'en-tête envoyé pour supprimer le défi d'authentification du navigateur ; `null` = ne pas l'envoyer. */
     suppressAuthChallengeHeader: string | null;
+  };
+  offline: {
+    /** Mode hors ligne des données (pont : `window.offlineEnabled`). */
+    enabled: boolean;
+    serviceWorker: {
+      /** Service worker actif (pont : `window.serviceWorkerEnabled`). */
+      enabled: boolean;
+    };
+  };
+  dev: {
+    /** Contournement d'authentification de développement (pont : `window.egenDevNoAuth === true`). */
+    authBypass: boolean;
+    /** Environnement d'exécution (pont : `window.spaEnv`) ; toute valeur autre que « development » vaut `production`. */
+    environment: 'development' | 'production';
   };
 }

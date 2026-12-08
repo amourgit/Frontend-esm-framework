@@ -250,3 +250,53 @@ describe('rapport de configuration effective', () => {
     expect(rep.find((r) => r.path === 'paths.base')?.dynamic).toBe(false);
   });
 });
+
+describe('set et unset (couche d’une source)', () => {
+  it('set pose une valeur par chemin pointé, avec validation et priorité', () => {
+    const s = createConfigStore(defs);
+    s.set('http.timeoutMs', 42, { source: 'core-runtime' });
+    expect(s.get().http.timeoutMs).toBe(42);
+    expect(() => s.set('http.timeoutMs', 'x')).toThrow();
+    expect(() => s.set('nope.nope', 1)).toThrow(/nope/);
+  });
+
+  it('unset retire la valeur d’une source et retombe sur la source inférieure puis le défaut', () => {
+    const s = createConfigStore(defs);
+    s.set('http.timeoutMs', 10, { source: 'env-bridge' });
+    s.set('http.timeoutMs', 20, { source: 'core-code' });
+    s.unset('http.timeoutMs', 'core-code');
+    expect(s.get().http.timeoutMs).toBe(10);
+    s.unset('http.timeoutMs', 'env-bridge');
+    expect(s.get().http.timeoutMs).toBe(1000);
+    expect(s.effective().find((e) => e.path === 'http.timeoutMs')?.source).toBe('default');
+  });
+
+  it('unset notifie seulement si la valeur effective change', () => {
+    const s = createConfigStore(defs);
+    const fn = vi.fn();
+    s.onChange('flags.enabled', fn);
+    s.set('flags.enabled', true, { source: 'core-code' });
+    s.set('flags.enabled', true, { source: 'env-bridge' });
+    fn.mockClear();
+    s.unset('flags.enabled', 'env-bridge'); // masquée par core-code : aucun changement
+    expect(fn).not.toHaveBeenCalled();
+    s.unset('flags.enabled', 'core-code'); // retombe sur le défaut false
+    expect(fn).toHaveBeenCalledWith(false);
+  });
+
+  it('unset est sans effet si la source n’avait rien posé, et refuse les clés inconnues et la source « default »', () => {
+    const s = createConfigStore(defs);
+    expect(() => s.unset('flags.enabled', 'core-code')).not.toThrow();
+    expect(() => s.unset('nope', 'core-code')).toThrow(/nope/);
+    expect(() => s.unset('flags.enabled', 'default' as any)).toThrow(/réservée/);
+  });
+
+  it('unset d’une clé statique après verrouillage est refusé et journalisé', () => {
+    const s = createConfigStore(defs);
+    s.set('paths.base', '/a', { source: 'env-bridge' });
+    s.lock();
+    s.unset('paths.base', 'env-bridge');
+    expect(s.get().paths.base).toBe('/a');
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
+});

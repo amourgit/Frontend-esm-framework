@@ -36,6 +36,7 @@ export function buildConfigurables(keys) {
         ...(k.min !== undefined ? { min: k.min } : {}),
         ...(k.max !== undefined ? { max: k.max } : {}),
         ...(k.oneOf ? { oneOf: [...k.oneOf] } : {}),
+        ...(k.bridge ? { bridge: { global: k.bridge.global, transform: k.bridge.transform } } : {}),
         guarded: isGuarded(k),
       })),
   };

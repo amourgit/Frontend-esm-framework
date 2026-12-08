@@ -119,12 +119,35 @@ export function createConfigStore<T = Record<string, any>>(
     }
   };
 
-  return {
+  const resolveSource = (value: ConfigSource | undefined): ConfigSource => {
+    const source = value ?? 'core-code';
+    if (source === 'default')
+      throw new Error("[egen] La source « default » est réservée aux valeurs d'origine du framework");
+    if (!WRITABLE.includes(source)) throw new Error(`[egen] Source de configuration inconnue « ${String(source)} »`);
+    return source;
+  };
+
+  const notify = (changed: string[]) => {
+    for (const path of changed) {
+      const value = effectiveOf(path).value;
+      for (const fn of [...(listeners.get(path) ?? [])]) {
+        try {
+          fn(value);
+        } catch (error) {
+          console.error(`[egen] Abonné de configuration « ${path} » en échec`, error);
+        }
+      }
+    }
+  };
+
+  const refuseLocked = (path: string) =>
+    console.error(
+      `[egen] Clé de configuration statique « ${path} » refusée : la configuration est verrouillée (démarrage effectué).`,
+    );
+
+  const store: ConfigStore<T> = {
     configure(partial: DeepPartial<T>, options?: ConfigureOptions) {
-      const source = (options?.source ?? 'core-code') as ConfigSource;
-      if (source === 'default')
-        throw new Error("[egen] La source « default » est réservée aux valeurs d'origine du framework");
-      if (!WRITABLE.includes(source)) throw new Error(`[egen] Source de configuration inconnue « ${String(source)} »`);
+      const source = resolveSource(options?.source);
 
       const entries: Array<[string, unknown]> = [];
       flatten(partial, '', entries);
@@ -137,9 +160,7 @@ export function createConfigStore<T = Record<string, any>>(
       for (const [path, value] of entries) {
         const def = byPath.get(path)!;
         if (locked && !def.dynamic) {
-          console.error(
-            `[egen] Clé de configuration statique « ${path} » refusée : la configuration est verrouillée (démarrage effectué).`,
-          );
+          refuseLocked(path);
           continue;
         }
         const before = effectiveOf(path).value;
@@ -148,16 +169,31 @@ export function createConfigStore<T = Record<string, any>>(
       }
       if (!changed.length) return;
       rebuild();
-      for (const path of changed) {
-        const value = effectiveOf(path).value;
-        for (const fn of [...(listeners.get(path) ?? [])]) {
-          try {
-            fn(value);
-          } catch (error) {
-            console.error(`[egen] Abonné de configuration « ${path} » en échec`, error);
-          }
-        }
+      notify(changed);
+    },
+    set(path, value, options) {
+      if (!byPath.has(path)) throw unknownKey(path);
+      const nested: Plain = {};
+      let node = nested;
+      const parts = path.split('.');
+      for (const part of parts.slice(0, -1)) node = (node[part] = {}) as Plain;
+      node[parts[parts.length - 1]] = value;
+      store.configure(nested as DeepPartial<T>, options);
+    },
+    unset(path, source) {
+      const resolved = resolveSource(source);
+      const def = byPath.get(path);
+      if (!def) throw unknownKey(path);
+      if (!layers[resolved].has(path)) return;
+      if (locked && !def.dynamic) {
+        refuseLocked(path);
+        return;
       }
+      const before = effectiveOf(path).value;
+      layers[resolved].delete(path);
+      if (same(before, effectiveOf(path).value)) return;
+      rebuild();
+      notify([path]);
     },
     get: () => snapshot,
     effective(): ReadonlyArray<EffectiveConfigurationEntry> {
@@ -175,6 +211,7 @@ export function createConfigStore<T = Record<string, any>>(
     },
     isLocked: () => locked,
   };
+  return store;
 }
 
 export { RANK as CONFIG_SOURCE_RANK };

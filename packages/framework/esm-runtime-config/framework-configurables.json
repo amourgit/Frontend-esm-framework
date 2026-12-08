@@ -3,6 +3,38 @@
   "contract": 1,
   "keys": [
     {
+      "path": "dev.authBypass",
+      "kind": "boolean",
+      "nullable": false,
+      "default": false,
+      "dynamic": false,
+      "owner": "esm-api",
+      "since": "0.3.0",
+      "bridge": {
+        "global": "egenDevNoAuth",
+        "transform": "strict-true"
+      },
+      "guarded": false
+    },
+    {
+      "path": "dev.environment",
+      "kind": "string",
+      "nullable": false,
+      "default": "production",
+      "dynamic": false,
+      "owner": "esm-api",
+      "since": "0.3.0",
+      "oneOf": [
+        "development",
+        "production"
+      ],
+      "bridge": {
+        "global": "spaEnv",
+        "transform": "environment"
+      },
+      "guarded": false
+    },
+    {
       "path": "http.suppressAuthChallengeHeader",
       "kind": "string",
       "nullable": true,
@@ -11,6 +43,34 @@
       "owner": "esm-api",
       "since": "0.1.0",
       "guarded": true
+    },
+    {
+      "path": "offline.enabled",
+      "kind": "boolean",
+      "nullable": false,
+      "default": false,
+      "dynamic": false,
+      "owner": "esm-globals",
+      "since": "0.3.0",
+      "bridge": {
+        "global": "offlineEnabled",
+        "transform": "truthy"
+      },
+      "guarded": false
+    },
+    {
+      "path": "offline.serviceWorker.enabled",
+      "kind": "boolean",
+      "nullable": false,
+      "default": false,
+      "dynamic": false,
+      "owner": "esm-app-shell",
+      "since": "0.3.0",
+      "bridge": {
+        "global": "serviceWorkerEnabled",
+        "transform": "truthy"
+      },
+      "guarded": false
     },
     {
       "path": "paths.restBase",

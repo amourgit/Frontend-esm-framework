@@ -1,4 +1,5 @@
 import { getEgenTarget, isNativeTarget } from '@egen-civitas/esm-globals';
+import { getHostBridgeObject } from '@egen-civitas/esm-runtime-config';
 import type { HostBridge } from './bridge/protocol.js';
 import type { PlatformEnvironment } from './types.js';
 
@@ -25,11 +26,7 @@ export function isNativePlatform(): boolean {
  * @category Platform
  */
 export function getHostBridge(): HostBridge | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  const bridge = (window as { egenHostBridge?: unknown }).egenHostBridge as
-    { send?: unknown; subscribe?: unknown } | null | undefined;
+  const bridge = getHostBridgeObject() as { send?: unknown; subscribe?: unknown } | null | undefined;
   return bridge && typeof bridge.send === 'function' && typeof bridge.subscribe === 'function'
     ? (bridge as unknown as HostBridge)
     : null;

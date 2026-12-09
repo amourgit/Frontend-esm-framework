@@ -1,5 +1,6 @@
 /** @module @category API */
 import { Observable } from 'rxjs';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { isPlainObject } from 'lodash-es';
 import { getConfig } from '@egen-civitas/esm-config';
 import { clearHistory, navigate } from '@egen-civitas/esm-navigation';
@@ -35,7 +36,7 @@ export function makeUrl(path: string) {
     path = '/' + path;
   }
 
-  return window.egenBase + path;
+  return `${getFrameworkConfig().paths.apiBase ?? undefined}${path}`; // base absente : « undefined », comme avant
 }
 
 /**
@@ -96,7 +97,7 @@ export function egenFetch<T = any>(path: string, fetchInit: FetchConfig = {}): P
     throw Error("The second argument to @egen-civitas/api's egenFetch function must be a plain object.");
   }
 
-  if (!window.egenBase) {
+  if (!getFrameworkConfig().paths.apiBase) {
     throw Error(
       "@egen-civitas/api is running in a browser that doesn't have window.egenBase, which is provided by egen-module-spa's HTML file.",
     );

@@ -1,4 +1,5 @@
 import type { EgenTarget } from './types.js';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 
 /**
  * Retourne la cible de build du SPA courant.
@@ -9,11 +10,7 @@ import type { EgenTarget } from './types.js';
  * @category Platform
  */
 export function getEgenTarget(): EgenTarget {
-  if (typeof window === 'undefined') {
-    return 'web';
-  }
-  const value = window.egenTarget;
-  return value === 'android' || value === 'ios' ? value : 'web';
+  return getFrameworkConfig().platform.target;
 }
 
 /**

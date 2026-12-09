@@ -1,6 +1,7 @@
 /** @module @category Dynamic Loading */
 'use strict';
 import { dispatchToastShown, type ImportMap } from '@egen-civitas/esm-globals';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { getCoreTranslation } from '@egen-civitas/esm-translations';
 import { getCurrentPageMap, getImportMapOverrideMap, resetImportMapOverrides } from './import-maps.js';
 
@@ -151,7 +152,7 @@ export async function preloadImport(jsPackage: string, importMap?: ImportMap) {
 
     let url = activeImportMap.imports[jsPackage];
     if (url.startsWith('./')) {
-      url = window.spaBase + url.substring(1);
+      url = getFrameworkConfig().paths.spaBase + url.substring(1);
     }
 
     const isOverridden = jsPackage in getImportMapOverrideMap().imports;

@@ -1,3 +1,4 @@
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 /** @module @category Navigation */
 
 function trimTrailingSlash(str: string) {
@@ -37,7 +38,8 @@ function trimTrailingSlash(str: string) {
 export function interpolateUrl(template: string, additionalParams?: { [key: string]: string }): string {
   const egenSpaBase = trimTrailingSlash(window.getEgenSpaBase());
   return interpolateString(template, {
-    egenBase: window.egenBase,
+    // base absente : `undefined` (et non `null`), car `Array.join(undefined)` et `join(null)` diffèrent
+    egenBase: (getFrameworkConfig().paths.apiBase ?? undefined) as string,
     egenSpaBase: egenSpaBase,
     ...additionalParams,
   }).replace(/^\/\//, '/'); // remove extra initial slash if present

@@ -56,6 +56,7 @@
   "peerDependencies": {
     "@egen-civitas/esm-api": "^4.0.0",
     "@egen-civitas/esm-globals": "^3.0.0",
+    "@egen-civitas/esm-runtime-config": ">=0.3.0 <1.0.0",
     "@egen-civitas/esm-state": "^1.0.4",
     "rxjs": "7.x"
   },
@@ -68,6 +69,7 @@
   "devDependencies": {
     "@egen-civitas/esm-api": "^4.0.0",
     "@egen-civitas/esm-globals": "^3.0.0",
+    "@egen-civitas/esm-runtime-config": "^0.3.0",
     "@egen-civitas/esm-state": "^1.0.4",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

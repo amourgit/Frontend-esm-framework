@@ -1,5 +1,21 @@
 # @egen-civitas/esm-framework
 
+## 8.0.2
+
+### Patch Changes
+
+- Updated dependencies [2c0df84]
+- Updated dependencies [173cef8]
+  - @egen-civitas/esm-api@4.0.2
+  - @egen-civitas/esm-context@1.0.5
+  - @egen-civitas/esm-dynamic-loading@2.2.3
+  - @egen-civitas/esm-feature-flags@1.0.5
+  - @egen-civitas/esm-globals@3.0.2
+  - @egen-civitas/esm-navigation@1.1.2
+  - @egen-civitas/esm-offline@1.0.7
+  - @egen-civitas/esm-platform@1.3.3
+  - @egen-civitas/esm-runtime-config@0.4.0
+
 ## 8.0.1
 
 ### Patch Changes

@@ -69,13 +69,13 @@
     "zustand": "^4.5.5"
   },
   "peerDependencies": {
-    "@egen-civitas/esm-globals": "^3.0.1",
-    "@egen-civitas/esm-runtime-config": ">=0.3.0 <1.0.0",
+    "@egen-civitas/esm-globals": "^3.0.2",
+    "@egen-civitas/esm-runtime-config": ">=0.4.0 <1.0.0",
     "@egen-civitas/esm-utils": "^2.0.2"
   },
   "devDependencies": {
-    "@egen-civitas/esm-globals": "^3.0.1",
-    "@egen-civitas/esm-runtime-config": "^0.3.0",
+    "@egen-civitas/esm-globals": "^3.0.2",
+    "@egen-civitas/esm-runtime-config": "^0.4.0",
     "@egen-civitas/esm-utils": "^2.0.2",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

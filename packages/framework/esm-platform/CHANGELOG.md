@@ -1,5 +1,15 @@
 # @egen-civitas/esm-platform
 
+## 1.3.3
+
+### Patch Changes
+
+- 2c0df84: Lecture de `spaBase`, `egenBase` et `egenTarget` via `getFrameworkConfig()` et du pont natif via `getHostBridgeObject()` (FW-22), au lieu des globales `window`. Comportement inchangé, y compris quand `egenBase` est absent (`makeUrl` produit toujours `undefined/…`, `interpolateUrl` reçoit `undefined`). `esm-context`, `esm-feature-flags`, `esm-navigation`, `esm-offline` et `esm-platform` déclarent la dépendance de pair `@egen-civitas/esm-runtime-config`.
+- Updated dependencies [2c0df84]
+- Updated dependencies [173cef8]
+  - @egen-civitas/esm-globals@3.0.2
+  - @egen-civitas/esm-runtime-config@0.4.0
+
 ## 1.3.2
 
 ### Patch Changes

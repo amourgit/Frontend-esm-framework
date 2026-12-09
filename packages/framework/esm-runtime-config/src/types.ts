@@ -11,8 +11,10 @@ export type ConfigKeyKind = 'string' | 'number' | 'boolean' | 'string[]' | 'reco
  * - `truthy` : `Boolean(valeur)`, reproduit `if (window.x)`.
  * - `strict-true` : `valeur === true`, reproduit `window.x === true`.
  * - `environment` : `'development'` si la valeur vaut exactement « development », sinon `'production'`.
+ * - `string` : une chaîne (même vide) est conservée telle quelle ; toute autre valeur est traitée comme absente.
+ * - `target` : `'android'` et `'ios'` sont conservés, toute autre valeur vaut `'web'`.
  */
-export type BridgeTransform = 'truthy' | 'strict-true' | 'environment';
+export type BridgeTransform = 'truthy' | 'strict-true' | 'environment' | 'string' | 'target';
 
 /** Globale `window` lue comme source « env-bridge » d'une clé. */
 export interface ConfigKeyBridge {
@@ -87,6 +89,14 @@ export interface FrameworkConfig {
     restBase: string;
     themeEndpoint: string;
     themeAppliedEndpoint: string;
+    /** Base du SPA, valeur brute (pont : `window.spaBase`), sans `/` final garanti. Défaut `/`. */
+    spaBase: string;
+    /** Base de l'API (pont : `window.egenBase`). `null` : non fournie, `egenFetch` lève une erreur explicite. */
+    apiBase: string | null;
+  };
+  platform: {
+    /** Cible de build (pont : `window.egenTarget`). Absente ou invalide : `web`. */
+    target: 'web' | 'android' | 'ios';
   };
   http: {
     /** Nom de l'en-tête envoyé pour supprimer le défi d'authentification du navigateur ; `null` = ne pas l'envoyer. */

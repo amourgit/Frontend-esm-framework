@@ -73,6 +73,20 @@
       "guarded": false
     },
     {
+      "path": "paths.apiBase",
+      "kind": "string",
+      "nullable": true,
+      "default": null,
+      "dynamic": false,
+      "owner": "esm-api",
+      "since": "0.4.0",
+      "bridge": {
+        "global": "egenBase",
+        "transform": "string"
+      },
+      "guarded": false
+    },
+    {
       "path": "paths.restBase",
       "kind": "string",
       "nullable": false,
@@ -81,6 +95,20 @@
       "owner": "esm-api",
       "since": "0.1.0",
       "guarded": true
+    },
+    {
+      "path": "paths.spaBase",
+      "kind": "string",
+      "nullable": false,
+      "default": "/",
+      "dynamic": false,
+      "owner": "esm-dynamic-loading",
+      "since": "0.4.0",
+      "bridge": {
+        "global": "spaBase",
+        "transform": "string"
+      },
+      "guarded": false
     },
     {
       "path": "paths.themeAppliedEndpoint",
@@ -101,6 +129,25 @@
       "owner": "esm-theme",
       "since": "0.1.0",
       "guarded": true
+    },
+    {
+      "path": "platform.target",
+      "kind": "string",
+      "nullable": false,
+      "default": "web",
+      "dynamic": false,
+      "owner": "esm-globals",
+      "since": "0.4.0",
+      "oneOf": [
+        "web",
+        "android",
+        "ios"
+      ],
+      "bridge": {
+        "global": "egenTarget",
+        "transform": "target"
+      },
+      "guarded": false
     }
   ]
 }

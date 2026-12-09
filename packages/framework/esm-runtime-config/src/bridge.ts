@@ -9,10 +9,13 @@
  */
 import type { BridgeTransform, ConfigKeyDefinition, ConfigStore } from './types.js';
 
+/** Une transformation retourne la valeur de la clé, ou `undefined` pour dire « absente » (la clé retombe sur son défaut). */
 export const BRIDGE_TRANSFORMS: Readonly<Record<BridgeTransform, (raw: unknown) => unknown>> = {
   truthy: (raw) => Boolean(raw),
   'strict-true': (raw) => raw === true,
   environment: (raw) => (raw === 'development' ? 'development' : 'production'),
+  string: (raw) => (typeof raw === 'string' ? raw : undefined),
+  target: (raw) => (raw === 'android' || raw === 'ios' ? raw : 'web'),
 };
 
 export interface EnvBridge {
@@ -49,8 +52,9 @@ export function createEnvBridge(
         if (!first || raw !== undefined) {
           // Première passe : une globale absente n'a rien à retirer. Ensuite : absente = retour au défaut.
           try {
-            if (raw === undefined) store.unset(def.path, 'env-bridge');
-            else store.set(def.path, BRIDGE_TRANSFORMS[transform](raw), { source: 'env-bridge' });
+            const value = raw === undefined ? undefined : BRIDGE_TRANSFORMS[transform](raw);
+            if (value === undefined) store.unset(def.path, 'env-bridge');
+            else store.set(def.path, value, { source: 'env-bridge' });
           } catch (error) {
             console.error(`[egen] Globale « ${global} » inutilisable pour la clé « ${def.path} »`, error);
           }

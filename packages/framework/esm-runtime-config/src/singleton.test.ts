@@ -19,6 +19,13 @@ describe('défauts du framework (valeurs actuelles, defaults-unchanged)', () => 
     expect(c.dev.environment).toBe('production'); // `window.spaEnv === 'development'` : undefined n'est pas development
   });
 
+  it('FW-22b : valeurs par défaut des chemins et de la cible', () => {
+    const c = api.getFrameworkConfig();
+    expect(c.paths.apiBase).toBeNull(); // `egenBase` absent : egenFetch lève une erreur explicite, conservée
+    expect(c.paths.spaBase).toBe('/');
+    expect(c.platform.target).toBe('web'); // getEgenTarget : « absente ou invalide ⇒ web »
+  });
+
   it('expose l’API publique prévue (XIV.3 bis.3)', () => {
     for (const name of [
       'configureFramework',
@@ -70,5 +77,41 @@ describe('pont d’environnement sur le vrai window (FW-22a)', () => {
     expect(api.getFrameworkConfig().offline.enabled).toBe(true);
     const entry = api.getEffectiveConfiguration().find((e) => e.path === 'offline.enabled');
     expect(entry?.source).toBe('core-code');
+  });
+
+  it('lit egenBase, spaBase et egenTarget sur le vrai window', () => {
+    g.window = { egenBase: '/egen', spaBase: '/egen-civitas/spa', egenTarget: 'ios' };
+    const c = api.getFrameworkConfig();
+    expect(c.paths.apiBase).toBe('/egen');
+    expect(c.paths.spaBase).toBe('/egen-civitas/spa'); // sans `/` final : valeur brute, comme `window.spaBase`
+    expect(c.platform.target).toBe('ios');
+  });
+});
+
+describe('pont natif : accesseur de capacité (FW-22b)', () => {
+  const g = globalThis as any;
+  afterEach(() => {
+    delete g.window;
+  });
+
+  it('retourne l’objet posé par l’hôte, sans le geler ni le copier', () => {
+    const send = () => {};
+    const bridge = { send, subscribe: () => {} };
+    g.window = { egenHostBridge: bridge };
+    const got = api.getHostBridgeObject() as typeof bridge;
+    expect(got).toBe(bridge); // même référence
+    expect(Object.isFrozen(got)).toBe(false); // le magasin de configuration gèlerait en profondeur : l'accesseur, non
+  });
+
+  it('retourne undefined sans hôte ou sans window', () => {
+    expect(api.getHostBridgeObject()).toBeUndefined();
+    g.window = {};
+    expect(api.getHostBridgeObject()).toBeUndefined();
+  });
+
+  it('n’apparaît pas dans la configuration', () => {
+    g.window = { egenHostBridge: { send() {}, subscribe() {} } };
+    expect(JSON.stringify(api.getFrameworkConfig())).not.toContain('Bridge');
+    expect(api.FRAMEWORK_CONFIG_KEYS.some((k) => /host|bridge/i.test(k.path))).toBe(false);
   });
 });

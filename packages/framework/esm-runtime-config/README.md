@@ -34,7 +34,7 @@ yarn workspace @egen-civitas/esm-runtime-config generate:check  # échoue si le 
 
 Les ponts de build, le CLI et `serve-prod` dériveront leurs tables de ce fichier (FW-23) : aucune table écrite à la main.
 
-## Pont d'environnement (FW-22a, ADR-14)
+## Pont d'environnement (FW-22, ADR-14, ADR-23)
 
 Un shell définit des globales `window` avant de lancer l'application (`offlineEnabled`, `serviceWorkerEnabled`, `egenDevNoAuth`, `spaEnv`…). Elles restent fonctionnelles pour n'importe quel shell (le shell du Core comme un shell npm `^5`), mais les paquets du framework ne les lisent plus directement : ils lisent `getFrameworkConfig()`.
 
@@ -44,6 +44,11 @@ Un shell définit des globales `window` avant de lancer l'application (`offlineE
 | `offline.serviceWorker.enabled` | `serviceWorkerEnabled` | `truthy` | `false` |
 | `dev.authBypass` | `egenDevNoAuth` | `strict-true` (comme `=== true`) | `false` |
 | `dev.environment` | `spaEnv` | `environment` : seule la valeur `development` donne `development` | `production` |
+| `paths.spaBase` | `spaBase` | `string` : valeur brute, **sans** `/` final garanti | `/` |
+| `paths.apiBase` | `egenBase` | `string` | `null` (absente : `egenFetch` lève une erreur explicite) |
+| `platform.target` | `egenTarget` | `target` : `android` et `ios` conservés, toute autre valeur vaut `web` | `web` |
+
+**Hors configuration** (ADR-23, D3) : `getEgenSpaBase()` est une **fonction fournie par le shell** (valeur dérivée avec un `/` final, surchargée par les tests) ; elle relève du contrat de shell et n'est pas migrée. `window.egenHostBridge` est un objet de fonctions natives : le magasin le gèlerait en profondeur et casserait le handshake, il est donc lu par l'accesseur de capacité `getHostBridgeObject()`, qui ne copie ni ne gèle rien. `installedModules` relève du registre (FW-01/FW-02).
 
 Fonctionnement : la synchronisation est **paresseuse et idempotente**. Chaque lecture publique compare les globales à la dernière valeur vue et ne réapplique que ce qui a changé ; une globale qui disparaît fait retomber la clé sur son défaut ; une valeur inconvertible est journalisée sans lever d'erreur. La valeur posée par le Core (`configureFramework`) reste prioritaire (règle C3). Après `lockFrameworkConfig()`, une globale qui change sur une clé statique est refusée et journalisée (règle C4). La table de pont fait partie des définitions de clés (`bridge` dans `keys.ts`) et figure dans `framework-configurables.json`.
 
@@ -52,6 +57,7 @@ Fonctionnement : la synchronisation est **paresseuse et idempotente**. Chaque le
 ## Garde-fous (FW-21)
 
 - **`@egen-civitas/framework/configurables-complete`** (ESLint) : signale toute valeur en dur égale au défaut d'une clé `guarded` (chemin, en-tête, identifiant), ou commençant par ce défaut suivi de `/` ou `?`. Elle s'étend seule quand une clé est ajoutée. Exceptions : tests, mocks, E2E, `keys.ts`, et une **liste de dette** dans `.eslintrc` (fichiers encore à migrer ; on ne l'allonge jamais). Limite assumée : un défaut banal comme `warn` ne se détecte pas par sa valeur ; cela relève de la revue.
+- **`@egen-civitas/framework/no-direct-globals`** (ESLint) : interdit `window.<globale>` pour toute globale déclarée dans la table de pont, plus `egenHostBridge`, hors d'`esm-runtime-config`, des tests et des mocks. La liste vient du JSON généré : une clé avec pont étend le contrôle sans modifier la règle.
 - **`no-business-code`** (`scripts/check-no-business-code.mjs`) : aucun mot métier dans le code du framework. Il fonctionne en **cliquet** : une baseline enregistre les occurrences historiques ; le contrôle échoue dès qu'une occurrence est ajoutée, et `--update` ne sait que la baisser.
 
 ## État

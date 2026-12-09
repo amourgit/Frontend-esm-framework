@@ -55,6 +55,7 @@ export function isFrameworkConfigLocked(): boolean {
 }
 
 export { createConfigStore } from './config.js';
+export { getHostBridgeObject } from './capabilities.js';
 export { createEnvBridge, BRIDGE_TRANSFORMS } from './bridge.js';
 export type { EnvBridge } from './bridge.js';
 export { FRAMEWORK_CONFIG_KEYS } from './keys.js';

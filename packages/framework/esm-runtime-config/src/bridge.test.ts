@@ -202,4 +202,64 @@ describe('pont d’environnement (env-bridge)', () => {
     bridge.sync();
     expect(store.get().plain.value).toBe('x');
   });
+
+  it('string : transmet une chaîne telle quelle (même vide) ; toute autre valeur est traitée comme absente', () => {
+    const d: ConfigKeyDefinition[] = [
+      {
+        path: 'p.base',
+        kind: 'string',
+        nullable: true,
+        default: null,
+        dynamic: false,
+        owner: 't',
+        since: '0.1.0',
+        bridge: { global: 'base', transform: 'string' },
+      },
+    ];
+    const store = createConfigStore(d);
+    const state: { target: Record<string, unknown> } = { target: { base: '/egen' } };
+    const bridge = createEnvBridge(store, d, () => state.target);
+    bridge.sync();
+    expect(store.get().p.base).toBe('/egen');
+    state.target.base = '';
+    bridge.sync();
+    expect(store.get().p.base).toBe(''); // vide reste vide : `!base` reste vrai comme avant
+    for (const v of [42, true, {}, null, undefined]) {
+      state.target.base = v;
+      bridge.sync();
+      expect(store.get().p.base, `valeur ${String(v)}`).toBeNull(); // absente : retour au défaut
+    }
+  });
+
+  it('target : android et ios sont conservés, toute autre valeur vaut web (comme getEgenTarget)', () => {
+    const d: ConfigKeyDefinition[] = [
+      {
+        path: 'p.target',
+        kind: 'string',
+        oneOf: ['web', 'android', 'ios'],
+        default: 'web',
+        dynamic: false,
+        owner: 't',
+        since: '0.1.0',
+        bridge: { global: 'tgt', transform: 'target' },
+      },
+    ];
+    const store = createConfigStore(d);
+    const state: { target: Record<string, unknown> } = { target: {} };
+    const bridge = createEnvBridge(store, d, () => state.target);
+    const cases: Array<[unknown, string]> = [
+      ['android', 'android'],
+      ['ios', 'ios'],
+      ['web', 'web'],
+      ['IOS', 'web'],
+      ['desktop', 'web'],
+      [3, 'web'],
+      [null, 'web'],
+    ];
+    for (const [raw, expected] of cases) {
+      state.target.tgt = raw;
+      bridge.sync();
+      expect(store.get().p.target, `valeur ${String(raw)}`).toBe(expected);
+    }
+  });
 });

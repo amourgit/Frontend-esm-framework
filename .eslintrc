@@ -20,10 +20,19 @@
         "**/mock-jest.tsx",
         "**/setup-tests.*",
         "e2e/**",
+        "packages/framework/esm-platform/src/testing/**",
         "packages/framework/esm-runtime-config/src/keys.ts"
       ],
       "rules": {
-        "@egen-civitas/framework/configurables-complete": "off"
+        "@egen-civitas/framework/configurables-complete": "off",
+        "@egen-civitas/framework/no-direct-globals": "off"
+      }
+    },
+    {
+      // FW-22 : seul esm-runtime-config lit les globales de l'hôte.
+      "files": ["packages/framework/esm-runtime-config/src/**"],
+      "rules": {
+        "@egen-civitas/framework/no-direct-globals": "off"
       }
     },
     {
@@ -79,6 +88,8 @@
     ],
     // Règle C1 (FW-21) : aucune valeur en dur égale au défaut d'une clé de `framework-configurables.json`.
     "@egen-civitas/framework/configurables-complete": "error",
+    // FW-22 : les globales de l'hôte ne sont lues que par esm-runtime-config.
+    "@egen-civitas/framework/no-direct-globals": "error",
     "import/no-duplicates": "error",
     "no-console": ["error", { "allow": ["warn", "error"] }],
     "no-unsafe-optional-chaining": "off",

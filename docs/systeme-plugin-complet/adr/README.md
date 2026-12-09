@@ -26,5 +26,6 @@ Source normative : `../EGEN — Système de plugins étude technique et architec
 | [ADR-20](./ADR-20-base-de-travail----main--actuel-des-deux.md) | Base de travail : `main` actuel des deux dépôts | Accepté |
 | [ADR-21](./ADR-21-retrait-du-tenant.md) | Retrait du système tenant (exécuté ; [errata accepté](../ERRATA-ADR-21-tenant.md)) | Accepté |
 | [ADR-22](./ADR-22-shell-et-cli-au-core.md) | Le shell, le CLI `egen` et l'UI appartiennent au Core | Constaté ; conséquences à valider |
+| [ADR-23](./ADR-23-decisions-apres-reforme.md) | Décisions ouvertes après les réformes (shell, CLI, configuration) | Accepté |
 
 Tous les ADR sont acceptés et signés, sauf ADR-22 (constat de réforme, conséquences à valider) (ADR-21 signé le 7 décembre 2026). Réserves : ADR-17 (sauvegarde et scellement d'OpenBao à industrialiser) et ADR-19 (l'exception Grafana doit rester une décision explicite). Modèle pour tout nouvel ADR : Contexte, Décision, Conséquences, Signature.

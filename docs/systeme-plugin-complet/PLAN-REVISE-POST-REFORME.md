@@ -25,7 +25,7 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 | FW-16 `shutdownApp`, FW-17, FW-18, FW-19 | Inchangé | Framework | FW-18 notifie le service worker, qui est dans le shell : prévoir un contrat. FW-19 corrige F-15. |
 | **FW-20** `esm-runtime-config` | **Livré** (0.2.0) | Framework | |
 | **FW-21** liste publiée, règle de lint | **Livré** | Framework | |
-| **FW-22** globales | **En cours, scindé** | Framework | **22a** : pont d'environnement et 4 clés (en cours). **22b** : `spaBase`, `egenBase`, `getEgenSpaBase`, `egenTarget`, `egenHostBridge` (décisions § 5). Lectures du shell : Core. |
+| **FW-22** globales | **Livré dans le framework** (22a publié en 0.3.0, 22b) | Framework | Sept clés et l'accesseur du pont natif (ADR-23, D3), règle de lint `no-direct-globals`. `getEgenSpaBase()` reste une API du shell. Lectures du shell : Core. |
 | FW-23 tables de pont dérivées | **À scinder** | Framework + Core | `rspack-config` ici ; `egen` et shell : le Core consomme `framework-configurables.json`, déjà publié. |
 | FW-24 services | Inchangé | Framework | **Trois** services : `session`, `authorization`, `http.transport` (plus de `tenant`). |
 | FW-25 service `storage` | Inchangé | Framework | Retirer `esm-tenant` de la liste des usages. |
@@ -47,7 +47,7 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 | CO-04 Registre du Core | S'appuie sur `packages/tooling/egen` (`assemble`, `check-app`, `importmap`) et `serve-prod.mjs`, non plus sur `tools/*.mjs`. |
 | CO-06, CO-07 | Contexte plugin : utilisateur, espace, site. |
 | CO-08 `ui-kit` singleton | **Réalisé** (`923837f2`) ; à vérifier au regard des critères du plan. |
-| CO-11 `framework.config.ts` | Dépend de FW-20/FW-24. Les clés des globales du shell (FW-22a) peuvent être posées par le Core. |
+| CO-11 `framework.config.ts` | Dépend de FW-20/FW-24. Les clés des globales du shell (FW-22) peuvent être posées par le Core. |
 | CO-12 composants dans le `ui-kit` | Rattaché à la fusion du styleguide dans `@egen/ui-kit`. |
 | CO-14 codemods | `facade-split` **caduc** (la façade n'a plus d'UI) ; `rest-base-url` et `nav-contracts` restent. |
 | CL-01 à CL-08 | Le CLI `egen` est dans le Core : voir la décision § 5, point 2. |
@@ -57,17 +57,11 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 
 ## 4. Ordre révisé des phases
 
-1. **Phase 1, framework** : FW-22a (en cours), FW-22b après décision, FW-24 à FW-27, FW-30, FW-32. En parallèle côté Core : CO-11 sur les clés déjà livrées.
+1. **Phase 1, framework** : FW-22 livré, FW-24 à FW-27, FW-30, FW-32. En parallèle côté Core : CO-11 sur les clés déjà livrées.
 2. **Phase 2, framework** : FW-01 à FW-05, FW-07, FW-10, FW-16 à FW-19 (registre dynamique et visibilité), avec FW-08 (partie `rspack-config`).
 3. **Phase 3, Core** : CO-01 (démarrage, shell, mise en page), CO-02, CO-03, CO-04, puis CO-06 et CO-14. Dépendance entre dépôts : FW-05 et FW-24 avant CO-02 et CO-01.
 4. **Phases 4 à 7** : Plugin Manager, infrastructure, outillage, inchangées dans leur ordre. Les dépendances sur `egen` visent maintenant le Core.
 
-## 5. Décisions demandées
+## 5. Décisions prises
 
-1. **FW-13 et FW-14** : confirmer qu'ils sortent du périmètre framework et sont portés par CO-01 (ADR-22, question 1). Un shell npm `^5` ne recevra alors aucune API de composition.
-2. **CL-01 à CL-06** : sous-commandes `egen plugin` dans le CLI du Core, ou binaire Go d'`egen-plugin-tooling` ? **Recommandation** : `egen plugin validate/generate/new/dev` en TypeScript dans `egen` (le CLI y manipule déjà `routes.json`, le manifeste et `check-app`), et `build/pack/publish/verify` (OCI, cosign) en Go dans `egen-plugin-tooling`, appelé par `egen`. Le schéma JSON du manifeste, neutre vis-à-vis du langage, est partagé.
-3. **FW-22b** :
-   - `egenBase` : le document donne `apiBase` à `/api` par défaut, mais aujourd'hui un `egenBase` absent déclenche une erreur explicite dans `egenFetch`. Un défaut changerait ce comportement. **Proposition** : clé sans défaut (absente = erreur actuelle).
-   - `egenHostBridge` est un objet de fonctions, pas une valeur de configuration. **Proposition** : l'exposer par un accesseur de capacité d'`esm-runtime-config`, hors de `FrameworkConfig`.
-   - `installedModules` relève du registre (FW-01/FW-02), pas de la configuration ; `egenCtx*` n'est lu que par le Core.
-4. **Versions du paquet de configuration** : `esm-runtime-config` est en 0.x. Pour que ses évolutions additives (ADR-10) ne forcent pas un bump majeur de chaque paquet consommateur, les dépendances de pair sont déclarées `>=0.2.0 <1.0.0`. À confirmer, ou passer le paquet en 1.0.0.
+Les quatre décisions ouvertes (propriétaire de `createShell` et `declareSlot`, rattachement de `egen plugin`, sort des dernières globales, version d'`esm-runtime-config`) sont **tranchées dans l'ADR-23**, avec le pour et le contre de chaque option. En résumé : FW-13 et FW-14 sont réalisés dans le shell du Core avec des types de contrat publiés par le framework ; `egen plugin` est hybride (TypeScript dans `egen` pour la validation et le développement, Go pour OCI et signature) ; `spaBase`, `egenBase` et `egenTarget` deviennent des clés, `egenHostBridge` un accesseur de capacité hors du magasin, `getEgenSpaBase()` reste une API du shell ; le paquet reste en 0.x avec une pair large jusqu'à FW-32, puis passe en 1.0.0.

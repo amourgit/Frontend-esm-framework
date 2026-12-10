@@ -27,7 +27,7 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 | **FW-21** liste publiée, règle de lint | **Livré** | Framework | |
 | **FW-22** globales | **Livré dans le framework** (22a publié en 0.3.0, 22b) | Framework | Sept clés et l'accesseur du pont natif (ADR-23, D3), règle de lint `no-direct-globals`. `getEgenSpaBase()` reste une API du shell. Lectures du shell : Core. |
 | FW-23 tables de pont dérivées | **À scinder** | Framework + Core | `rspack-config` ici ; `egen` et shell : le Core consomme `framework-configurables.json`, déjà publié. |
-| FW-24 services | Inchangé | Framework | **Trois** services : `session`, `authorization`, `http.transport` (plus de `tenant`). |
+| **FW-24** services | **Livré** (ADR-24) | Framework | `session`, `authorization` (droits) et `http.transport`, comportement par défaut inchangé. Pas de `tenant`. Reste à faire : alias `configureApi` (avec FW-11) et fédération du fournisseur de jeton (`http.credentials`). |
 | FW-25 service `storage` | Inchangé | Framework | Retirer `esm-tenant` de la liste des usages. |
 | FW-26 services `theme`, `i18n.loader`, `config.store` | Inchangé | Framework | Parties shell : Core. |
 | FW-27 services `errors`, `telemetry`, `navigation` | Inchangé | Framework | |
@@ -57,7 +57,7 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 
 ## 4. Ordre révisé des phases
 
-1. **Phase 1, framework** : FW-22 livré, FW-24 à FW-27, FW-30, FW-32. En parallèle côté Core : CO-11 sur les clés déjà livrées.
+1. **Phase 1, framework** : FW-22 et FW-24 livrés, FW-25 à FW-27, FW-30, FW-32. En parallèle côté Core : CO-11 sur les clés déjà livrées.
 2. **Phase 2, framework** : FW-01 à FW-05, FW-07, FW-10, FW-16 à FW-19 (registre dynamique et visibilité), avec FW-08 (partie `rspack-config`).
 3. **Phase 3, Core** : CO-01 (démarrage, shell, mise en page), CO-02, CO-03, CO-04, puis CO-06 et CO-14. Dépendance entre dépôts : FW-05 et FW-24 avant CO-02 et CO-01.
 4. **Phases 4 à 7** : Plugin Manager, infrastructure, outillage, inchangées dans leur ordre. Les dépendances sur `egen` visent maintenant le Core.

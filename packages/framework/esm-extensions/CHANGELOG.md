@@ -1,5 +1,20 @@
 # @egen-civitas/esm-extensions
 
+## 2.8.0
+
+### Minor Changes
+
+- cd734e7: Système de dimensions générique (`docs/dimensions/ARCHITECTURE.md`) :
+
+  - nouveau paquet `esm-dimensions` : templates versionnés, instances, hiérarchie calculée, contexte actif, commandes d'administration, ports remplaçables ;
+  - pipeline de visibilité neutre (`registerVisibilityPolicy`, `explainVisibility`, `invalidateVisibility`) appliqué aux extensions, pages et modals ;
+  - `meta` sur les pages et les modals.
+
+### Patch Changes
+
+- Updated dependencies [cd734e7]
+  - @egen-civitas/esm-globals@3.1.0
+
 ## 2.7.2
 
 ### Patch Changes

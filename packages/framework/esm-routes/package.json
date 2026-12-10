@@ -58,7 +58,7 @@
     "@egen-civitas/esm-extensions": "^2.8.0",
     "@egen-civitas/esm-feature-flags": "^1.0.5",
     "@egen-civitas/esm-globals": "^3.1.0",
-    "@egen-civitas/esm-runtime-config": ">=0.4.0 <1.0.0",
+    "@egen-civitas/esm-runtime-config": ">=0.5.0 <1.0.0",
     "@egen-civitas/esm-utils": "^2.0.2",
     "single-spa": "6.x"
   },
@@ -68,7 +68,7 @@
     "@egen-civitas/esm-extensions": "^2.8.0",
     "@egen-civitas/esm-feature-flags": "^1.0.5",
     "@egen-civitas/esm-globals": "^3.1.0",
-    "@egen-civitas/esm-runtime-config": "^0.4.0",
+    "@egen-civitas/esm-runtime-config": "^0.5.0",
     "@egen-civitas/esm-utils": "^2.0.2",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

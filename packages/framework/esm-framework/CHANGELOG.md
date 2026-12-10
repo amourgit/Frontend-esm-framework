@@ -1,5 +1,13 @@
 # @egen-civitas/esm-framework
 
+## 8.1.1
+
+### Patch Changes
+
+- Updated dependencies [72fd864]
+  - @egen-civitas/esm-runtime-config@0.5.0
+  - @egen-civitas/esm-api@4.1.0
+
 ## 8.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 /** @module @category API */
 import { Observable } from 'rxjs';
-import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
+import { getFrameworkConfig, getService } from '@egen-civitas/esm-runtime-config';
 import { isPlainObject } from 'lodash-es';
 import { getConfig } from '@egen-civitas/esm-config';
 import { clearHistory, navigate } from '@egen-civitas/esm-navigation';
@@ -8,6 +8,7 @@ import type { FetchResponse } from './types/index.js';
 import { defaultRedirectAuthFailureUrl, type EsmApiConfigObject } from './config-schema.js';
 import { isProblemDetails, type ProblemDetails } from './problem-details.js';
 import { getAuthorizationProvider, refreshAuthorization } from './authorization.js';
+import { httpTransportService } from './http-transport.js';
 
 /** The base URL for the Egen REST API (e.g., '/ws/rest/v1'). */
 export const restBaseUrl = '/ws/rest/v1';
@@ -185,118 +186,120 @@ function sendRequest<T>(
   requestStacktrace: Error,
   context: SendContext,
 ): Promise<FetchResponse<T>> {
-  return window.fetch(url, fetchInit as RequestInit).then(async (r) => {
-    const response = r as FetchResponse<T>;
+  return getService(httpTransportService)
+    .fetch(url, fetchInit as RequestInit)
+    .then(async (r) => {
+      const response = r as FetchResponse<T>;
 
-    /* HTTP 401 avec un jeton que NOUS avons injecté : on tente UN rafraîchissement (partagé entre les requêtes
-     * simultanées) puis on rejoue UNE fois. Sinon (ou en cas d'échec) le traitement habituel ci-dessous s'applique.
-     * Seules les requêtes idempotentes (GET/HEAD) sont rejouées, sauf `replayOnUnauthorized: true`.
-     */
-    const authorizationProvider = getAuthorizationProvider();
-    if (
-      response.status === 401 &&
-      context.authorizationInjected &&
-      !context.isRetry &&
-      authorizationProvider?.refresh &&
-      isReplayable(fetchInit) &&
-      (await refreshAuthorization())
-    ) {
-      const refreshedAuthorization = await authorizationProvider.getAuthorization();
-      if (refreshedAuthorization) {
-        (fetchInit.headers as FetchHeaders).Authorization = refreshedAuthorization;
-        return sendRequest<T>(url, fetchInit, requestStacktrace, { authorizationInjected: true, isRetry: true });
-      }
-    }
-
-    const { redirectAuthFailure, followRedirects } = await getConfig<EsmApiConfigObject>('@egen-civitas/esm-api');
-    if (response.ok) {
-      if (response.status === 204) {
-        if (followRedirects && response.headers.has('location')) {
-          const location = response.headers.get('location');
-          if (location) {
-            navigate({ to: location });
-          }
-        }
-
-        /* HTTP 204 - No Content
-         * We should not try to download the empty response as json. Instead,
-         * we return null since there is no response body.
-         */
-        response.data = null as unknown as T;
-        return response;
-      } else {
-        // HTTP 200s - The request succeeded
-        return response
-          .clone()
-          .text()
-          .then((responseText) => {
-            try {
-              if (responseText) {
-                response.data = JSON.parse(responseText);
-              }
-            } catch (err) {
-              // Server didn't respond with json
-            }
-            return response;
-          });
-      }
-    } else {
-      /* HTTP response status is not in 200s. Usually this will mean
-       * either HTTP 400s (bad request from browser) or HTTP 500s (server error)
-       * Our goal is to come up with best possible stacktrace and error message
-       * to help developers understand the problem and debug
+      /* HTTP 401 avec un jeton que NOUS avons injecté : on tente UN rafraîchissement (partagé entre les requêtes
+       * simultanées) puis on rejoue UNE fois. Sinon (ou en cas d'échec) le traitement habituel ci-dessous s'applique.
+       * Seules les requêtes idempotentes (GET/HEAD) sont rejouées, sauf `replayOnUnauthorized: true`.
        */
-
-      /*
-       * Redirect to given url when redirect on auth failure is enabled
-       */
+      const authorizationProvider = getAuthorizationProvider();
       if (
-        (url === makeUrl(sessionEndpoint) && response.status === 403) ||
-        (redirectAuthFailure.enabled && redirectAuthFailure.errors.includes(response.status))
+        response.status === 401 &&
+        context.authorizationInjected &&
+        !context.isRetry &&
+        authorizationProvider?.refresh &&
+        isReplayable(fetchInit) &&
+        (await refreshAuthorization())
       ) {
-        clearHistory();
-        // by default, redirect to the url specified in the config.
-        // If blank, use the location header from the response.
-        // If that is also blank, use the default redirect url.
-        const location = redirectAuthFailure.url || response.headers.get('location') || defaultRedirectAuthFailureUrl;
-        navigate({ to: location });
-
-        /* We sometimes don't really want this promise to resolve since there's no response data,
-         * nor do we want it to reject because that would trigger error handling. We instead
-         * want it to remain in pending status while the navigation occurs.
-         */
-        return redirectAuthFailure.resolvePromise
-          ? (Promise.resolve() as unknown as Promise<FetchResponse>)
-          : new Promise<FetchResponse>(() => {});
-      } else {
-        // Attempt to download a response body, if it has one
-        return response
-          .clone()
-          .text()
-          .then(
-            (responseText) => {
-              let responseBody = responseText;
-              try {
-                responseBody = JSON.parse(responseText);
-              } catch (err) {
-                // Server didn't respond with json, so just go with the response text string
-              }
-
-              /* Make the fetch promise go into "rejected" status, with the best
-               * possible stacktrace and error message.
-               */
-              throw new EgenFetchError(url, response, responseBody, requestStacktrace);
-            },
-            (err) => {
-              /* We weren't able to download a response body for this error.
-               * Time to just give the best possible stacktrace and error message.
-               */
-              throw new EgenFetchError(url, response, null, requestStacktrace);
-            },
-          );
+        const refreshedAuthorization = await authorizationProvider.getAuthorization();
+        if (refreshedAuthorization) {
+          (fetchInit.headers as FetchHeaders).Authorization = refreshedAuthorization;
+          return sendRequest<T>(url, fetchInit, requestStacktrace, { authorizationInjected: true, isRetry: true });
+        }
       }
-    }
-  });
+
+      const { redirectAuthFailure, followRedirects } = await getConfig<EsmApiConfigObject>('@egen-civitas/esm-api');
+      if (response.ok) {
+        if (response.status === 204) {
+          if (followRedirects && response.headers.has('location')) {
+            const location = response.headers.get('location');
+            if (location) {
+              navigate({ to: location });
+            }
+          }
+
+          /* HTTP 204 - No Content
+           * We should not try to download the empty response as json. Instead,
+           * we return null since there is no response body.
+           */
+          response.data = null as unknown as T;
+          return response;
+        } else {
+          // HTTP 200s - The request succeeded
+          return response
+            .clone()
+            .text()
+            .then((responseText) => {
+              try {
+                if (responseText) {
+                  response.data = JSON.parse(responseText);
+                }
+              } catch (err) {
+                // Server didn't respond with json
+              }
+              return response;
+            });
+        }
+      } else {
+        /* HTTP response status is not in 200s. Usually this will mean
+         * either HTTP 400s (bad request from browser) or HTTP 500s (server error)
+         * Our goal is to come up with best possible stacktrace and error message
+         * to help developers understand the problem and debug
+         */
+
+        /*
+         * Redirect to given url when redirect on auth failure is enabled
+         */
+        if (
+          (url === makeUrl(sessionEndpoint) && response.status === 403) ||
+          (redirectAuthFailure.enabled && redirectAuthFailure.errors.includes(response.status))
+        ) {
+          clearHistory();
+          // by default, redirect to the url specified in the config.
+          // If blank, use the location header from the response.
+          // If that is also blank, use the default redirect url.
+          const location = redirectAuthFailure.url || response.headers.get('location') || defaultRedirectAuthFailureUrl;
+          navigate({ to: location });
+
+          /* We sometimes don't really want this promise to resolve since there's no response data,
+           * nor do we want it to reject because that would trigger error handling. We instead
+           * want it to remain in pending status while the navigation occurs.
+           */
+          return redirectAuthFailure.resolvePromise
+            ? (Promise.resolve() as unknown as Promise<FetchResponse>)
+            : new Promise<FetchResponse>(() => {});
+        } else {
+          // Attempt to download a response body, if it has one
+          return response
+            .clone()
+            .text()
+            .then(
+              (responseText) => {
+                let responseBody = responseText;
+                try {
+                  responseBody = JSON.parse(responseText);
+                } catch (err) {
+                  // Server didn't respond with json, so just go with the response text string
+                }
+
+                /* Make the fetch promise go into "rejected" status, with the best
+                 * possible stacktrace and error message.
+                 */
+                throw new EgenFetchError(url, response, responseBody, requestStacktrace);
+              },
+              (err) => {
+                /* We weren't able to download a response body for this error.
+                 * Time to just give the best possible stacktrace and error message.
+                 */
+                throw new EgenFetchError(url, response, null, requestStacktrace);
+              },
+            );
+        }
+      }
+    });
 }
 
 /** Une requête peut être rejouée après un 401 si elle est idempotente, ou si l'appelant l'autorise explicitement. */

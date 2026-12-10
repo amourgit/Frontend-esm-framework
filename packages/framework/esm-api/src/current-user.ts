@@ -1,9 +1,11 @@
 /** @module @category API */
 import { reportError } from '@egen-civitas/esm-error-handling';
 import { createGlobalStore } from '@egen-civitas/esm-state';
-import { isUndefined } from 'lodash-es';
+import { getService } from '@egen-civitas/esm-runtime-config';
 import { Observable } from 'rxjs';
+import { authorizationService } from './access-policy.js';
 import { egenFetch, restBaseUrl, sessionEndpoint } from './egen-fetch.js';
+import { sessionService } from './session-service.js';
 import type { LoggedInUser, SessionLocation, Privilege, Role, Session, FetchResponse } from './types/index.js';
 
 export type SessionStore = LoadedSessionStore | UnloadedSessionStore;
@@ -191,22 +193,6 @@ sessionStore.subscribe((state: SessionStore) => {
   }
 });
 
-function userHasPrivilege(requiredPrivilege: string | string[] | undefined, user: { privileges: Array<Privilege> }) {
-  if (typeof requiredPrivilege === 'string') {
-    return !isUndefined(user.privileges.find((p) => requiredPrivilege === p.display));
-  } else if (Array.isArray(requiredPrivilege)) {
-    return requiredPrivilege.every((rp) => !isUndefined(user.privileges.find((p) => rp === p.display)));
-  } else if (!isUndefined(requiredPrivilege)) {
-    console.error(`Could not understand privileges "${requiredPrivilege}"`);
-  }
-
-  return true;
-}
-
-function isSuperUser(user: { roles: Array<Role> }) {
-  return !isUndefined(user.roles.find((role) => role.display === 'System Developer'));
-}
-
 /**
  * The `refetchCurrentUser` function causes a network request to redownload
  * the user. All subscribers to the current user will be notified of the
@@ -231,7 +217,7 @@ export function refetchCurrentUser(username?: string, password?: string, opts?: 
   }
 
   return handleSessionResponse(
-    egenFetch(sessionEndpoint, {
+    getService(sessionService).fetchSession({
       headers,
     }),
     opts,
@@ -359,7 +345,8 @@ export function userHasAccess(
     return true;
   }
 
-  return userHasPrivilege(requiredPrivilege, user) || isSuperUser(user);
+  const policy = getService(authorizationService);
+  return policy.hasPrivilege(requiredPrivilege, user) || policy.isSuperUser(user);
 }
 
 /**

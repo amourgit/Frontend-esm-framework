@@ -54,6 +54,37 @@ Fonctionnement : la synchronisation est **paresseuse et idempotente**. Chaque le
 
 **Dépendance** : les paquets qui lisent la configuration déclarent `@egen-civitas/esm-runtime-config` en dépendance de pair `>=0.2.0 <1.0.0`. Les évolutions du paquet sont additives (ADR-10) : une montée mineure ne doit pas forcer de version majeure chez les consommateurs.
 
+## Services remplaçables (FW-24, ADR-24)
+
+Les valeurs ne suffisent pas : le Core doit aussi pouvoir **remplacer ou envelopper un comportement**. Un service est un objet défini par le framework avec une implémentation par défaut.
+
+```ts
+import { getService, overrideService } from '@egen-civitas/esm-runtime-config';
+import { authorizationService } from '@egen-civitas/esm-api';
+
+// envelopper : garder le défaut et changer une règle
+const undo = overrideService(authorizationService, (previous) => ({
+  ...previous,
+  isSuperUser: (user) => user.roles.some((role) => role.display === 'Administrateur'),
+}), { by: 'noyau' });
+
+// remplacer : fournir tout l'objet
+overrideService('session', { fetchSession: () => maSession() });
+
+undo(); // retour à l'état précédent
+```
+
+| Fonction | Rôle |
+| --- | --- |
+| `defineService(id, defaut)` | Définit un service (utilisé par les paquets du framework). L'identifiant est unique. |
+| `getService(token ou id)` | Implémentation effective. À appeler **à chaque usage**, sans la conserver. |
+| `overrideService(token ou id, impl ou (previous) => impl, { by })` | Remplace, ou enveloppe si `impl` est une fonction. Retourne l'annulation (idempotente). |
+| `listServices()` | Services définis, avec `overridden` et l'auteur (`by`) de la dernière surcharge. |
+
+**Règles.** Une implémentation est toujours un **objet** (jamais une fonction) : c'est ce qui rend « fonction = enveloppe » sans ambiguïté. Les surcharges s'empilent dans l'ordre des appels ; annuler une couche intermédiaire reconstruit la chaîne. À la pose, une enveloppe qui lève ou ne retourne pas un objet est **refusée** et l'état reste inchangé ; lors d'une reconstruction, une couche devenue invalide est ignorée et journalisée. Une surcharge est permise à tout moment, y compris après `lockFrameworkConfig()` (le verrou ne concerne que les clés statiques).
+
+**Services du framework** (FW-24, dans `@egen-civitas/esm-api`) : `session` (lecture de la session), `authorization` (droits : super-utilisateur et privilèges, à ne pas confondre avec `AuthorizationProvider`, le fournisseur de l'en-tête `Authorization`), `http.transport` (envoi de la requête, par défaut `window.fetch` résolu à chaque appel).
+
 ## Garde-fous (FW-21)
 
 - **`@egen-civitas/framework/configurables-complete`** (ESLint) : signale toute valeur en dur égale au défaut d'une clé `guarded` (chemin, en-tête, identifiant), ou commençant par ce défaut suivi de `/` ou `?`. Elle s'étend seule quand une clé est ajoutée. Exceptions : tests, mocks, E2E, `keys.ts`, et une **liste de dette** dans `.eslintrc` (fichiers encore à migrer ; on ne l'allonge jamais). Limite assumée : un défaut banal comme `warn` ne se détecte pas par sa valeur ; cela relève de la revue.

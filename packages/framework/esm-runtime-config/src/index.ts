@@ -4,6 +4,8 @@
  */
 import { createConfigStore } from './config.js';
 import { createEnvBridge } from './bridge.js';
+import { createServiceRegistry } from './services.js';
+import type { OverrideOptions, ServiceInfo, ServiceToken } from './services.js';
 import { FRAMEWORK_CONFIG_KEYS } from './keys.js';
 import type {
   ConfigureOptions,
@@ -50,11 +52,46 @@ export function lockFrameworkConfig(): void {
   store.lock();
 }
 
+const services = createServiceRegistry();
+
+/**
+ * Définit un service remplaçable avec son implémentation par défaut (utilisé par les paquets du framework).
+ * L'implémentation est un objet ; un identifiant ne se définit qu'une fois.
+ */
+export function defineService<T extends object>(id: string, defaultImpl: T): ServiceToken<T> {
+  return services.define(id, defaultImpl);
+}
+
+/** Implémentation effective d'un service (défaut, remplacement ou enveloppe). À appeler à chaque usage, sans la conserver. */
+export function getService<T>(token: ServiceToken<T> | string): T {
+  return services.get(token);
+}
+
+/**
+ * Remplace un service, ou l'enveloppe si `impl` est une fonction `(previous) => implémentation`.
+ * Retourne l'annulation (idempotente).
+ * @example overrideService(authorizationService, (previous) => ({ ...previous, isSuperUser: (u) => u.roles.some(isAdmin) }))
+ */
+export function overrideService<T>(
+  token: ServiceToken<T> | string,
+  impl: T | ((previous: T) => T),
+  options?: OverrideOptions,
+): () => void {
+  return services.override(token, impl, options);
+}
+
+/** Services définis, avec leur état de surcharge. */
+export function listServices(): ReadonlyArray<ServiceInfo> {
+  return services.list();
+}
+
 export function isFrameworkConfigLocked(): boolean {
   return store.isLocked();
 }
 
 export { createConfigStore } from './config.js';
+export { createServiceRegistry } from './services.js';
+export type { OverrideOptions, ServiceInfo, ServiceRegistry, ServiceToken } from './services.js';
 export { getHostBridgeObject } from './capabilities.js';
 export { createEnvBridge, BRIDGE_TRANSFORMS } from './bridge.js';
 export type { EnvBridge } from './bridge.js';

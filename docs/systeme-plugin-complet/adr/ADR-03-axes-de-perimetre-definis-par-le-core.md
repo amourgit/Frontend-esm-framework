@@ -1,6 +1,6 @@
 # ADR-03 — Axes de périmètre définis par le Core
 
-- **Statut** : Accepté (partie XIII), amendé par [ADR-21](./ADR-21-retrait-du-tenant.md) : plus d'axe tenant, chaîne espace → site
+- **Statut** : Accepté ; amendé par [ADR-21](./ADR-21-retrait-du-tenant.md) (plus de tenant), puis **remplacé dans sa forme** par [ADR-25](./ADR-25-dimensions-generiques.md) : les axes sont des templates de dimensions définis par l'organisation, plus des niveaux espace et site
 - **Date** : 2026-12-06
 - **Tickets / références** : FW-05, CO-02, CO-03
 

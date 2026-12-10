@@ -27,6 +27,8 @@ Chaque décision liste les options, leurs avantages (**Pour**) et leurs coûts (
 | B. Tout en Go (`egen-plugin-tooling`) | Bibliothèques OCI et cosign natives, binaire statique, cohérent avec ADR-15. | Deux CLI pour le développeur ; la validation de `routes.json` serait réécrite et peut diverger de celle d'`egen`. |
 | **C. Hybride** | Chaque moitié dans le langage où elle est la plus solide ; `egen` reste le point d'entrée unique. | Deux composants à versionner ensemble ; il faut un contrat clair entre eux. |
 
+> **Révisée par l'[ADR-26](./ADR-26-outillage-plugin-autonome.md)** : le Core a rendu `egen` privé ; l'outillage des auteurs de plugins devient un binaire Go autonome.
+
 **Décision : C.** `egen plugin new | dev | validate | generate` en TypeScript dans `egen` (Core). `egen plugin build | pack | publish | verify` délèguent au binaire Go `egen-plugin` d'`egen-plugin-tooling`. Le **schéma JSON du manifeste** (indépendant du langage) est la seule source de vérité de la validation, utilisée par les deux. Un test de contrat vérifie que `egen` et le binaire Go acceptent et refusent les mêmes manifestes.
 
 ## D3 — Que devient chaque globale restante (FW-22b) ?

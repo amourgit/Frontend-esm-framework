@@ -12,7 +12,8 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 | --- | --- | --- | --- |
 | FW-01 `RegistrySource` | Inchangé | Framework | La source par défaut reproduit la lecture actuelle, qui se trouve dans le shell (`run.ts`, Core). |
 | FW-02 `registerAppDynamic`, `unregisterApp` | Inchangé | Framework | Constat F-01 confirmé. |
-| FW-03, FW-04, FW-05 | Inchangé | Framework | FW-05 : axes espace et site seulement (ADR-21). |
+| FW-03, FW-04 | Inchangé | Framework | Toujours à faire. La clé stable `<module>/<nom>` d'FW-04 est celle des affectations du moteur de dimensions. |
+| **FW-05** pipeline de visibilité | **Livré par l'équipe** (`cd734e7`) | Framework | `registerVisibilityPolicy`, `invalidateVisibility`, `explainVisibility`, appliqué aux extensions, pages et modals. Noms différents de l'étude (`name`, `priority`, `isVisible`), acceptés (ADR-25). |
 | FW-06 contrats de navigation hors du framework | Inchangé | Framework | `TOPBAR_NAV_SLOT` est toujours dans `esm-extensions` (F-08). |
 | FW-07 `annotations` | Inchangé | Framework | |
 | FW-08 contrat de portée partagée | **À scinder** | Framework + Core | Partie `rspack-config` ici ; parties `egen` et shell dans le Core. |
@@ -43,15 +44,15 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 | Ticket | Changement |
 | --- | --- |
 | CO-01 fichier de démarrage Core | **Absorbe FW-13 et FW-14** : il est désormais le seul porteur du shell et de la mise en page. |
-| CO-02, CO-03 | Axes espace et site seulement (ADR-21). |
-| CO-04 Registre du Core | S'appuie sur `packages/tooling/egen` (`assemble`, `check-app`, `importmap`) et `serve-prod.mjs`, non plus sur `tools/*.mjs`. |
+| CO-02, CO-03 | **Réalisés côté Core** par l'adoption du moteur de dimensions (`16d87edc` : app `@egen/esm-dimensions-app`, navigation sur le contexte, retrait de `esm-spaces-sites-app` et du pont `EGEN_CTX_*`). L'affectation « tout le plugin » est développée par le Registre en une entrée par contribution (ADR-25, D2). |
+| CO-04 Registre du Core | S'appuie sur `packages/tooling/egen` (`assemble`, `check-app`, `importmap`) et `serve-prod.mjs`. `GET /registry` **sans paramètre de contexte** : filtré par droits, `meta.dimensions` par contribution (ADR-25, D3). |
 | CO-06, CO-07 | Contexte plugin : utilisateur, espace, site. |
 | CO-08 `ui-kit` singleton | **Réalisé** (`923837f2`) ; à vérifier au regard des critères du plan. |
 | CO-11 `framework.config.ts` | Dépend de FW-20/FW-24. Les clés des globales du shell (FW-22) peuvent être posées par le Core. |
 | CO-12 composants dans le `ui-kit` | Rattaché à la fusion du styleguide dans `@egen/ui-kit`. |
 | CO-14 codemods | `facade-split` **caduc** (la façade n'a plus d'UI) ; `rest-base-url` et `nav-contracts` restent. |
-| CL-01 à CL-08 | Le CLI `egen` est dans le Core : voir la décision § 5, point 2. |
-| PM-02, PM-09, PM-10, PM-15 | Sans tenant : registre filtré par utilisateur, espace, site ; sujets d'événements `egen.<pluginId>.<nom>` (errata ADR-21). |
+| CL-01 à CL-08 | Tous dans `egen-plugin-tooling` (Go), binaire public autonome : `egen` est privé dans le Core (ADR-26, qui révise ADR-23 D2). Schémas JSON partagés et test de contrat avec `egen check-app`. |
+| PM-02, PM-09, PM-10, PM-15 | Sans tenant et sans niveaux fixes : portée `{ global }` ou `{ dimensions[], reach }` ; registre filtré par utilisateur et droits ; sujets d'événements `egen.<pluginId>.<nom>` (errata ADR-21, ADR-25). |
 | IN-05, IN-06 | OpenFGA sans type `tenant` ; comptes NATS par plugin. |
 | PM-01, PM-03 à PM-08, PM-11 à PM-14, PM-16, PM-17, IN-01 à IN-04, IN-07 | Inchangés. |
 
@@ -64,4 +65,4 @@ Le framework fournit des **contrats et des briques d'exécution**. L'**assemblag
 
 ## 5. Décisions prises
 
-Les quatre décisions ouvertes (propriétaire de `createShell` et `declareSlot`, rattachement de `egen plugin`, sort des dernières globales, version d'`esm-runtime-config`) sont **tranchées dans l'ADR-23**, avec le pour et le contre de chaque option. En résumé : FW-13 et FW-14 sont réalisés dans le shell du Core avec des types de contrat publiés par le framework ; `egen plugin` est hybride (TypeScript dans `egen` pour la validation et le développement, Go pour OCI et signature) ; `spaBase`, `egenBase` et `egenTarget` deviennent des clés, `egenHostBridge` un accesseur de capacité hors du magasin, `getEgenSpaBase()` reste une API du shell ; le paquet reste en 0.x avec une pair large jusqu'à FW-32, puis passe en 1.0.0.
+Les quatre décisions ouvertes (propriétaire de `createShell` et `declareSlot`, rattachement de `egen plugin`, sort des dernières globales, version d'`esm-runtime-config`) sont **tranchées dans l'ADR-23**, avec le pour et le contre de chaque option. En résumé : FW-13 et FW-14 sont réalisés dans le shell du Core avec des types de contrat publiés par le framework ; `egen plugin` devient un **binaire Go autonome** (ADR-26 : `egen` est privé dans le Core ; l'hybride initial est abandonné) ; `spaBase`, `egenBase` et `egenTarget` deviennent des clés, `egenHostBridge` un accesseur de capacité hors du magasin, `getEgenSpaBase()` reste une API du shell ; le paquet reste en 0.x avec une pair large jusqu'à FW-32, puis passe en 1.0.0.

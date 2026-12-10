@@ -11,7 +11,7 @@ Le système tenant (`esm-tenant`, en-tête `X-Tenant-ID`, globales `egenTenant*`
 
 ## Décision
 
-1. **Pour ce travail, le tenant n'existe pas.** La chaîne de périmètre devient **espace → site** (ADR-03 amendé : plus d'axe « tenant »).
+1. **Pour ce travail, le tenant n'existe pas.** La chaîne de périmètre devient **espace → site** (ADR-03 amendé : plus d'axe « tenant »). *(Depuis, les niveaux fixes ont été remplacés par des dimensions génériques : ADR-25.)*
 2. **Désactivation par l'environnement, pas par le code** : `EGEN_TENANT_MODE=off` dans l'environnement de développement du Core (`.env.development`) ; les autres variables `EGEN_TENANT_*` sont neutralisées. Le code de `esm-tenant` n'est pas modifié ici : sa suppression est un chantier distinct.
 3. **Aucune nouvelle dépendance au tenant** : pas de clé `tenant.*` dans `FrameworkConfig` (FW-20), pas de pont `egenTenant*` dans `esm-runtime-config` (FW-22/FW-23), pas de politique de visibilité ou d'activation indexée sur le tenant. Le test « aucun mot métier » n'a donc pas à exempter `esm-runtime-config` pour le mot « tenant ».
 4. **Autorité d'activation (ADR-04 amendé)** : le Plugin Manager reste l'autorité côté serveur, mais l'activation n'est plus « par tenant » : elle est **globale à l'instance**, puis restreinte par espace et par site. Le modèle de données (PM-02), le modèle d'autorisation OpenFGA (XIV.5) et les tests A1 à A8 sont à **réécrire sans l'axe tenant** avant la phase 4.

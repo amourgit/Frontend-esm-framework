@@ -2,6 +2,8 @@
 
 **Statut : ACCEPTÉ par l'équipe (6 décembre 2026).** Cet errata fait foi ; le document d'architecture n'est pas réécrit. Les trois points soumis à confirmation sont **confirmés** : (1) l'errata tient lieu de révision du document, (2) hiérarchie d'autorisation **instance → espace → site**, (3) événements : sujets **`egen.<pluginId>.<nom>`** et isolation par **compte NATS par plugin**.
 
+> **Mise à jour du 10 décembre 2026 (ADR-25).** La chaîne « instance → espace → site » ci-dessous est **dépassée** : l'équipe a remplacé les niveaux fixes par un système de **dimensions génériques** (templates définis par l'organisation). Lire « espace et site » comme « instances de dimensions », et le § 6 (OpenFGA) avec la décision D4 de l'ADR-25 : **aucune dimension dans OpenFGA** en phase 4. Le reste de l'errata (suppression du tenant) reste valable.
+
 Le système tenant est **supprimé du framework** (commits `59b3f83` et `cfaa0d4`, `.changeset/retrait-tenant.md`) : **une instance EGEN est dédiée à une organisation**. La chaîne de périmètre est **instance → espace → site**. Le document « EGEN — Système de plugins, étude technique et architecture cible » n'a pas été réécrit : **cet errata fait foi** pour tous les passages ci-dessous (numéros de ligne du fichier à la date du 6 décembre 2026).
 
 Règle de lecture : partout où le document dit « tenant », lire **« instance »** (le plus haut niveau, jamais une valeur à résoudre ou à transmettre), sauf mention contraire ci-dessous.

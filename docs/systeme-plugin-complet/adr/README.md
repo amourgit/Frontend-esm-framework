@@ -28,5 +28,7 @@ Source normative : `../EGEN — Système de plugins étude technique et architec
 | [ADR-22](./ADR-22-shell-et-cli-au-core.md) | Le shell, le CLI `egen` et l'UI appartiennent au Core | Constaté ; conséquences à valider |
 | [ADR-23](./ADR-23-decisions-apres-reforme.md) | Décisions ouvertes après les réformes (shell, CLI, configuration) | Accepté |
 | [ADR-24](./ADR-24-registre-de-services.md) | Registre de services remplaçables (FW-24) | Accepté |
+| [ADR-25](./ADR-25-dimensions-generiques.md) | Dimensions génériques : conséquences sur le système de plugins | Accepté |
+| [ADR-26](./ADR-26-outillage-plugin-autonome.md) | L'outillage des auteurs de plugins est un binaire Go autonome | Accepté |
 
 Tous les ADR sont acceptés et signés, sauf ADR-22 (constat de réforme, conséquences à valider) (ADR-21 signé le 7 décembre 2026). Réserves : ADR-17 (sauvegarde et scellement d'OpenBao à industrialiser) et ADR-19 (l'exception Grafana doit rester une décision explicite). Modèle pour tout nouvel ADR : Contexte, Décision, Conséquences, Signature.

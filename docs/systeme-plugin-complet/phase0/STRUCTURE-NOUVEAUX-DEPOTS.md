@@ -33,7 +33,7 @@ packages/backend-sdk-ts/   # bibliothèque TypeScript backend (CL-07)
 conformance/               # suite de conformité backend (XIV.4.7)
 templates/                 # gabarits natif, embarqué, backend
 ```
-Note : depuis la réforme (ADR-22), la CLI `egen` (TypeScript) vit dans le **Core** (`packages/tooling/egen`), pas dans le framework. Le groupe `egen plugin …` doit s'y intégrer ; le rattachement exact est une décision ouverte (`PLAN-REVISE-POST-REFORME.md`, § 5, point 2). Proposition : `egen plugin` délègue au binaire Go, installé séparément, pour éviter de dupliquer la validation. **À trancher** (nouvelle ADR).
+Note (ADR-26) : le Core a rendu `egen` privé ; ce dépôt porte **toutes** les commandes d'auteur de plugin dans un binaire public autonome. Les schémas JSON (manifeste, `routes.json`) sont la source de vérité, partagés avec l'outil interne du Core par un test de contrat (`conformance/`). `egen-plugin dev` se branche sur une instance de développement et n'embarque pas le Core.
 
 ## `egen-plugin-infra`
 

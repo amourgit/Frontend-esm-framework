@@ -13,7 +13,8 @@ Le framework ne développe plus le shell applicatif ni le CLI `egen` : « chaque
 
 1. Le shell **définit** les globales `window` (`spaBase`, `egenBase`, `spaEnv`, `offlineEnabled`, `serviceWorkerEnabled`…) avant de lancer l'application. Les paquets du framework les **lisent**. Le pont d'environnement d'`esm-runtime-config` (FW-22a) reste donc la bonne frontière : il lit ce que n'importe quel shell pose, sans lui imposer de changement.
 2. Un shell npm `^5` ne peut pas recevoir de nouvelles API de composition depuis ce dépôt : toute évolution du shell se fait côté consommateur.
-3. Le framework conserve : `esm-runtime-config`, `esm-routes`, `esm-extensions`, `esm-api`, `esm-theme`, `rspack-config`, `webpack-config`, `sdk`, le plugin ESLint interne et les paquets d'exécution partagés.
+3. Depuis `ee1ebfa0` (Core), **le shell et `egen` sont privés** : seul `@egen/ui-kit` est publié (sous `@egen-civitas/ui-kit`). Le dernier shell public reste `@egen-civitas/esm-app-shell@5.0.1`.
+4. Le framework conserve : `esm-runtime-config`, `esm-routes`, `esm-extensions`, `esm-api`, `esm-theme`, `rspack-config`, `webpack-config`, `sdk`, le plugin ESLint interne et les paquets d'exécution partagés.
 
 ## Décision proposée (à valider)
 

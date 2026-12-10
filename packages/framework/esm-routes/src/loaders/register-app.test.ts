@@ -9,7 +9,9 @@ vi.mock('@egen-civitas/esm-feature-flags', () => ({ getFeatureFlag: vi.fn() }));
 vi.mock('single-spa', () => ({
   registerApplication: vi.fn(),
   pathToActiveWhen: vi.fn(),
+  triggerAppChange: vi.fn(),
 }));
+vi.mock('@egen-civitas/esm-extensions', () => ({ isContributionVisible: () => true, subscribeVisibility: vi.fn() }));
 vi.mock('./components', () => ({
   tryRegisterExtension: vi.fn(),
   tryRegisterFeatureFlag: vi.fn(),

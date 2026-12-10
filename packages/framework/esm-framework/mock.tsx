@@ -89,7 +89,15 @@ export {
   NAV_ALL_WORKSPACES,
   isNavEntryMeta,
   isNavEntryInWorkspace,
+  registerVisibilityPolicy,
+  invalidateVisibility,
+  subscribeVisibility,
+  isContributionVisible,
+  explainVisibility,
 } from '@egen-civitas/esm-extensions';
+
+/* esm-dimensions : logique pure, la vraie implémentation sert aux tests */
+export * from '@egen-civitas/esm-dimensions';
 
 /* esm-utils */
 export {

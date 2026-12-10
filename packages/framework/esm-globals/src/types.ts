@@ -216,6 +216,8 @@ type AppComponent = {
  * A definition of a page extracted from an app's routes.json
  */
 export type PageDefinition = {
+  /** Métadonnées libres, lues par les politiques de visibilité. */
+  meta?: Record<string, unknown>;
   /**
    * The name of the component exported by this frontend module.
    */
@@ -329,6 +331,8 @@ export type ExtensionDefinition = {
  * A definition of a modal as extracted from an app's routes.json
  */
 export type ModalDefinition = {
+  /** Métadonnées libres, lues par les politiques de visibilité. */
+  meta?: Record<string, unknown>;
   /**
    * The name of this modal. This is used to launch the modal.
    */

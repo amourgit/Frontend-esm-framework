@@ -38,6 +38,7 @@ import {
   getExtensionStore,
   updateInternalExtensionStore,
 } from './store.js';
+import { isContributionVisible, subscribeVisibility } from './visibility.js';
 
 const extensionInternalStore = getExtensionInternalStore();
 const extensionStore = getExtensionStore();
@@ -140,6 +141,7 @@ function updateOutputStoreToCurrent() {
 
 updateOutputStoreToCurrent();
 subscribeConnectivityChanged(updateOutputStoreToCurrent);
+subscribeVisibility(updateOutputStoreToCurrent);
 
 function createNewExtensionSlotInfo(
   slotName: string,
@@ -403,6 +405,18 @@ function getAssignedExtensionsFromSlotData(
       }
 
       if (getFrameworkConfig().offline.enabled && !checkStatusFor(isOnline, extension.online, extension.offline)) {
+        continue;
+      }
+
+      if (
+        !isContributionVisible({
+          kind: 'extension',
+          name,
+          moduleName: extension.moduleName,
+          slotName,
+          meta: extension.meta,
+        })
+      ) {
         continue;
       }
 

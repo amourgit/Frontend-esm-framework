@@ -1,4 +1,5 @@
-import { type ActivityFn, pathToActiveWhen, registerApplication } from 'single-spa';
+import { type ActivityFn, pathToActiveWhen, registerApplication, triggerAppChange } from 'single-spa';
+import { isContributionVisible, subscribeVisibility } from '@egen-civitas/esm-extensions';
 import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { registerModuleWithConfigSystem } from '@egen-civitas/esm-config';
 import { setModuleAliases } from './module-aliases.js';
@@ -217,7 +218,17 @@ export function registerApp(appName: string, routes: EgenAppRoutes, aliases: Rea
  * This registers the pages with the application, and creates the root div
  * for each page in the DOM element specified by the page's containerDomId.
  */
+let followingVisibility = false;
+
 export function finishRegisteringAllApps() {
+  if (!followingVisibility) {
+    followingVisibility = true;
+    // Un changement de contexte remonte / démonte les pages sans navigation de l'utilisateur.
+    subscribeVisibility(() => {
+      void triggerAppChange();
+    });
+  }
+
   pages.sort((a, b) => {
     return a.appName.localeCompare(b.appName, 'en');
   });
@@ -289,7 +300,11 @@ To fix this, ensure that you define the "component" field inside the page defini
     return;
   }
 
-  const activityFn = wrapPageActivityFn(getActivityFn(route), page);
+  const matches = wrapPageActivityFn(getActivityFn(route), page);
+  // Le pipeline de visibilité prime : une page refusée n'est pas montée, même si son adresse correspond.
+  const activityFn: ActivityFn = (url) =>
+    matches(url) &&
+    isContributionVisible({ kind: 'page', name: page.component, moduleName: page.appName, meta: page.meta });
   const loader = () => loadLifeCycles(page.appName, page.component);
   registerApplication(appName, loader, activityFn);
 }

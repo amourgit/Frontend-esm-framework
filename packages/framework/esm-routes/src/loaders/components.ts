@@ -118,6 +118,7 @@ To fix this, ensure that you define a 'component' field inside the modal definit
     name,
     moduleName: appName,
     load: () => loadLifeCycles(appName, modal.component),
+    meta: modal.meta,
   });
 }
 

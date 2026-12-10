@@ -4,6 +4,7 @@ export * from '@egen-civitas/esm-config';
 export * from '@egen-civitas/esm-context';
 export * from '@egen-civitas/esm-dynamic-loading';
 export * from '@egen-civitas/esm-data-api';
+export * from '@egen-civitas/esm-dimensions';
 export * from '@egen-civitas/esm-error-handling';
 export * from '@egen-civitas/esm-expression-evaluator';
 export * from '@egen-civitas/esm-extensions';

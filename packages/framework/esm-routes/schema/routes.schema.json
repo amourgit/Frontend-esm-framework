@@ -66,6 +66,7 @@
       "additionalProperties": false,
       "required": ["component"],
       "properties": {
+        "meta": { "type": "object", "description": "Métadonnées libres, lues par les politiques de visibilité." },
         "component": { "type": "string" },
         "route": { "type": ["string", "boolean"] },
         "routeRegex": { "type": "string" },
@@ -110,7 +111,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "component"],
-      "properties": { "name": { "type": "string" }, "component": { "type": "string" } }
+      "properties": {
+        "meta": { "type": "object", "description": "Métadonnées libres, lues par les politiques de visibilité." },
+        "name": { "type": "string" }, "component": { "type": "string" } }
     },
     "workspace": {
       "type": "object",

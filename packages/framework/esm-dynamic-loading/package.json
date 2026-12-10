@@ -57,12 +57,12 @@
   },
   "peerDependencies": {
     "@egen-civitas/esm-globals": "^3.0.2",
-    "@egen-civitas/esm-runtime-config": ">=0.4.0 <1.0.0",
+    "@egen-civitas/esm-runtime-config": ">=0.5.0 <1.0.0",
     "@egen-civitas/esm-translations": "^1.0.4"
   },
   "devDependencies": {
     "@egen-civitas/esm-globals": "^3.0.2",
-    "@egen-civitas/esm-runtime-config": "^0.4.0",
+    "@egen-civitas/esm-runtime-config": "^0.5.0",
     "@egen-civitas/esm-translations": "^1.0.4",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

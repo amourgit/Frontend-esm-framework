@@ -62,7 +62,7 @@
   "devDependencies": {
     "@egen-civitas/esm-extensions": "^2.8.0",
     "@egen-civitas/esm-globals": "^3.1.0",
-    "@egen-civitas/esm-runtime-config": "^0.4.0",
+    "@egen-civitas/esm-runtime-config": "^0.5.0",
     "@egen-civitas/esm-state": "^1.0.5",
     "@egen-civitas/esm-utils": "^2.0.2",
     "@swc/cli": "0.8.1",

@@ -1,5 +1,6 @@
 /** @module @category Dimensions */
 // Ports : tout ce qui touche l'extérieur est remplaçable par le consommateur. Les implémentations par défaut ne lèvent jamais.
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import type { DimensionContext, SelectionSources } from './context.js';
 import type { DimensionData, Instance, TemplateAction, Template } from './types.js';
 
@@ -57,7 +58,7 @@ export interface DimensionPorts {
 const withSlash = (value: string) => (value.endsWith('/') ? value : `${value}/`);
 
 export function browserScopePort(): ScopePort {
-  const root = () => withSlash(window.spaBase || '/');
+  const root = () => withSlash(getFrameworkConfig().paths.spaBase || '/');
   return {
     supported: () => typeof window.setEgenSpaScope === 'function',
     relative() {

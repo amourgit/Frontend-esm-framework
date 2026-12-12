@@ -848,6 +848,7 @@ __metadata:
     vitest: "npm:^4.1.2"
   peerDependencies:
     "@egen-civitas/esm-extensions": ^3.1.0
+    "@egen-civitas/esm-runtime-config": ">=0.5.0 <1.0.0"
     "@egen-civitas/esm-state": ^1.0.6
   languageName: unknown
   linkType: soft

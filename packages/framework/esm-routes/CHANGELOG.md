@@ -1,5 +1,18 @@
 # @egen-civitas/esm-routes
 
+## 1.6.0
+
+### Minor Changes
+
+- b8b8403: La dimension active fait partie de la base du SPA (`/egen/espace/bibliotheque-universitaire/…`) : contrôle strict de
+  l'adresse, `slug` et `access` sur les instances, vérification serveur branchable. Les paramètres `?dim.*` sont retirés.
+  Le shell doit fournir `window.setEgenSpaScope`.
+
+### Patch Changes
+
+- Updated dependencies [b8b8403]
+  - @egen-civitas/esm-globals@4.1.0
+
 ## 1.5.0
 
 ### Minor Changes

@@ -48,7 +48,6 @@ const start = async (options: Parameters<typeof createDimensionSystem>[0] = {}) 
 };
 
 beforeEach(() => {
-  window.history.replaceState(null, '', '/');
   window.localStorage.clear();
   getDimensionContextStore().setState(EMPTY_CONTEXT, true);
 });
@@ -98,17 +97,9 @@ describe('registre', () => {
 });
 
 describe('contexte et visibilité', () => {
-  it('démarre sur les défauts et reflète le contexte dans l’adresse', async () => {
+  it('démarre sur les défauts', async () => {
     await start();
     expect(selection()).toEqual({ zones: 'north', units: 'hub' });
-    expect(window.location.search).toBe('?dim.zones=north&dim.units=hub');
-  });
-
-  it('l’adresse prime sur la mémoire', async () => {
-    window.localStorage.setItem('egen:dimensions:selection', JSON.stringify({ zones: 'north' }));
-    window.history.replaceState(null, '', '/?dim.zones=south');
-    await start();
-    expect(selection()).toEqual({ zones: 'south', units: 'dock' });
   });
 
   it('choisir une instance profonde entraîne ses parents', async () => {
@@ -157,9 +148,9 @@ describe('administration', () => {
     expect(
       await system.execute({ type: 'saveDraft', templateId: 'zones', version: '1.0.0', spec: { behavior: 'tree' } }),
     ).toMatchObject({ error: 'IMMUTABLE_VERSION' });
-    expect(
-      await system.execute({ type: 'createInstance', instance: item('bad', 'units') }),
-    ).toMatchObject({ error: 'VALIDATION' });
+    expect(await system.execute({ type: 'createInstance', instance: item('bad', 'units') })).toMatchObject({
+      error: 'VALIDATION',
+    });
     expect((await system.execute({ type: 'deleteInstance', id: 'east' })).ok).toBe(true);
     expect(selection().zones).toBe('north');
   });
@@ -222,7 +213,9 @@ describe('placement par l’administration', () => {
   it('déplace une app à chaud par l’administration, sans recharger', async () => {
     await start({ ports: { access: allow } });
     expect(isContributionVisible(named('app', 'page'))).toBe(true);
-    expect((await system.execute({ type: 'setAssignment', assignment: { contribution: 'app', dimensions: ['south'] } })).ok).toBe(true);
+    expect(
+      (await system.execute({ type: 'setAssignment', assignment: { contribution: 'app', dimensions: ['south'] } })).ok,
+    ).toBe(true);
     expect(isContributionVisible(named('app', 'page'))).toBe(false);
     expect((await system.execute({ type: 'removeAssignment', contribution: 'app' })).ok).toBe(true);
     expect(isContributionVisible(named('app', 'page'))).toBe(true);
@@ -230,8 +223,15 @@ describe('placement par l’administration', () => {
 
   it('refuse un placement vers une instance inconnue', async () => {
     await start({ ports: { access: allow } });
-    const result = await system.execute({ type: 'setAssignment', assignment: { contribution: 'app', dimensions: ['ghost'] } });
-    expect(result).toMatchObject({ ok: false, error: 'VALIDATION', issues: [{ code: 'UNKNOWN_INSTANCE', detail: 'ghost' }] });
+    const result = await system.execute({
+      type: 'setAssignment',
+      assignment: { contribution: 'app', dimensions: ['ghost'] },
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'VALIDATION',
+      issues: [{ code: 'UNKNOWN_INSTANCE', detail: 'ghost' }],
+    });
   });
 });
 
@@ -251,11 +251,17 @@ describe('réglages à chaud', () => {
 
   it('refuse un réglage invalide, ou `locked`, et sans droit', async () => {
     await start({ ports: { access: allow } });
-    expect(await system.execute({ type: 'updateSettings', patch: { undeclared: 'nope' } })).toMatchObject({ error: 'VALIDATION' });
-    expect(await system.execute({ type: 'updateSettings', patch: { locked: true } })).toMatchObject({ error: 'VALIDATION' });
+    expect(await system.execute({ type: 'updateSettings', patch: { undeclared: 'nope' } })).toMatchObject({
+      error: 'VALIDATION',
+    });
+    expect(await system.execute({ type: 'updateSettings', patch: { locked: true } })).toMatchObject({
+      error: 'VALIDATION',
+    });
     system.stop();
     await start();
-    expect(await system.execute({ type: 'updateSettings', patch: { remember: false } })).toMatchObject({ error: 'FORBIDDEN' });
+    expect(await system.execute({ type: 'updateSettings', patch: { remember: false } })).toMatchObject({
+      error: 'FORBIDDEN',
+    });
   });
 
   it('transporte aussi les réglages du consommateur', async () => {

@@ -40,6 +40,30 @@ Remplace TOUT le modèle précédent « Espace / Site » (Core : `docs/architect
    aux pages et aux modals. Le système de dimensions y enregistre sa politique ; les apps ne filtrent rien.
 10. La visibilité n'est PAS une sécurité : les droits réels sont appliqués par le serveur.
 
+## 2 bis. La dimension dans l'adresse
+
+La **dimension par défaut** (choisie par l'administration, jamais codée) vit à la racine : `<EGEN_SPA_PATH>/<route>`.
+Toute autre : `<EGEN_SPA_PATH>/<template>/<instance>/…/<route de l'app>`, ex. `/egen/espace/bibliotheque-universitaire/home`.
+
+- Le moteur ajoute ces paires à `window.getEgenSpaBase()` (`window.setEgenSpaScope`, fourni par le shell, une seule fois
+  par document). Routes, `navigate`, `interpolateUrl` et `${egenSpaBase}` suivent donc sans code dans les apps.
+  `window.spaBase` reste la racine du déploiement (assets, `<base>`, service worker).
+- Hors défaut, tous les templates ayant une instance active figurent, ancêtres compris ; `slug` à défaut `id`.
+- L'adresse fait seule foi (la mémoire ne détourne pas la racine). Paires écrites : début exact du chemin canonique,
+  le reste vaut le défaut ; inconnu, interdit ou mal rattaché donnent le même écran bloquant. Les paires du défaut sont
+  retirées. Qui n'a pas accès au défaut est envoyé sous l'adresse de sa première dimension accessible.
+- `login`, `logout`, `change-password` et les visiteurs non connectés restent hors dimension.
+- Changer de dimension RECHARGE la page : aucun store ni cache ne passe d'une dimension à l'autre. Le consommateur
+  attend `start()` avant de démarrer le routage.
+- Recontrôle (`revalidate`) à chaque navigation ; le consommateur l'appelle aussi au changement de session et au retour
+  sur l'onglet.
+
+### Contrat serveur (à implémenter avec le backend)
+
+Le contrôle navigateur ne protège AUCUNE donnée (il est contournable). Le serveur doit : autoriser chaque requête d'API
+d'après l'identité de la session, jamais d'après l'adresse ; vérifier que la ressource demandée appartient à une
+dimension accessible (`access` des instances et de leurs ancêtres) ; répondre au port `access.verify` (200 / 403 / 404).
+
 ## 3. Deux configurations, à ne pas confondre
 
 - **Métier** (données) : templates, versions, instances, affectations. Couches fusionnées, de la plus basse à la plus

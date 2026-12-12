@@ -19,6 +19,8 @@ declare global {
      * Gets the Egen SPA base path with a trailing slash.
      */
     getEgenSpaBase(): string;
+    /** Ajoute la dimension active à la base du SPA ; une seule fois par document (moteur de dimensions). */
+    setEgenSpaScope?(scope: string): void;
     /**
      * Starts the Egen SPA application.
      * @param config The configuration to use for running.

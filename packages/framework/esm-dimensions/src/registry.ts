@@ -1,5 +1,6 @@
 /** @module @category Dimensions */
 // Fusion des couches et validation. Fonctions pures, qui ne lèvent JAMAIS : toute anomalie est écartée et rapportée.
+import { PUBLIC_SEGMENTS } from './scope.js';
 import type {
   Assignment,
   DimensionData,
@@ -77,7 +78,13 @@ interface Merged {
 
 /** Les couches vont de la plus basse à la plus haute. Une version publiée est immuable (seul son statut évolue). */
 function merge(layers: Array<DimensionData | null | undefined>, issues: Issue[]): Merged {
-  const merged: Merged = { templates: new Map(), instances: new Map(), assignments: new Map(), defaults: new Map(), settings: new Map() };
+  const merged: Merged = {
+    templates: new Map(),
+    instances: new Map(),
+    assignments: new Map(),
+    defaults: new Map(),
+    settings: new Map(),
+  };
   for (const layer of layers) {
     if (!layer || typeof layer !== 'object') continue;
     list(layer.removed?.templates).forEach((id) => merged.templates.delete(id));
@@ -125,6 +132,7 @@ function validTemplates(source: Map<string, Template>, issues: Issue[]): Map<str
       ...template,
       name: template.name || template.id,
       parent: template.parent || null,
+      slug: template.slug || template.id,
       level: 0,
       versions,
     });
@@ -201,6 +209,7 @@ function validInstances(
       candidates.set(instance.id, {
         ...instance,
         name: instance.name || instance.id,
+        slug: instance.slug || instance.id,
         parentId: instance.parentId || null,
         alsoIn: list(instance.alsoIn),
         order: instance.order ?? 0,
@@ -270,9 +279,34 @@ function hasAnchor(instance: EffectiveInstance, all: Map<string, EffectiveInstan
   return false;
 }
 
+/**
+ * Un slug d'adresse doit être bien formé, libre (ni route d'app, ni voisin) ; sinon repli sur l'identifiant, et
+ * l'anomalie est rapportée (une commande d'administration qui la provoque est refusée).
+ */
+function assignSlugs<T extends { id: string; slug: string }>(
+  items: T[],
+  scope: (item: T) => string,
+  reserved: ReadonlyArray<string>,
+  kind: string,
+  issues: Issue[],
+): void {
+  const taken = new Set(reserved.map((slug) => `|${slug}`));
+  const free = (item: T, slug: string) =>
+    ID_PATTERN.test(slug) && !taken.has(`|${slug}`) && !taken.has(`${scope(item)}|${slug}`);
+  // Les slugs égaux à l'identifiant passent d'abord : un slug personnalisé ne peut pas usurper un identifiant.
+  for (const item of [...items].sort((a, b) => Number(a.slug !== a.id) - Number(b.slug !== b.id))) {
+    if (!free(item, item.slug)) {
+      issues.push({ code: 'INVALID_SLUG', target: `${kind}:${item.id}`, detail: item.slug });
+      item.slug = item.id;
+      for (let n = 2; !free(item, item.slug); n++) item.slug = `${item.id}-${n}`;
+    }
+    taken.add(`${scope(item)}|${item.slug}`);
+  }
+}
+
 export function buildRegistry(
   layers: Array<DimensionData | null | undefined>,
-  options: { defaultName?: string } = {},
+  options: { defaultName?: string; reservedSlugs?: ReadonlyArray<string> } = {},
 ): Registry {
   const issues: Issue[] = [];
   const merged = merge([systemData(options.defaultName || 'Default'), ...layers], issues);
@@ -293,6 +327,8 @@ export function buildRegistry(
     const order = (t: EffectiveTemplate) => latestPublished(t)?.spec.display?.order ?? 0;
     return a.level - b.level || order(a) - order(b) || a.id.localeCompare(b.id);
   });
+  assignSlugs(ordered, () => 'template', [...PUBLIC_SEGMENTS, ...(options.reservedSlugs ?? [])], 'template', issues);
+  assignSlugs(instances, (i) => i.templateId, [], 'instance', issues);
   const defaults: Record<string, string> = {};
   for (const template of ordered) {
     const own = instances.filter((i) => i.templateId === template.id);
@@ -303,5 +339,12 @@ export function buildRegistry(
     }
     if (chosen) defaults[template.id] = chosen.id;
   }
-  return { templates: ordered, instances, assignments: Array.from(merged.assignments.values()), defaults, settings: Object.fromEntries(merged.settings), issues };
+  return {
+    templates: ordered,
+    instances,
+    assignments: Array.from(merged.assignments.values()),
+    defaults,
+    settings: Object.fromEntries(merged.settings),
+    issues,
+  };
 }

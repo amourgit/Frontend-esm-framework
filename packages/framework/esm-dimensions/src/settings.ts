@@ -30,7 +30,14 @@ export const DEFAULT_SETTINGS: DimensionSettings = {
 };
 
 /** Clés que l'administration peut changer. */
-export const EDITABLE_SETTINGS = ['defaultName', 'undeclared', 'defaultScope', 'urlSync', 'remember', 'declarations'] as const;
+export const EDITABLE_SETTINGS = [
+  'defaultName',
+  'undeclared',
+  'defaultScope',
+  'urlSync',
+  'remember',
+  'declarations',
+] as const;
 
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 

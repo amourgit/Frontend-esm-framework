@@ -36,6 +36,8 @@ export interface TemplateVersion {
 
 export interface Template {
   id: string;
+  /** Segment d'adresse (ex. `region`) ; à défaut, `id`. */
+  slug?: string;
   /** Nom général de l'axe. */
   name: string;
   description?: string;
@@ -53,6 +55,10 @@ export interface Instance {
   templateId: string;
   version: string;
   name: string;
+  /** Segment d'adresse, unique dans le template ; à défaut, `id`. */
+  slug?: string;
+  /** Privilèges exigés pour entrer (et dans toute la descendance) ; vide : ouvert. Le serveur doit les appliquer. */
+  access?: string[];
   /** Instance du même template (`tree`) ou du template parent. */
   parentId?: string | null;
   /** Rattachements supplémentaires à d'autres instances du template parent. */
@@ -94,11 +100,13 @@ export interface Issue {
 }
 
 export interface EffectiveTemplate extends Template {
+  slug: string;
   parent: string | null;
   level: number;
 }
 
 export interface EffectiveInstance extends Instance {
+  slug: string;
   parentId: string | null;
   alsoIn: string[];
   order: number;

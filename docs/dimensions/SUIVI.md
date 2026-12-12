@@ -17,8 +17,10 @@ Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque éta
 - [x] C5 Suppression totale : `esm-spaces-sites-app`, `EGEN_CTX_*`, `tools/ctx-env.mjs`, stores `egen-spaces-sites`
       et `egen-contribution-context`, `docs/architecture-espace-site`
 - [x] C6 Retrait des types `Window.egenCtx*`, du préfixe `EGEN_CTX_`, de `workspaces`, `NAV_ALL_WORKSPACES` et `isNavEntryInWorkspace` (changement cassant : versions majeures)
+- [x] D6 Dimension dans l'adresse (`scope.ts`, `ScopePort`, `access`/`slug` d'instance, `verify`)
 
 ## Décisions
+- 2026-12-12 — La dimension fait partie de la base du SPA ; en changer recharge la page. `?dim.*` retiré.
 - 2026-12-11 — Les apps ne déclarent AUCUNE dimension (elles ne connaissent pas les identifiants). Placement par défaut : la dimension
   par défaut ; seule l'administration déplace une app (affectation par app ou par contribution). `declarations` : faux par défaut.
 - 2026-12-11 — Réglages modifiables à chaud (`updateSettings`) ; le socle d'infrastructure est une couche `preset` d'affectations « partout ».

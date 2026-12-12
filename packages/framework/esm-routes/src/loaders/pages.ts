@@ -46,7 +46,8 @@ function getActivityFn(route: RouteDefinition | Array<RouteDefinition>): Activit
     const activators = route.map(getActivityFn);
     return (location) => activators.some((activator) => activator(location));
   } else if (typeof route === 'string') {
-    return pathToActiveWhen(window.getEgenSpaBase() + route);
+    // Base relue à chaque navigation : la dimension active s'y ajoute APRÈS l'enregistrement des apps.
+    return (url) => pathToActiveWhen(window.getEgenSpaBase() + route)(url);
   } else if (route instanceof RegExp) {
     return (location) => routeRegex(route, location);
   } else {
@@ -138,7 +139,9 @@ export function registerApp(appName: string, routes: EgenAppRoutes, aliases: Rea
     availableExtensions.forEach((e) =>
       noteContribution({ kind: 'extension', name: e.name, moduleName: appName, slotName: e.slot, meta: e.meta }),
     );
-    availableModals.forEach((m) => noteContribution({ kind: 'modal', name: m.name, moduleName: appName, meta: m.meta }));
+    availableModals.forEach((m) =>
+      noteContribution({ kind: 'modal', name: m.name, moduleName: appName, meta: m.meta }),
+    );
 
     routes.pages?.forEach((p) => {
       if (

@@ -5,6 +5,7 @@ import type { Assignment, Registry, Scope } from './types.js';
 
 export interface TemplateSummary {
   id: string;
+  slug: string;
   name: string;
   parent: string | null;
   level: number;
@@ -14,6 +15,7 @@ export interface TemplateSummary {
 
 export interface InstanceSummary {
   id: string;
+  slug: string;
   templateId: string;
   name: string;
   parentId: string | null;
@@ -52,7 +54,7 @@ type Linked = { id: string; parentId: string | null };
 export function pathOf(instances: ReadonlyArray<Linked>, id: string | undefined): string[] {
   const byId = new Map(instances.map((i) => [i.id, i]));
   const path: string[] = [];
-  for (let current = byId.get(id ?? ''); current && !path.includes(current.id); ) {
+  for (let current = byId.get(id ?? ''); current && !path.includes(current.id);) {
     path.push(current.id);
     current = byId.get(current.parentId ?? '');
   }
@@ -108,6 +110,7 @@ export function toContext(
       const display = t.versions.filter((v) => v.status === 'published').at(-1)?.spec.display;
       return {
         id: t.id,
+        slug: t.slug,
         name: t.name,
         parent: t.parent,
         level: t.level,
@@ -115,8 +118,9 @@ export function toContext(
         icon: display?.icon,
       };
     }),
-    instances: registry.instances.map(({ id, templateId, name, parentId, alsoIn, values }) => ({
+    instances: registry.instances.map(({ id, slug, templateId, name, parentId, alsoIn, values }) => ({
       id,
+      slug,
       templateId,
       name,
       parentId,
@@ -174,7 +178,11 @@ export function placementOf(
   const app = context.assignments[contribution.moduleName];
   if (app) return { source: 'module', dimensions: app.dimensions, scope: app.scope };
   if (honorDeclarations && Array.isArray(contribution.meta?.dimensions)) {
-    return { source: 'declaration', dimensions: contribution.meta?.dimensions, scope: contribution.meta?.dimensionScope };
+    return {
+      source: 'declaration',
+      dimensions: contribution.meta?.dimensions,
+      scope: contribution.meta?.dimensionScope,
+    };
   }
   return { source: 'default' };
 }

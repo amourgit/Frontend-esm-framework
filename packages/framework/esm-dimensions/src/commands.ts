@@ -43,9 +43,7 @@ export type CommandError =
   | 'VALIDATION'
   | 'PERSIST_FAILED';
 
-export type CommandResult =
-  | { ok: true; data: DimensionData }
-  | { ok: false; error: CommandError; issues?: Issue[] };
+export type CommandResult = { ok: true; data: DimensionData } | { ok: false; error: CommandError; issues?: Issue[] };
 
 export interface CommandEnvironment {
   /** Couches inférieures à l'administration. */
@@ -54,6 +52,7 @@ export interface CommandEnvironment {
   access: AccessPort;
   locked: boolean;
   defaultName: string;
+  reservedSlugs?: ReadonlyArray<string>;
 }
 
 class Refusal {
@@ -160,9 +159,7 @@ function transform(command: Command, env: CommandEnvironment, registry: Registry
       return withInstance({ ...instance(command.id), ...command.patch });
     case 'deleteInstance': {
       instance(command.id);
-      const used = Array.from(raw.values()).some(
-        (i) => i.parentId === command.id || i.alsoIn?.includes(command.id),
-      );
+      const used = Array.from(raw.values()).some((i) => i.parentId === command.id || i.alsoIn?.includes(command.id));
       if (used) throw new Refusal('IN_USE');
       return {
         ...admin,
@@ -179,7 +176,12 @@ function transform(command: Command, env: CommandEnvironment, registry: Registry
     case 'setAssignment': {
       if (!access.can('modify')) throw new Refusal('FORBIDDEN');
       const { contribution, dimensions } = command.assignment;
-      if (typeof contribution !== 'string' || !contribution.trim() || !Array.isArray(dimensions) || dimensions.length === 0)
+      if (
+        typeof contribution !== 'string' ||
+        !contribution.trim() ||
+        !Array.isArray(dimensions) ||
+        dimensions.length === 0
+      )
         throw new Refusal('VALIDATION', [{ code: 'INVALID_ASSIGNMENT', target: String(contribution) }]);
       // `*` (partout) et `default` (dimension par défaut) sont toujours admis ; le reste doit désigner une instance existante.
       const unknown = dimensions.filter(
@@ -225,7 +227,8 @@ const issueKey = (i: Issue) => `${i.code}|${i.target}|${i.detail ?? ''}`;
 
 export function applyCommand(command: Command, env: CommandEnvironment): CommandResult {
   if (env.locked) return { ok: false, error: 'LOCKED' };
-  const build = (admin: DimensionData) => buildRegistry([...env.base, admin], { defaultName: env.defaultName });
+  const build = (admin: DimensionData) =>
+    buildRegistry([...env.base, admin], { defaultName: env.defaultName, reservedSlugs: env.reservedSlugs });
   const registry = build(env.admin);
   try {
     const data = transform(command, env, registry);

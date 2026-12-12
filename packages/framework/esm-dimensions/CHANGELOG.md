@@ -1,5 +1,13 @@
 # @egen-civitas/esm-dimensions
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [e774d2a]
+  - @egen-civitas/esm-extensions@3.0.0
+  - @egen-civitas/esm-state@1.0.6
+
 ## 0.1.0
 
 ### Minor Changes

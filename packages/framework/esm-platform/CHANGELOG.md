@@ -1,5 +1,12 @@
 # @egen-civitas/esm-platform
 
+## 1.3.4
+
+### Patch Changes
+
+- Updated dependencies [e774d2a]
+  - @egen-civitas/esm-globals@4.0.0
+
 ## 1.3.3
 
 ### Patch Changes

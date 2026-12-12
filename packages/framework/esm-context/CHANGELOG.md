@@ -1,5 +1,13 @@
 # @egen-civitas/esm-context
 
+## 1.0.6
+
+### Patch Changes
+
+- Updated dependencies [e774d2a]
+  - @egen-civitas/esm-globals@4.0.0
+  - @egen-civitas/esm-state@1.0.6
+
 ## 1.0.5
 
 ### Patch Changes

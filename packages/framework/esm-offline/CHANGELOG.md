@@ -1,5 +1,14 @@
 # @egen-civitas/esm-offline
 
+## 1.0.8
+
+### Patch Changes
+
+- Updated dependencies [e774d2a]
+  - @egen-civitas/esm-globals@4.0.0
+  - @egen-civitas/esm-api@4.1.1
+  - @egen-civitas/esm-state@1.0.6
+
 ## 1.0.7
 
 ### Patch Changes

@@ -1,5 +1,21 @@
 # @egen-civitas/esm-react-utils
 
+## 3.2.2
+
+### Patch Changes
+
+- Updated dependencies [e774d2a]
+  - @egen-civitas/esm-globals@4.0.0
+  - @egen-civitas/esm-extensions@3.0.0
+  - @egen-civitas/esm-api@4.1.1
+  - @egen-civitas/esm-config@2.0.3
+  - @egen-civitas/esm-context@1.0.6
+  - @egen-civitas/esm-error-handling@1.0.4
+  - @egen-civitas/esm-feature-flags@1.0.6
+  - @egen-civitas/esm-navigation@1.1.3
+  - @egen-civitas/esm-state@1.0.6
+  - @egen-civitas/esm-utils@2.0.3
+
 ## 3.2.1
 
 ### Patch Changes

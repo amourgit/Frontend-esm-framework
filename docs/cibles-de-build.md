@@ -29,7 +29,7 @@ Pont build → runtime : en natif seulement, le HTML pose `window.egenTarget` (`
 - `EGEN_ESM_IMPORTMAP` : JSON valide, import map non vide ; `EGEN_ESM_IMPORTMAP_URL` interdit.
 - `EGEN_ROUTES` : JSON valide, registre non vide ; `EGEN_ROUTES_URL` interdit.
 - Un artefact natif est **autonome** : aucune ressource de composition distante.
-- Les noms du pont `EGEN_CTX_*` ne doivent pas évoquer un secret (G1).
+- Les noms des variables relayées au navigateur (`EGEN_DEV_*`) ne doivent pas évoquer un secret (G1). Le pont `EGEN_CTX_*` n'existe plus.
 
 ## CSP native
 

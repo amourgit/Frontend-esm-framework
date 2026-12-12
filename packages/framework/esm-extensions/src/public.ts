@@ -21,10 +21,8 @@ export { type WorkspaceRegistration } from './workspaces.js';
 export { type ExtensionData, type ComponentConfig } from './types.js';
 export {
   TOPBAR_NAV_SLOT,
-  NAV_ALL_WORKSPACES,
   type NavEntryMeta,
   isNavEntryMeta,
-  isNavEntryInWorkspace,
 } from './nav-entry.js';
 export {
   TOPBAR_SLOT,

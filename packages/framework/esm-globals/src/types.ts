@@ -63,67 +63,6 @@ declare global {
      */
     egenTarget?: EgenTarget;
 
-    // ── Système de contexte organisationnel (Espace / Site) ─────────────────
-    // Injecté par le pont `.env` → `window.*` (voir
-    // esm-app-shell/rspack.config.js (Core), `egen develop` et le
-    // serveur de production du Core). Toutes les valeurs sont des CHAÎNES :
-    // c'est ce que transporte le pont, la normalisation (booléens,
-    // énumérations) est faite par le lecteur côté Core.
-    // Le framework ne porte AUCUNE logique de ce système : il ne fait que
-    // relayer les variables `EGEN_CTX_*`.
-
-    /**
-     * Interrupteur maître du système de contexte : "off" | "spaces" | "full".
-     * Depuis EGEN_CTX_MODE.
-     * @default "off"
-     */
-    egenCtxMode?: 'off' | 'spaces' | 'full';
-
-    /** Espace actif par défaut (identifiant). Depuis EGEN_CTX_DEFAULT_SPACE. */
-    egenCtxDefaultSpace?: string;
-
-    /**
-     * Nom affiché de l'Espace par défaut du système. Depuis EGEN_CTX_DEFAULT_SPACE_NAME.
-     * Exigé par le Core dès que le système est actif (la validation se fait côté Core, pas ici).
-     */
-    egenCtxDefaultSpaceName?: string;
-
-    /**
-     * Nom affiché du Site par défaut du système. Depuis EGEN_CTX_DEFAULT_SITE_NAME.
-     * Exigé par le Core en mode complet (la validation se fait côté Core, pas ici).
-     */
-    egenCtxDefaultSiteName?: string;
-
-    /** Nom d'un gabarit d'amorçage intégré. Depuis EGEN_CTX_PRESET. */
-    egenCtxPreset?: string;
-
-    /** URL ou chemin d'un gabarit d'amorçage externe. Depuis EGEN_CTX_BOOTSTRAP_URL. */
-    egenCtxBootstrapUrl?: string;
-
-    /** "on" | "off" — autorise l'administration du contexte. Depuis EGEN_CTX_ADMIN. */
-    egenCtxAdmin?: string;
-
-    /** Privilège exigé pour l'administration du contexte. Depuis EGEN_CTX_ADMIN_PRIVILEGE. */
-    egenCtxAdminPrivilege?: string;
-
-    /** "true" | "false" — verrouille la structure (administration en lecture seule). Depuis EGEN_CTX_LOCK. */
-    egenCtxLock?: string;
-
-    /** "memory" | "local" | "http" — adaptateur de persistance. Depuis EGEN_CTX_PERSIST. */
-    egenCtxPersist?: string;
-
-    /** URL du point d'accès de l'adaptateur "http". Depuis EGEN_CTX_PERSIST_URL. */
-    egenCtxPersistUrl?: string;
-
-    /** "true" | "false" — mémorise l'espace actif entre deux visites. Depuis EGEN_CTX_REMEMBER. */
-    egenCtxRemember?: string;
-
-    /** "true" | "false" — reflète l'espace actif dans l'URL. Depuis EGEN_CTX_URL_SYNC. */
-    egenCtxUrlSync?: string;
-
-    /** Nom du paramètre d'URL de l'espace actif. Depuis EGEN_CTX_SPACE_PARAM. */
-    egenCtxSpaceParam?: string;
-
     // ── Bypass d'authentification dev ───────────────────────────────────────
     // Injecté au RUNTIME (serve-time), pas au build-time.
     //

@@ -7,16 +7,16 @@ Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque éta
 - [x] D2 Paquet `@egen-civitas/esm-dimensions` : modèle, versions, surcharges, hiérarchie, registre
 - [x] D3 Contexte actif, visibilité, store, ports, commandes d'administration
 - [x] D4 Façade `esm-framework`, mocks, changeset, chaîne complète verte
-- [ ] D5 Publication npm (fusion de la PR « chore: release packages » par le propriétaire)
+- [x] D5 Publication npm : `esm-dimensions` 0.1.0, `esm-framework` 8.1.0 (PR de release #228, fusionnée par le propriétaire)
 
-## Core (après D5)
-- [ ] C1 `yarn deps:egen` ; nouvelle app `esm-dimensions-app` (démarrage, configuration système, sélecteurs)
-- [ ] C2 Navigation, fil d'Ariane et panneau latéral lisent le contexte de dimensions ; plus aucun filtrage local
-- [ ] C3 `routes.json` : `meta.dimensions` ; app « Sites » rebranchée sur les instances
-- [ ] C4 Administration (templates, versions, instances, affectations, réglages)
-- [ ] C5 Suppression totale : `esm-spaces-sites-app`, `EGEN_CTX_*`, `tools/ctx-env.mjs`, stores `egen-spaces-sites`
+## Core
+- [x] C1 `yarn deps:egen` ; nouvelle app `esm-dimensions-app` (démarrage, configuration système, sélecteurs)
+- [x] C2 Navigation, fil d'Ariane et panneau latéral lisent le contexte de dimensions ; plus aucun filtrage local
+- [x] C3 `routes.json` : `meta.dimensions` ; app « Sites » rebranchée sur les instances
+- [x] C4 Administration (templates, versions, instances, affectations, réglages) : page `/dimensions` du Core, composants `@egen/ui-kit`
+- [x] C5 Suppression totale : `esm-spaces-sites-app`, `EGEN_CTX_*`, `tools/ctx-env.mjs`, stores `egen-spaces-sites`
       et `egen-contribution-context`, `docs/architecture-espace-site`
-- [ ] C6 Retrait des types `Window.egenCtx*` et du préfixe `EGEN_CTX_` du framework (après C5)
+- [x] C6 Retrait des types `Window.egenCtx*`, du préfixe `EGEN_CTX_`, de `workspaces`, `NAV_ALL_WORKSPACES` et `isNavEntryInWorkspace` (changement cassant : versions majeures)
 
 ## Décisions
 - 2026-12-09 — Hiérarchie : tout template peut être parent (la règle « le parent d'une cascade est figé » est levée,
@@ -26,7 +26,12 @@ Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque éta
 - 2026-12-09 — Politique de visibilité en erreur : la contribution concernée est masquée (réglable).
 - 2026-12-09 — Désactiver ou supprimer l'instance par défaut est refusé : désigner d'abord un autre défaut.
 
-## Limites connues (à traiter dans les étapes suivantes)
+## À faire ensuite
+- [ ] S1 Adaptateur de persistance SERVEUR (port `persistence`) : les changements d'administration ne sont aujourd'hui conservés
+      qu'en mémoire ou dans le navigateur ; le bloc « Appliquer à tous » de l'onglet Réglages est le contournement. Dépend d'une API.
+- [ ] S2 Alimenter les affectations depuis le Registre des plugins (ADR-25, D2).
+
+## Limites connues
 - La persistance fournie est mémoire ou navigateur ; l'adaptateur serveur sera un port branché par le Core.
-- Les droits sont refusés par défaut : le Core doit brancher le port `access` (privilèges de session).
+- Les droits sont refusés par défaut : le Core branche le port `access` sur les privilèges de session (`dimensions.admin`).
 - Les fenêtres « workspaces » du framework ne passent pas par le pipeline de visibilité (leur interface vit au Core).

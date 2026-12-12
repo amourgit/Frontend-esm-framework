@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isNavEntryInWorkspace,
   isNavEntryMeta,
   TOPBAR_NAV_SLOT,
   type NavEntryMeta,
@@ -20,9 +19,9 @@ describe('isNavEntryMeta', () => {
     expect(isNavEntryMeta(base)).toBe(true);
   });
 
-  it('accepte une entrée complète avec group, workspaces et sectionRoute', () => {
+  it('accepte une entrée complète avec group et sectionRoute', () => {
     expect(
-      isNavEntryMeta({ ...base, group: 'collab', workspaces: ['intranet', 'extranet'], sectionRoute: 'annuaire' }),
+      isNavEntryMeta({ ...base, group: 'collab', sectionRoute: 'annuaire' }),
     ).toBe(true);
   });
 
@@ -32,12 +31,10 @@ describe('isNavEntryMeta', () => {
     expect(isNavEntryMeta(rest)).toBe(false);
   });
 
-  it('refuse un group, un sectionRoute ou des workspaces mal typés', () => {
+  it('refuse un group ou un sectionRoute mal typés', () => {
     expect(isNavEntryMeta({ ...base, group: '' })).toBe(false);
     expect(isNavEntryMeta({ ...base, group: 3 })).toBe(false);
     expect(isNavEntryMeta({ ...base, sectionRoute: '' })).toBe(false);
-    expect(isNavEntryMeta({ ...base, workspaces: 'intranet' })).toBe(false);
-    expect(isNavEntryMeta({ ...base, workspaces: ['intranet', 2] })).toBe(false);
   });
 
   it('refuse null, undefined et les valeurs non objet', () => {
@@ -47,17 +44,8 @@ describe('isNavEntryMeta', () => {
   });
 });
 
-describe('isNavEntryInWorkspace', () => {
-  it('est visible partout sans liste, avec une liste vide ou avec « * »', () => {
-    expect(isNavEntryInWorkspace(base, 'extranet')).toBe(true);
-    expect(isNavEntryInWorkspace({ ...base, workspaces: [] }, 'extranet')).toBe(true);
-    expect(isNavEntryInWorkspace({ ...base, workspaces: ['*'] }, 'extranet')).toBe(true);
-  });
-
-  it("n'est visible que dans les espaces listés", () => {
-    const meta = { ...base, workspaces: ['intranet', 'rh'] };
-    expect(isNavEntryInWorkspace(meta, 'intranet')).toBe(true);
-    expect(isNavEntryInWorkspace(meta, 'rh')).toBe(true);
-    expect(isNavEntryInWorkspace(meta, 'extranet')).toBe(false);
+describe('anciennes clés', () => {
+  it('ignore une clé `workspaces` : la visibilité relève désormais de `meta.dimensions`', () => {
+    expect(isNavEntryMeta({ ...base, workspaces: ['intranet'] })).toBe(true);
   });
 });

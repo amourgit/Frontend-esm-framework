@@ -149,16 +149,12 @@
     "packages/framework/esm-extensions/src/nav-behavior.ts": {
       "espace": 1
     },
-    "packages/framework/esm-extensions/src/nav-entry.ts": {
-      "espace": 6
-    },
     "packages/framework/esm-extensions/src/tool-window.ts": {
       "lieu": 1
     },
     "packages/framework/esm-globals/src/types.ts": {
-      "espace": 7,
-      "site": 4,
       "plugin": 1,
+      "espace": 1,
       "lieu": 1
     },
     "packages/framework/esm-integration-utils/src/i18n.ts": {

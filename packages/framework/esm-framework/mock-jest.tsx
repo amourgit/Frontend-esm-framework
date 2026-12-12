@@ -85,9 +85,7 @@ export const getNavBehavior = jest.fn();
 export {
   TOPBAR_NAV_SLOT,
   TOPBAR_SLOT,
-  NAV_ALL_WORKSPACES,
   isNavEntryMeta,
-  isNavEntryInWorkspace,
   registerVisibilityPolicy,
   invalidateVisibility,
   subscribeVisibility,

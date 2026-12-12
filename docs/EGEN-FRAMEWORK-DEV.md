@@ -161,7 +161,7 @@ Taille : **S** ≤ 0,5 j · **M** 1–2 j · **L** 3–5 j · **XL** > 5 j (à d
 
 ### B3 — Pont build → `window` : `egenTarget` · S
 - **Fichiers** : `rspack.config.js` (nouveau `egenTargetConfigDef`), `src/index.ejs`, `esm-globals/src/types.ts` (interface `Window`).
-- **Faire** : sur le modèle **exact** du pont `egenCtxConfigDef` : `Object.assign(window, {"egenTarget":"android"})` en `<script>` **avant** `initializeSpa`. Typer `egenTarget?: 'web'|'android'|'ios'` ; défaut absent ⇒ `web`.
+- **Faire** : sur le modèle du pont `egenTarget` (le pont `egenCtxConfigDef` a été supprimé avec l'ancien modèle Espace/Site) : `Object.assign(window, {"egenTarget":"android"})` en `<script>` **avant** `initializeSpa`. Typer `egenTarget?: 'web'|'android'|'ios'` ; défaut absent ⇒ `web`.
 - ✅ **Correction** : aucun test du garde-fou ne couvrait le pont d'un `egenTarget`. Le test de `egenTarget` est donc **créé** dans le shell (`tools/targets.test.ts`, liste blanche `['egenTarget']`, pas de nom sensible, valeur = la seule cible). Le pont n'est injecté qu'en natif (HTML Web identique, R2).
 - **Ne pas faire** : ajouter d'autres clés au pont sans les mettre dans la liste blanche (N3).
 
@@ -396,7 +396,7 @@ Taille : **S** ≤ 0,5 j · **M** 1–2 j · **L** 3–5 j · **XL** > 5 j (à d
 ## CHANTIER G — Sécurité
 
 ### G1 — Garde-fou des ponts `EGEN_*` → `window.*` · S
-- ✅ Liste blanche : `EGEN_CTX_ENV_TO_WINDOW_KEY` dans `rspack.config.js` ; test `env-bridge.test.ts`.
+- ✅ Liste blanche : `EGEN_CTX_ENV_TO_WINDOW_KEY` dans `rspack.config.js` ; test `env-bridge.test.ts`. *(Historique : ce pont a été supprimé avec l'ancien modèle Espace/Site, voir `docs/dimensions/SUIVI.md`.)*
 - **Faire** : ajouter un test qui **échoue** si une clé ajoutée aux ponts contient (insensible à la casse) `SECRET`, `PRIVATE`, `PASSWORD`, `TOKEN`, `API_KEY` — sauf allowlist explicite commentée (ex. `JWKS` = clés **publiques**). Appliquer à `egenTarget`.
 - ⚠️ Revue manuelle demandée du `dist/index.html` réellement déployé : aucune valeur sensible ne doit y figurer. Les valeurs viennent des `.env` : la liste blanche protège les **noms**, pas les **valeurs**.
 

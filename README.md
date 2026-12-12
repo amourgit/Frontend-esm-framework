@@ -25,6 +25,7 @@ Ce repo contient **3 familles de packages** :
 | `@egen-civitas/esm-context` | Contexte React partagé |
 | `@egen-civitas/esm-offline` | Mode hors-ligne (IndexedDB/Dexie) |
 | `@egen-civitas/esm-extensions` | Système de plugins/extensions |
+| `@egen-civitas/esm-matching` | Moteur générique de matching (règles, groupes ET/OU, actions, progression) |
 | `@egen-civitas/esm-dynamic-loading` | Chargement dynamique de modules |
 | `@egen-civitas/esm-react-utils` | Hooks React réutilisables |
 | `@egen-civitas/esm-routes` | Système de routing |

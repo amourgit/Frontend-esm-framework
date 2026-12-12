@@ -10,6 +10,7 @@ export * from '@egen-civitas/esm-expression-evaluator';
 export * from '@egen-civitas/esm-extensions';
 export * from '@egen-civitas/esm-feature-flags';
 export * from '@egen-civitas/esm-globals';
+export * from '@egen-civitas/esm-matching';
 export * from '@egen-civitas/esm-navigation';
 export * from '@egen-civitas/esm-offline';
 export * from '@egen-civitas/esm-react-utils';

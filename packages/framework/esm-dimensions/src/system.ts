@@ -9,6 +9,7 @@ import {
   type DimensionContext,
   isVisibleInContext,
   pathOf,
+  placementOf,
   resolveSelection,
   type SelectionSources,
   toContext,
@@ -22,29 +23,13 @@ import {
   readOnlyAccess,
 } from './ports.js';
 import { buildRegistry, SYSTEM_ID } from './registry.js';
+import { DEFAULT_SETTINGS, type DimensionSettings, effectiveSettings } from './settings.js';
 import { getDimensionContextStore } from './store.js';
 import type { DimensionData, Registry } from './types.js';
 
 export const VISIBILITY_POLICY_NAME = 'egen-dimensions';
 
-/** Configuration SYSTÈME (comportement du moteur), distincte des données métier. Tout est surchargeable. */
-export interface DimensionSettings extends VisibilityOptions {
-  /** Nom affiché du template et de l'instance système. */
-  defaultName: string;
-  urlSync: boolean;
-  remember: boolean;
-  /** Verrouille toute écriture d'administration. */
-  locked: boolean;
-}
-
-export const DEFAULT_SETTINGS: DimensionSettings = {
-  defaultName: 'Default',
-  undeclared: 'default',
-  defaultScope: 'subtree',
-  urlSync: true,
-  remember: true,
-  locked: false,
-};
+export { DEFAULT_SETTINGS, type DimensionSettings } from './settings.js';
 
 export interface DimensionSources {
   preset?: DimensionData | null;
@@ -67,13 +52,16 @@ export interface DimensionSystem {
   execute(command: Command): Promise<CommandResult>;
   /** Remplace les couches de configuration (rechargement à chaud). */
   setSources(sources: DimensionSources): void;
+  /** Remplace la base des réglages (code du consommateur) ; l'administration garde la priorité. */
   setSettings(settings: Partial<DimensionSettings>): void;
+  /** Réglages effectifs du moteur. */
+  getSettings(): DimensionSettings;
   getRegistry(): Registry;
 }
 
 export function createDimensionSystem(options: DimensionSystemOptions = {}): DimensionSystem {
   let sources = options.sources ?? {};
-  let settings: DimensionSettings = { ...DEFAULT_SETTINGS, ...options.settings };
+  let baseSettings: Partial<DimensionSettings> = { ...options.settings };
   let admin: DimensionData = {};
   const ports: DimensionPorts = {
     url: browserUrlPort(),
@@ -84,8 +72,14 @@ export function createDimensionSystem(options: DimensionSystemOptions = {}): Dim
   };
   const store = getDimensionContextStore();
   const base = () => [sources.preset, sources.config];
-  const build = () => buildRegistry([...base(), admin], { defaultName: settings.defaultName });
+  // Le nom par défaut dépend des réglages, eux-mêmes lus dans les couches : on lit d'abord sans nom, puis on le résout.
+  const build = () => {
+    const first = buildRegistry([...base(), admin]);
+    const name = effectiveSettings(baseSettings, first.settings).defaultName;
+    return name === DEFAULT_SETTINGS.defaultName ? first : buildRegistry([...base(), admin], { defaultName: name });
+  };
   let registry = build();
+  let settings = effectiveSettings(baseSettings, registry.settings);
   let cleanups: Array<() => void> = [];
   let started = false;
   let queue: Promise<unknown> = Promise.resolve();
@@ -94,7 +88,7 @@ export function createDimensionSystem(options: DimensionSystemOptions = {}): Dim
   const fromUrl = () => (settings.urlSync ? ports.url.read(templateIds()) : {});
 
   function publish(selectionSources: SelectionSources): void {
-    const next = toContext(registry, selectionSources);
+    const next = toContext(registry, selectionSources, settings as unknown as Record<string, unknown>);
     if (ports.resolveSelection) next.selection = ports.resolveSelection(next, selectionSources);
     if (settings.urlSync) ports.url.write(next.selection, templateIds());
     if (JSON.stringify(store.getState()) === JSON.stringify(next)) return;
@@ -108,18 +102,19 @@ export function createDimensionSystem(options: DimensionSystemOptions = {}): Dim
 
   function rebuild(): void {
     registry = build();
-    if (started) publish([store.getState().selection]);
+    settings = effectiveSettings(baseSettings, registry.settings);
+    if (started) {
+      publish([store.getState().selection]);
+      // Un réglage peut changer le verdict sans changer le contexte (ex. politique des contributions sans placement).
+      invalidateVisibility();
+    }
   }
 
   function isVisible(contribution: Contribution): boolean {
     const context = store.getState();
     const standard = () => {
-      const override = context.assignments[`${contribution.moduleName}/${contribution.name}`];
-      const declaration = override ?? {
-        dimensions: contribution.meta?.dimensions,
-        scope: contribution.meta?.dimensionScope,
-      };
-      return isVisibleInContext(declaration, context, settings);
+      const placement = placementOf(context, contribution, settings.declarations);
+      return isVisibleInContext(placement, context, settings);
     };
     return options.isVisible ? options.isVisible(contribution, context, standard) : standard();
   }
@@ -134,6 +129,7 @@ export function createDimensionSystem(options: DimensionSystemOptions = {}): Dim
         console.warn('Dimensions: persisted data could not be loaded', error);
       }
       registry = build();
+      settings = effectiveSettings(baseSettings, registry.settings);
       registry.issues.forEach((issue) => console.warn('Dimensions:', issue.code, issue.target, issue.detail ?? ''));
       publish([fromUrl(), settings.remember ? ports.memory.read() : {}]);
       remember();
@@ -199,10 +195,11 @@ export function createDimensionSystem(options: DimensionSystemOptions = {}): Dim
     },
 
     setSettings(next) {
-      settings = { ...settings, ...next };
+      baseSettings = { ...baseSettings, ...next };
       rebuild();
-      if (started) invalidateVisibility();
     },
+
+    getSettings: () => settings,
 
     getRegistry: () => registry,
   };

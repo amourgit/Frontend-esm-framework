@@ -63,7 +63,11 @@ export interface Instance {
   enabled?: boolean;
 }
 
-/** Remplace, pour une contribution (`module/nom`), les instances déclarées par l'app. */
+/**
+ * Placement d'une app ou d'une contribution, décidé par l'administration (une app ne connaît jamais les identifiants des
+ * instances). `contribution` vaut le nom du module (toute l'app) ou `module/nom` (une contribution, prioritaire).
+ * Sans placement, l'app est dans la dimension par défaut.
+ */
 export interface Assignment {
   contribution: string;
   dimensions: string[];
@@ -77,6 +81,8 @@ export interface DimensionData {
   assignments?: Assignment[];
   /** Instance par défaut de chaque template. */
   defaults?: Record<string, string>;
+  /** Réglages du moteur et de son consommateur (voir `DimensionSettings`) ; une couche plus haute remplace clé par clé. */
+  settings?: Record<string, unknown>;
   /** Éléments d'une couche inférieure retirés par celle-ci. */
   removed?: { templates?: string[]; instances?: string[]; assignments?: string[] };
 }
@@ -107,5 +113,6 @@ export interface Registry {
   instances: EffectiveInstance[];
   assignments: Assignment[];
   defaults: Record<string, string>;
+  settings: Record<string, unknown>;
   issues: Issue[];
 }

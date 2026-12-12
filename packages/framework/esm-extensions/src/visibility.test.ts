@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type Contribution,
   explainVisibility,
+  getKnownContributions,
   isContributionVisible,
+  noteContribution,
   registerVisibilityPolicy,
+  subscribeContributions,
   subscribeVisibility,
 } from './visibility.js';
 
@@ -48,5 +51,17 @@ describe('pipeline de visibilité', () => {
     undo.push(subscribeVisibility(listener));
     register({ name: 'p', isVisible: () => true })();
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('retient chaque contribution connue, visible ou non, une seule fois', () => {
+    const listener = vi.fn();
+    undo.push(subscribeContributions(listener));
+    const hidden: Contribution = { kind: 'page', name: 'p-inventaire', moduleName: 'm-inventaire' };
+    register({ name: 'non', isVisible: () => false });
+    noteContribution(hidden);
+    noteContribution(hidden);
+    isContributionVisible(hidden);
+    expect(getKnownContributions().filter((c) => c.name === 'p-inventaire')).toHaveLength(1);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

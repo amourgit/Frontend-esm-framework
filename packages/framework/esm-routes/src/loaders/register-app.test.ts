@@ -11,7 +11,11 @@ vi.mock('single-spa', () => ({
   pathToActiveWhen: vi.fn(),
   triggerAppChange: vi.fn(),
 }));
-vi.mock('@egen-civitas/esm-extensions', () => ({ isContributionVisible: () => true, subscribeVisibility: vi.fn() }));
+vi.mock('@egen-civitas/esm-extensions', () => ({
+  isContributionVisible: () => true,
+  noteContribution: vi.fn(),
+  subscribeVisibility: vi.fn(),
+}));
 vi.mock('./components', () => ({
   tryRegisterExtension: vi.fn(),
   tryRegisterFeatureFlag: vi.fn(),

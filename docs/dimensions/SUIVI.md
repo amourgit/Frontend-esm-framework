@@ -19,6 +19,9 @@ Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque éta
 - [x] C6 Retrait des types `Window.egenCtx*`, du préfixe `EGEN_CTX_`, de `workspaces`, `NAV_ALL_WORKSPACES` et `isNavEntryInWorkspace` (changement cassant : versions majeures)
 
 ## Décisions
+- 2026-12-11 — Les apps ne déclarent AUCUNE dimension (elles ne connaissent pas les identifiants). Placement par défaut : la dimension
+  par défaut ; seule l'administration déplace une app (affectation par app ou par contribution). `declarations` : faux par défaut.
+- 2026-12-11 — Réglages modifiables à chaud (`updateSettings`) ; le socle d'infrastructure est une couche `preset` d'affectations « partout ».
 - 2026-12-09 — Hiérarchie : tout template peut être parent (la règle « le parent d'une cascade est figé » est levée,
   elle interdisait Pays → Région → Ville).
 - 2026-12-09 — Plus d'interrupteur `EGEN_CTX_MODE` : le défaut système rend le moteur neutre sans configuration.
@@ -27,6 +30,8 @@ Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque éta
 - 2026-12-09 — Désactiver ou supprimer l'instance par défaut est refusé : désigner d'abord un autre défaut.
 
 ## À faire ensuite
+- [ ] P1 Core : écran « Applications » (placer une app ou une contribution), réglages modifiables, socle d'infrastructure, suppression de `meta.dimensions`
+      dans les routes (dépend de la publication du framework).
 - [ ] S1 Adaptateur de persistance SERVEUR (port `persistence`) : les changements d'administration ne sont aujourd'hui conservés
       qu'en mémoire ou dans le navigateur ; le bloc « Appliquer à tous » de l'onglet Réglages est le contournement. Dépend d'une API.
 - [ ] S2 Alimenter les affectations depuis le Registre des plugins (ADR-25, D2).

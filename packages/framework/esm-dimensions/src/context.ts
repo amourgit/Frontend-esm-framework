@@ -31,6 +31,8 @@ export interface DimensionContext {
   selection: Record<string, string>;
   defaults: Record<string, string>;
   assignments: Record<string, Assignment>;
+  /** Réglages effectifs (moteur et consommateur) : l'interface les lit ici et suit les changements à chaud. */
+  settings: Record<string, unknown>;
 }
 
 export const EMPTY_CONTEXT: DimensionContext = {
@@ -41,6 +43,7 @@ export const EMPTY_CONTEXT: DimensionContext = {
   selection: {},
   defaults: {},
   assignments: {},
+  settings: {},
 };
 
 type Linked = { id: string; parentId: string | null };
@@ -95,7 +98,11 @@ export function resolveSelection(
   return selection;
 }
 
-export function toContext(registry: Registry, sources: SelectionSources): DimensionContext {
+export function toContext(
+  registry: Registry,
+  sources: SelectionSources,
+  settings: Record<string, unknown> = {},
+): DimensionContext {
   const base = {
     templates: registry.templates.map((t) => {
       const display = t.versions.filter((v) => v.status === 'published').at(-1)?.spec.display;
@@ -124,6 +131,7 @@ export function toContext(registry: Registry, sources: SelectionSources): Dimens
     ...base,
     selection: resolveSelection(base, sources),
     assignments: Object.fromEntries(registry.assignments.map((a) => [a.contribution, a])),
+    settings: { ...registry.settings, ...settings },
   };
 }
 
@@ -136,6 +144,39 @@ export interface VisibilityOptions {
 export interface Declaration {
   dimensions?: unknown;
   scope?: unknown;
+}
+
+export interface ContributionRef {
+  moduleName: string;
+  name: string;
+  meta?: Readonly<Record<string, unknown>>;
+}
+
+export interface Placement extends Declaration {
+  /**
+   * D'où vient le placement : `contribution` (affectation précise), `module` (toute l'app), `declaration` (déclaré par
+   * l'app, si l'administration l'accepte) ou `default` (aucun placement : dimension par défaut).
+   */
+  source: 'contribution' | 'module' | 'declaration' | 'default';
+}
+
+/**
+ * Le placement d'une contribution. Seule l'administration place : affectation précise, puis affectation de l'app.
+ * La déclaration de l'app (`meta.dimensions`) n'est lue que si le réglage `declarations` est actif.
+ */
+export function placementOf(
+  context: Pick<DimensionContext, 'assignments'>,
+  contribution: ContributionRef,
+  honorDeclarations: boolean,
+): Placement {
+  const exact = context.assignments[`${contribution.moduleName}/${contribution.name}`];
+  if (exact) return { source: 'contribution', dimensions: exact.dimensions, scope: exact.scope };
+  const app = context.assignments[contribution.moduleName];
+  if (app) return { source: 'module', dimensions: app.dimensions, scope: app.scope };
+  if (honorDeclarations && Array.isArray(contribution.meta?.dimensions)) {
+    return { source: 'declaration', dimensions: contribution.meta?.dimensions, scope: contribution.meta?.dimensionScope };
+  }
+  return { source: 'default' };
 }
 
 export function isVisibleInContext(

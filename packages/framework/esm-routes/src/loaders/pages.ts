@@ -1,5 +1,5 @@
 import { type ActivityFn, pathToActiveWhen, registerApplication, triggerAppChange } from 'single-spa';
-import { isContributionVisible, subscribeVisibility } from '@egen-civitas/esm-extensions';
+import { isContributionVisible, noteContribution, subscribeVisibility } from '@egen-civitas/esm-extensions';
 import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { registerModuleWithConfigSystem } from '@egen-civitas/esm-config';
 import { setModuleAliases } from './module-aliases.js';
@@ -128,6 +128,17 @@ export function registerApp(appName: string, routes: EgenAppRoutes, aliases: Rea
     const availableWorkspaceGroups2 = routes.workspaceGroups2 ?? [];
     const availableWorkspaceWindows2 = routes.workspaceWindows2 ?? [];
     const availableWorkspaces2 = routes.workspaces2 ?? [];
+
+    // Inventaire : toute contribution de l'app est connue dès l'enregistrement, même si elle est masquée.
+    routes.pages?.forEach((p) => {
+      if (p && typeof p === 'object' && p.component) {
+        noteContribution({ kind: 'page', name: p.component, moduleName: appName, meta: p.meta });
+      }
+    });
+    availableExtensions.forEach((e) =>
+      noteContribution({ kind: 'extension', name: e.name, moduleName: appName, slotName: e.slot, meta: e.meta }),
+    );
+    availableModals.forEach((m) => noteContribution({ kind: 'modal', name: m.name, moduleName: appName, meta: m.meta }));
 
     routes.pages?.forEach((p) => {
       if (

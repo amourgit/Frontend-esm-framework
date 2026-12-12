@@ -2,6 +2,7 @@
 // Commandes d'administration. Pures : elles produisent la nouvelle couche `admin` ; une seule validation, celle du registre.
 import type { AccessPort } from './ports.js';
 import { buildRegistry, compareVersions, SYSTEM_ID, VERSION_PATTERN } from './registry.js';
+import { checkSettings } from './settings.js';
 import type {
   Assignment,
   DimensionData,
@@ -27,7 +28,9 @@ export type Command =
   | { type: 'deleteInstance'; id: string }
   | { type: 'setDefault'; templateId: string; instanceId: string }
   | { type: 'setAssignment'; assignment: Assignment }
-  | { type: 'removeAssignment'; contribution: string };
+  | { type: 'removeAssignment'; contribution: string }
+  /** Change des réglages ; une valeur `null` retire la clé (retour à la couche inférieure). `locked` est refusé. */
+  | { type: 'updateSettings'; patch: Record<string, unknown> };
 
 export type CommandError =
   | 'LOCKED'
@@ -54,7 +57,10 @@ export interface CommandEnvironment {
 }
 
 class Refusal {
-  constructor(readonly error: CommandError) {}
+  constructor(
+    readonly error: CommandError,
+    readonly issues?: Issue[],
+  ) {}
 }
 
 const upsert = <T>(items: T[] | undefined, key: (item: T) => string, item: T): T[] => [
@@ -172,7 +178,18 @@ function transform(command: Command, env: CommandEnvironment, registry: Registry
     }
     case 'setAssignment': {
       if (!access.can('modify')) throw new Refusal('FORBIDDEN');
-      const { contribution } = command.assignment;
+      const { contribution, dimensions } = command.assignment;
+      if (typeof contribution !== 'string' || !contribution.trim() || !Array.isArray(dimensions) || dimensions.length === 0)
+        throw new Refusal('VALIDATION', [{ code: 'INVALID_ASSIGNMENT', target: String(contribution) }]);
+      // `*` (partout) et `default` (dimension par défaut) sont toujours admis ; le reste doit désigner une instance existante.
+      const unknown = dimensions.filter(
+        (id) => id !== '*' && id !== SYSTEM_ID && !registry.instances.some((i) => i.id === id),
+      );
+      if (unknown.length)
+        throw new Refusal(
+          'VALIDATION',
+          unknown.map((id) => ({ code: 'UNKNOWN_INSTANCE', target: `assignment:${contribution}`, detail: id })),
+        );
       return {
         ...admin,
         assignments: upsert(admin.assignments, (a) => a.contribution, command.assignment),
@@ -186,6 +203,18 @@ function transform(command: Command, env: CommandEnvironment, registry: Registry
         assignments: (admin.assignments ?? []).filter((a) => a.contribution !== command.contribution),
         removed: { ...admin.removed, assignments: adding(admin.removed?.assignments, command.contribution) },
       };
+    }
+    case 'updateSettings': {
+      if (!access.can('modify')) throw new Refusal('FORBIDDEN');
+      const refused = checkSettings(command.patch);
+      if (refused.length)
+        throw new Refusal(
+          'VALIDATION',
+          refused.map((key) => ({ code: 'INVALID_SETTING', target: 'settings', detail: key })),
+        );
+      const next: Record<string, unknown> = { ...admin.settings, ...command.patch };
+      Object.keys(next).forEach((key) => next[key] === null && delete next[key]);
+      return { ...admin, settings: next };
     }
     default:
       throw new Refusal('VALIDATION');
@@ -205,7 +234,7 @@ export function applyCommand(command: Command, env: CommandEnvironment): Command
     const issues = build(data).issues.filter((i) => !known.has(issueKey(i)));
     return issues.length ? { ok: false, error: 'VALIDATION', issues } : { ok: true, data };
   } catch (error) {
-    if (error instanceof Refusal) return { ok: false, error: error.error };
+    if (error instanceof Refusal) return { ok: false, error: error.error, issues: error.issues };
     return { ok: false, error: 'VALIDATION' };
   }
 }

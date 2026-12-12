@@ -72,11 +72,12 @@ interface Merged {
   instances: Map<string, Instance>;
   assignments: Map<string, Assignment>;
   defaults: Map<string, string>;
+  settings: Map<string, unknown>;
 }
 
 /** Les couches vont de la plus basse à la plus haute. Une version publiée est immuable (seul son statut évolue). */
 function merge(layers: Array<DimensionData | null | undefined>, issues: Issue[]): Merged {
-  const merged: Merged = { templates: new Map(), instances: new Map(), assignments: new Map(), defaults: new Map() };
+  const merged: Merged = { templates: new Map(), instances: new Map(), assignments: new Map(), defaults: new Map(), settings: new Map() };
   for (const layer of layers) {
     if (!layer || typeof layer !== 'object') continue;
     list(layer.removed?.templates).forEach((id) => merged.templates.delete(id));
@@ -100,6 +101,9 @@ function merge(layers: Array<DimensionData | null | undefined>, issues: Issue[])
     list(layer.instances).forEach((instance) => merged.instances.set(instance.id, instance));
     list(layer.assignments).forEach((a) => merged.assignments.set(a.contribution, a));
     Object.entries(layer.defaults ?? {}).forEach(([template, id]) => merged.defaults.set(template, id));
+    Object.entries(layer.settings ?? {}).forEach(([key, value]) => {
+      if (!FORBIDDEN_KEYS.has(key)) merged.settings.set(key, value);
+    });
   }
   return merged;
 }
@@ -299,5 +303,5 @@ export function buildRegistry(
     }
     if (chosen) defaults[template.id] = chosen.id;
   }
-  return { templates: ordered, instances, assignments: Array.from(merged.assignments.values()), defaults, issues };
+  return { templates: ordered, instances, assignments: Array.from(merged.assignments.values()), defaults, settings: Object.fromEntries(merged.settings), issues };
 }

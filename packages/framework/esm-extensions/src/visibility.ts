@@ -34,6 +34,8 @@ export interface VisibilityVerdict {
 }
 
 const policies = new Map<string, VisibilityPolicy>();
+const known = new Map<string, Contribution>();
+const knownListeners = new Set<() => void>();
 const listeners = new Set<() => void>();
 const reported = new Set<string>();
 
@@ -82,7 +84,30 @@ export function registerVisibilityPolicy(policy: VisibilityPolicy): () => void {
   };
 }
 
+/**
+ * Inventaire : le framework retient chaque contribution qu'il connaît (app enregistrée ou évaluée), visible ou non, pour que
+ * une administration puisse les lister et les placer. Une extension attachée à plusieurs slots n'apparaît qu'une fois.
+ */
+export function noteContribution(contribution: Contribution): void {
+  const key = `${contribution.kind}|${contribution.moduleName}|${contribution.name}`;
+  if (known.has(key)) return;
+  known.set(key, contribution);
+  knownListeners.forEach((listener) => listener());
+}
+
+export function getKnownContributions(): Contribution[] {
+  return Array.from(known.values());
+}
+
+export function subscribeContributions(listener: () => void): () => void {
+  knownListeners.add(listener);
+  return () => {
+    knownListeners.delete(listener);
+  };
+}
+
 export function isContributionVisible(contribution: Contribution): boolean {
+  noteContribution(contribution);
   return ordered().every((policy) => accepts(policy, contribution));
 }
 

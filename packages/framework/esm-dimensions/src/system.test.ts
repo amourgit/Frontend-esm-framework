@@ -118,8 +118,8 @@ describe('contexte et visibilité', () => {
     expect(system.select('units', 'unknown')).toBe(false);
   });
 
-  it('filtre par instance, avec portée, et rattache le non déclaré au défaut', async () => {
-    await start();
+  it('honore les déclarations des apps quand le réglage est actif, avec portée', async () => {
+    await start({ settings: { declarations: true } });
     system.select('units', 'lab');
     expect(isContributionVisible(contribution(['hub']))).toBe(true);
     expect(isContributionVisible(contribution(['hub'], 'self'))).toBe(false);
@@ -132,7 +132,7 @@ describe('contexte et visibilité', () => {
   });
 
   it('laisse le consommateur surcharger la règle', async () => {
-    await start({ isVisible: (_c, _context, fallback) => !fallback() });
+    await start({ settings: { declarations: true }, isVisible: (_c, _context, fallback) => !fallback() });
     expect(isContributionVisible(contribution(['*']))).toBe(false);
   });
 });
@@ -184,5 +184,83 @@ describe('administration', () => {
     await start({ ports: { access: allow, persistence } });
     expect(await system.execute(create)).toMatchObject({ error: 'PERSIST_FAILED' });
     expect(system.select('zones', 'east')).toBe(false);
+  });
+});
+
+const named = (moduleName: string, name: string) => ({ kind: 'extension' as const, name, moduleName });
+
+describe('placement par l’administration', () => {
+  const allow = { can: () => true };
+
+  it('une app ne se place pas elle-même : sa déclaration est ignorée par défaut', async () => {
+    await start();
+    expect(isContributionVisible(contribution(['south']))).toBe(true); // dans le défaut, comme toute app non placée
+    system.select('zones', 'south');
+    expect(isContributionVisible(contribution(['south']))).toBe(false);
+    expect(system.getSettings().declarations).toBe(false);
+  });
+
+  it('place une app entière, puis une contribution précise qui prime', async () => {
+    await start({
+      sources: {
+        config: {
+          ...config,
+          assignments: [
+            { contribution: 'app', dimensions: ['south'] },
+            { contribution: 'app/special', dimensions: ['*'] },
+          ],
+        },
+      },
+    });
+    expect(isContributionVisible(named('app', 'page'))).toBe(false);
+    expect(isContributionVisible(named('app', 'special'))).toBe(true);
+    system.select('zones', 'south');
+    expect(isContributionVisible(named('app', 'page'))).toBe(true);
+    expect(isContributionVisible(named('other', 'page'))).toBe(false);
+  });
+
+  it('déplace une app à chaud par l’administration, sans recharger', async () => {
+    await start({ ports: { access: allow } });
+    expect(isContributionVisible(named('app', 'page'))).toBe(true);
+    expect((await system.execute({ type: 'setAssignment', assignment: { contribution: 'app', dimensions: ['south'] } })).ok).toBe(true);
+    expect(isContributionVisible(named('app', 'page'))).toBe(false);
+    expect((await system.execute({ type: 'removeAssignment', contribution: 'app' })).ok).toBe(true);
+    expect(isContributionVisible(named('app', 'page'))).toBe(true);
+  });
+
+  it('refuse un placement vers une instance inconnue', async () => {
+    await start({ ports: { access: allow } });
+    const result = await system.execute({ type: 'setAssignment', assignment: { contribution: 'app', dimensions: ['ghost'] } });
+    expect(result).toMatchObject({ ok: false, error: 'VALIDATION', issues: [{ code: 'UNKNOWN_INSTANCE', detail: 'ghost' }] });
+  });
+});
+
+describe('réglages à chaud', () => {
+  const allow = { can: () => true };
+
+  it('change la politique des contributions sans placement et recalcule aussitôt', async () => {
+    await start({ ports: { access: allow } });
+    system.select('zones', 'south');
+    expect(isContributionVisible(named('app', 'page'))).toBe(false);
+    expect((await system.execute({ type: 'updateSettings', patch: { undeclared: 'everywhere' } })).ok).toBe(true);
+    expect(isContributionVisible(named('app', 'page'))).toBe(true);
+    expect(getDimensionContextStore().getState().settings.undeclared).toBe('everywhere');
+    expect((await system.execute({ type: 'updateSettings', patch: { undeclared: null } })).ok).toBe(true);
+    expect(isContributionVisible(named('app', 'page'))).toBe(false);
+  });
+
+  it('refuse un réglage invalide, ou `locked`, et sans droit', async () => {
+    await start({ ports: { access: allow } });
+    expect(await system.execute({ type: 'updateSettings', patch: { undeclared: 'nope' } })).toMatchObject({ error: 'VALIDATION' });
+    expect(await system.execute({ type: 'updateSettings', patch: { locked: true } })).toMatchObject({ error: 'VALIDATION' });
+    system.stop();
+    await start();
+    expect(await system.execute({ type: 'updateSettings', patch: { remember: false } })).toMatchObject({ error: 'FORBIDDEN' });
+  });
+
+  it('transporte aussi les réglages du consommateur', async () => {
+    await start({ ports: { access: allow } });
+    await system.execute({ type: 'updateSettings', patch: { showSelectors: false } });
+    expect(getDimensionContextStore().getState().settings.showSelectors).toBe(false);
   });
 });

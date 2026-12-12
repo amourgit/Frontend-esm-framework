@@ -24,11 +24,15 @@ Remplace TOUT le modèle précédent « Espace / Site » (Core : `docs/architect
    template parent. Le « rattachement hiérarchique » d'une instance est le premier ancêtre du template parent.
 6. **Contexte actif** : pour chaque template (dans l'ordre calculé) : candidats URL > courant > mémoire > défaut >
    premier ; seuls les candidats rattachés à l'instance active du template parent sont valides.
-7. **Visibilité d'une contribution** (`meta.dimensions`, liste d'identifiants d'INSTANCES, jamais de templates) :
-   - `*` : partout ;
+7. **Placement : décidé par l'administration, jamais par les apps.** Une app ne connaît pas les identifiants des instances
+   (elles n'existent pas encore quand elle est écrite) : elle ne déclare RIEN. Toute app est placée automatiquement dans la
+   **dimension par défaut** ; seule l'administration la déplace, à chaud, par une **affectation** :
+   - la clé est le nom de l'app (`@egen/esm-home-app`, toute l'app) ou `module/nom` (une contribution, prioritaire) ;
+   - la valeur est une liste d'identifiants d'INSTANCES (`*` : partout) ;
    - plusieurs instances d'un même template : OU ; plusieurs templates : ET ;
    - portée `subtree` (défaut) : visible aussi dans les descendants ; `self` : l'instance exacte ;
-   - **non déclarée** : rattachée aux instances par défaut des templates RACINES (politique réglable).
+   - sans affectation : dimension par défaut (réglage `undeclared`) ;
+   - `meta.dimensions` écrit par une app n'est lu que si l'administration active le réglage `declarations` (faux par défaut).
 8. **Défaut système** : le template `default` et son instance `default` existent toujours. Le système ne peut donc
    pas planter faute de configuration, et le branchement complet est testable sans rien configurer. Dès qu'une
    organisation définit ses propres templates racines avec des instances, le défaut système s'efface.
@@ -42,6 +46,11 @@ Remplace TOUT le modèle précédent « Espace / Site » (Core : `docs/architect
   haute : `system < preset < config < persisted < admin`.
 - **Système** (comportement du moteur) : réglages (`settings`) et **ports** remplaçables par le consommateur : URL,
   mémoire, persistance, résolution du contexte, règle de visibilité, contrôle des droits.
+  Les réglages se changent **à chaud** par la commande `updateSettings` (couche `admin`, qui prime sur la configuration ;
+  `null` retire la clé). Seuls `locked` (verrou) et ce que le déploiement fixe (privilège, stockage) ne se changent pas à chaud.
+- **Socle d'infrastructure** : le consommateur fournit une couche `preset` qui place « partout » (`*`) ce qui ne doit jamais
+  disparaître (barre du haut, connexion, page introuvable…). C'est une affectation comme une autre : l'administration la voit
+  et peut la changer.
 
 ## 4. Qui fait quoi, dans quel ordre
 
@@ -55,5 +64,6 @@ Admin: execute(commande) → droits → verrou → nouvelle couche `admin` → p
 ```
 
 Exemple de bout en bout : l'administrateur publie `spaces@1.0.0` (flat) et `sites@1.0.0` (tree, parent `spaces`),
-crée « Europe », puis « Paris » sous « Europe ». L'app RH déclare `meta.dimensions: ["paris"]`. Contexte
+crée « Europe », puis « Paris » sous « Europe ». L'administrateur place l'app RH dans « Paris » (affectation). Contexte
 { Europe, Paris } : l'app est montée. L'utilisateur choisit « Berlin » : elle est démontée, sans code dans l'app.
+Une app non placée reste dans la dimension par défaut.

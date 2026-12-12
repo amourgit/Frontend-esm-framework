@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-dimensions",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MPL-2.0",
   "description": "Moteur générique de dimensions : templates versionnés, instances, hiérarchie, contexte actif et visibilité",
   "type": "module",
@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@egen-civitas/esm-extensions": "^3.1.0",
-    "@egen-civitas/esm-globals": "^4.0.0",
+    "@egen-civitas/esm-globals": "^4.1.0",
     "@egen-civitas/esm-runtime-config": "^0.5.0",
     "@egen-civitas/esm-state": "^1.0.6",
     "@egen-civitas/esm-utils": "^2.0.3",

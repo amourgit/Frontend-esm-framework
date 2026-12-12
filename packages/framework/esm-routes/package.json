@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-routes",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "license": "MPL-2.0",
   "description": "Utilities for working with the routes registry",
   "type": "module",
@@ -57,7 +57,7 @@
     "@egen-civitas/esm-dynamic-loading": "^2.2.4",
     "@egen-civitas/esm-extensions": "^3.1.0",
     "@egen-civitas/esm-feature-flags": "^1.0.6",
-    "@egen-civitas/esm-globals": "^4.0.0",
+    "@egen-civitas/esm-globals": "^4.1.0",
     "@egen-civitas/esm-runtime-config": ">=0.5.0 <1.0.0",
     "@egen-civitas/esm-utils": "^2.0.3",
     "single-spa": "6.x"
@@ -67,7 +67,7 @@
     "@egen-civitas/esm-dynamic-loading": "^2.2.4",
     "@egen-civitas/esm-extensions": "^3.1.0",
     "@egen-civitas/esm-feature-flags": "^1.0.6",
-    "@egen-civitas/esm-globals": "^4.0.0",
+    "@egen-civitas/esm-globals": "^4.1.0",
     "@egen-civitas/esm-runtime-config": "^0.5.0",
     "@egen-civitas/esm-utils": "^2.0.3",
     "@swc/cli": "0.8.1",

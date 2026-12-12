@@ -1,5 +1,18 @@
 # @egen-civitas/esm-framework
 
+## 9.3.0
+
+### Minor Changes
+
+- 2278bc5: Nouveau moteur générique de matching : règles typées, groupes ET/OU imbriqués, catégories, progression en temps réel, actions contrôlées et hooks React.
+
+### Patch Changes
+
+- Updated dependencies [95e5bc6]
+- Updated dependencies [2278bc5]
+  - @egen-civitas/esm-dimensions@0.3.1
+  - @egen-civitas/esm-matching@0.1.0
+
 ## 9.2.0
 
 ### Minor Changes

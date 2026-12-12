@@ -1,5 +1,11 @@
 # @egen-civitas/esm-dimensions
 
+## 0.3.1
+
+### Patch Changes
+
+- 95e5bc6: La racine du SPA est lue par `getFrameworkConfig()` (règle FW-22) et non plus directement sur `window.spaBase`.
+
 ## 0.3.0
 
 ### Minor Changes

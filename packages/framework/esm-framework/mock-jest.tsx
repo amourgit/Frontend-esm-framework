@@ -99,6 +99,9 @@ export * from '@egen-civitas/esm-dimensions';
 /* esm-matching : logique pure, la vraie implémentation sert aux tests */
 export * from '@egen-civitas/esm-matching';
 
+/* esm-regions : la vraie implémentation sert aux tests */
+export * from '@egen-civitas/esm-regions';
+
 /* esm-utils */
 export {
   getDefaultsFromConfigSchema,

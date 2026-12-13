@@ -1,0 +1,74 @@
+import React, { useLayoutEffect, useRef } from 'react';
+import { sameTarget, type Target } from '../editor.js';
+import { toStyle } from '../styles.js';
+import type { TreeNode } from '../types.js';
+import { useRegions } from './context.js';
+
+function useMarks(target: Target) {
+  const { ui, state } = useRegions();
+  if (!state.draft) return {};
+  return {
+    'data-selected': ui.selection.some((s) => sameTarget(s, target)) || undefined,
+    'data-hovered': sameTarget(ui.hover, target) || undefined,
+  };
+}
+
+const ElementAnchor: React.FC<{ node: TreeNode; placed: boolean }> = ({ node, placed }) => {
+  const { host } = useRegions();
+  const ref = useRef<HTMLDivElement>(null);
+  const marks = useMarks({ kind: 'element', id: node.id });
+  useLayoutEffect(() => {
+    const element = host(node.id);
+    if (ref.current && element.parentElement !== ref.current) ref.current.appendChild(element);
+  });
+  return <div ref={ref} data-element-id={node.id} style={toStyle(node.settings, placed)} {...marks} />;
+};
+
+const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = false }) => {
+  const { device, state } = useRegions();
+  const marks = useMarks({ kind: 'region', id: node.id });
+  const { behavior, layout } = node.settings;
+  const free = layout?.mode === 'free' || layout?.mode === 'absolute';
+  // En édition, rien n'est replié : tout doit rester atteignable.
+  const collapsed =
+    !state.draft && (behavior?.collapse === 'always' || (behavior?.collapse === 'mobile' && device === 'mobile'));
+  const children = node.children.map((child) =>
+    child.kind === 'region' ? (
+      <Node key={child.id} node={child} placed={free} />
+    ) : (
+      <ElementAnchor key={child.id} node={child} placed={free} />
+    ),
+  );
+  return (
+    <div data-region-id={node.id} aria-label={node.settings.name} style={toStyle(node.settings, placed)} {...marks}>
+      {collapsed ? (
+        <details>
+          <summary aria-label={node.settings.name ?? 'Menu'}>…</summary>
+          {children}
+        </details>
+      ) : (
+        children
+      )}
+    </div>
+  );
+};
+
+/** Affiche une région et tout ce qu'elle contient. `fallback` : tant qu'elle n'existe pas. */
+export const Region: React.FC<{ id: string; fallback?: React.ReactNode }> = ({ id, fallback = null }) => {
+  const node = useRegions().tree.index.get(`region:${id}`);
+  return node ? <Node node={node} /> : <>{fallback}</>;
+};
+
+/**
+ * Les régions sans parent d'un préfixe (ex. les niveaux d'une barre posée dans un conteneur classique).
+ * Une vue, pas un type : une région créée ou éphémère y apparaît d'elle-même.
+ */
+export const RegionGroup: React.FC<{ prefix: string }> = ({ prefix }) => (
+  <>
+    {useRegions()
+      .tree.roots.filter((node) => node.id.startsWith(prefix))
+      .map((node) => (
+        <Node key={node.id} node={node} />
+      ))}
+  </>
+);

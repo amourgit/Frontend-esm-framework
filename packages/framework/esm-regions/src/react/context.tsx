@@ -1,0 +1,34 @@
+import { createContext, useContext, useSyncExternalStore } from 'react';
+import type { Target } from '../editor.js';
+import type { RegionSystem, RegionSystemState } from '../system.js';
+import type { ResolvedTree } from '../tree.js';
+import type { Device } from '../types.js';
+
+export interface EditorUi {
+  selection: Target[];
+  hover: Target | null;
+  /** Le raccourci de tri est maintenu. */
+  sorting: boolean;
+}
+
+export interface RegionsContextValue {
+  system: RegionSystem;
+  state: RegionSystemState;
+  tree: ResolvedTree;
+  device: Device;
+  ui: EditorUi;
+  setUi: (update: (ui: EditorUi) => EditorUi) => void;
+  /** Nœud DOM stable d'un élément : le déplacer ne le démonte pas. */
+  host: (id: string) => HTMLElement;
+}
+
+export const RegionsContext = createContext<RegionsContextValue | null>(null);
+
+export function useRegions(): RegionsContextValue {
+  const value = useContext(RegionsContext);
+  if (!value) throw new Error('`useRegions` doit être utilisé sous `<RegionsProvider>`.');
+  return value;
+}
+
+export const useRegionState = (system: RegionSystem) =>
+  useSyncExternalStore(system.store.subscribe, system.store.getState, system.store.getState);

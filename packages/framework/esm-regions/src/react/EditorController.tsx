@@ -1,0 +1,127 @@
+import React, { useEffect, useRef } from 'react';
+import { insertionIndex, isChordHeld, navigate, pickAt, select, type Direction, type Target } from '../editor.js';
+import { nodeKey } from '../tree.js';
+import { useRegions } from './context.js';
+
+const ARROWS: Record<string, Direction> = {
+  ArrowUp: 'parent',
+  ArrowDown: 'child',
+  ArrowRight: 'next',
+  ArrowLeft: 'previous',
+};
+
+// Liserés discrets, aux couleurs du thème.
+const CSS = `
+[data-region-id][data-hovered],[data-element-id][data-hovered]{outline:1px dashed var(--ring,Highlight);outline-offset:-1px}
+[data-region-id][data-selected],[data-element-id][data-selected]{outline:2px solid var(--ring,Highlight);outline-offset:-2px}
+`;
+
+/**
+ * Interactions de l'éditeur, actives seulement pendant un brouillon. Tout ce qui est marqué
+ * `data-region-editor-ui` (panneau, modal) garde son comportement normal.
+ */
+export const EditorController: React.FC<{ sortChord: string }> = ({ sortChord }) => {
+  const context = useRegions();
+  const latest = useRef(context);
+  latest.current = context;
+  const active = !!context.state.draft;
+
+  useEffect(() => {
+    if (!active) return;
+    const pressed = new Set<string>();
+    let dragged: string | null = null;
+
+    const isUi = (node: EventTarget | null) => node instanceof Element && !!node.closest('[data-region-editor-ui]');
+    const update = latest.current.setUi;
+    const syncChord = () => {
+      const sorting = isChordHeld(pressed, sortChord);
+      update((ui) => (ui.sorting === sorting ? ui : { ...ui, sorting }));
+    };
+    /** La plus proche région, à partir du pointeur, qu'un tri peut déplacer. */
+    const sortableAt = (from: Target | null): string | null => {
+      const { tree } = latest.current;
+      let node = from ? tree.index.get(nodeKey(from.kind, from.id)) : undefined;
+      while (node) {
+        const parent = node.parent ? tree.index.get(nodeKey('region', node.parent)) : undefined;
+        if (node.kind === 'region' && (!parent || parent.settings.behavior?.sortable)) return node.id;
+        node = parent;
+      }
+      return null;
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.type === 'keydown') pressed.add(event.code);
+      else pressed.delete(event.code);
+      syncChord();
+      if (event.type !== 'keydown' || isUi(event.target)) return;
+      const { ui, tree } = latest.current;
+      const current = ui.selection[ui.selection.length - 1];
+      const direction = ARROWS[event.key];
+      if (event.key === 'Escape') update((u) => ({ ...u, selection: [] }));
+      else if (direction && current) {
+        event.preventDefault();
+        update((u) => ({ ...u, selection: [navigate(tree, current, direction)] }));
+      }
+    };
+    const onBlur = () => {
+      pressed.clear();
+      dragged = null;
+      syncChord();
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      const hover = isUi(event.target) ? null : pickAt(event.target);
+      update((ui) => (ui.hover?.id === hover?.id && ui.hover?.kind === hover?.kind ? ui : { ...ui, hover }));
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = pickAt(event.target);
+      if (!target || isUi(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (latest.current.ui.sorting) dragged = sortableAt(target);
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      const id = dragged;
+      dragged = null;
+      const { tree, system } = latest.current;
+      const node = id ? tree.index.get(nodeKey('region', id)) : undefined;
+      if (!node) return;
+      const parent = node.parent ? tree.index.get(nodeKey('region', node.parent)) : undefined;
+      const siblings = (parent?.children ?? tree.roots).filter((s) => s !== node && s.kind === 'region');
+      const rects = siblings.map((s) =>
+        document.querySelector(`[data-region-id="${CSS_ESCAPE(s.id)}"]`)!.getBoundingClientRect(),
+      );
+      const horizontal = !!parent && !parent.settings.layout?.direction?.startsWith('column');
+      const at = insertionIndex(rects, { x: event.clientX, y: event.clientY }, horizontal ? 'x' : 'y');
+      const all = (parent?.children ?? tree.roots).filter((s) => s !== node);
+      const index = at < siblings.length ? all.indexOf(siblings[at]) : all.length;
+      system.execute({ type: 'move', kind: 'region', id: node.id, parent: node.parent, index });
+    };
+    const onClick = (event: MouseEvent) => {
+      const target = isUi(event.target) ? null : pickAt(event.target);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const additive = event.shiftKey || event.metaKey;
+      update((ui) => ({ ...ui, selection: select(ui.selection, target, additive) }));
+    };
+
+    const listeners: Array<[string, (event: any) => void]> = [
+      ['keydown', onKey],
+      ['keyup', onKey],
+      ['blur', onBlur],
+      ['pointermove', onPointerMove],
+      ['pointerdown', onPointerDown],
+      ['pointerup', onPointerUp],
+      ['click', onClick],
+    ];
+    listeners.forEach(([name, fn]) => window.addEventListener(name, fn, true));
+    return () => {
+      listeners.forEach(([name, fn]) => window.removeEventListener(name, fn, true));
+      update(() => ({ selection: [], hover: null, sorting: false }));
+    };
+  }, [active, sortChord]);
+
+  return active ? <style>{CSS}</style> : null;
+};
+
+const CSS_ESCAPE = (id: string) => id.replace(/["\\]/g, '\\$&');

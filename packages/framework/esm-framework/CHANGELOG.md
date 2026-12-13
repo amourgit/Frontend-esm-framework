@@ -1,5 +1,16 @@
 # @egen-civitas/esm-framework
 
+## 9.5.0
+
+### Minor Changes
+
+- 65fa40d: Moteur de régions : régions imbriquées en JSON, couches de surcharge, droits, brouillon avec conflits et historique, rendu React et interactions d'édition.
+
+### Patch Changes
+
+- Updated dependencies [65fa40d]
+  - @egen-civitas/esm-regions@0.1.0
+
 ## 9.4.1
 
 ### Patch Changes

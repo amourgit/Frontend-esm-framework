@@ -11,10 +11,10 @@ Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque éta
 - [x] M5 Mode immédiat `engine.test` (préalable à l’alignement du Core)
 
 ## Alignement du Core (après publication de M5)
-- [ ] C1 Filtres de `ui-kit` (`filter-bar`)
-- [ ] C2 Audiences (`esm-informations-app`) et annuaire
-- [ ] C3 Règles de la TopBar
-- [ ] C4 Validation des champs (`ui-kit`)
+- [x] C1 Filtres de `ui-kit` (`filter-bar`)
+- [x] C2 Audiences (`esm-informations-app`) et annuaire
+- [x] C3 Règles de la TopBar
+- [x] C4 Validation des champs (`ui-kit`)
 - Hors périmètre : outillage de build, service worker, simples contrôles d’URL et d’identifiant (aucune donnée confrontée à des configurations).
 
 ## Décisions (prises selon la règle : sécurité et fiabilité d'abord)

@@ -50,13 +50,15 @@ function testNode(node: CompiledNode, scope: EvaluationScope, signal: AbortSigna
   return applyNegation(node.negate, { outcome: verdict ?? 'skipped' });
 }
 
+/** Jamais annulé : le mode immédiat n'attend rien. */
+const signal = new AbortController().signal;
+
 export function testPlan(
   plan: Pick<RunPlan, 'categories' | 'defaults' | 'registry'>,
   input: unknown,
   context: unknown,
 ): MatchTestResult {
   const scope: EvaluationScope = { input, context, defaults: plan.defaults, limits: plan.registry.limits };
-  const { signal } = new AbortController();
   const matchers: Record<string, MatchOutcome> = {};
   const categories: Record<string, MatchOutcome> = {};
   for (const { name, config, matchers: list } of plan.categories) {

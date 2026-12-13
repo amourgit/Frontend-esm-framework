@@ -401,3 +401,14 @@ describe('mode immédiat (test)', () => {
     expect(() => engine.test({ a: 1 })).toThrow(/asynchrone/);
   });
 });
+
+describe('mode immédiat après enregistrement à chaud', () => {
+  it('tient compte des matchers ajoutés puis retirés', () => {
+    const engine = createMatchingEngine();
+    expect(engine.test({ a: 1 }).outcome).toBe('skipped');
+    const remove = engine.register(one(yes));
+    expect(engine.test({ a: 1 }).outcome).toBe('matched');
+    remove();
+    expect(engine.test({ a: 1 }).outcome).toBe('skipped');
+  });
+});

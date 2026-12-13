@@ -43,7 +43,9 @@ function Formulaire({ valeurs }) {
 
   return (
     <>
-      <button disabled={isRunning} onClick={() => match(valeurs)}>Vérifier</button>
+      <button disabled={isRunning} onClick={() => match(valeurs)}>
+        Vérifier
+      </button>
       {isRunning && <button onClick={cancel}>Annuler</button>}
       {snapshot && <progress value={snapshot.progress.ratio} />}
       {snapshot &&
@@ -65,19 +67,21 @@ Ce qui se passe avec `{ reference: ' URG-2026 ', montant: '2500' }` :
 3. Le ET est réussi : le matcher `dossier-urgent` est `matched`.
 4. Après toute l'évaluation : écriture dans le store `egen-matching:demandes`, toast, redirection.
 
+Une valeur `null` compte comme un champ absent : un opérateur `acceptsMissing` reçoit alors `undefined`.
+
 ## Référence rapide
 
-| Élément | Valeurs |
-| --- | --- |
-| Types | `unknown`, `string`, `number`, `integer`, `boolean`, `date`, `array`, `object`, `email`, `url`, `uuid`, et les vôtres (`dataTypes`) |
-| Opérateurs | `exists`, `empty`, `equals`, `oneOf`, `contains`, `containsAll`, `containsAny`, `startsWith`, `endsWith`, `regex`, `length`, `gt`, `gte`, `lt`, `lte`, `between`, `hasKeys`, et les vôtres (`operators`, synchrones ou asynchrones) |
-| Actions | `store`, `navigate`, `toast`, `notify`, `emit`, et les vôtres (`actions`) |
-| Niveaux d'actions | règle, groupe, matcher, catégorie, run (`runActions`) ; `onMatch`, `onMismatch`, `onError` |
-| Suivi temps réel | `run.subscribe` (état), `run.onEvent` (événements), `useMatching`, `useMatchSnapshot` |
-| Configurations ajoutées à chaud | `const retirer = engine.register(matcher)` |
-| Comparer deux champs | `matchRule('confirmation', 'equals', { $ref: 'motDePasse' })` |
-| Valeur venant de l'application | `{ $context: 'utilisateur.id' }` avec `engine.run(donnee, { context })` |
-| Simulation sans effet | `engine.run(donnee, { dryRun: true })` |
-| Réponse immédiate (filtrer un rendu) | `engine.test(donnee).outcome === 'matched'` |
+| Élément                              | Valeurs                                                                                                                                                                                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Types                                | `unknown`, `string`, `number`, `integer`, `boolean`, `date`, `array`, `object`, `email`, `url`, `uuid`, et les vôtres (`dataTypes`)                                                                                                 |
+| Opérateurs                           | `exists`, `empty`, `equals`, `oneOf`, `contains`, `containsAll`, `containsAny`, `startsWith`, `endsWith`, `regex`, `length`, `gt`, `gte`, `lt`, `lte`, `between`, `hasKeys`, et les vôtres (`operators`, synchrones ou asynchrones) |
+| Actions                              | `store`, `navigate`, `toast`, `notify`, `emit`, et les vôtres (`actions`)                                                                                                                                                           |
+| Niveaux d'actions                    | règle, groupe, matcher, catégorie, run (`runActions`) ; `onMatch`, `onMismatch`, `onError`                                                                                                                                          |
+| Suivi temps réel                     | `run.subscribe` (état), `run.onEvent` (événements), `useMatching`, `useMatchSnapshot`                                                                                                                                               |
+| Configurations ajoutées à chaud      | `const retirer = engine.register(matcher)`                                                                                                                                                                                          |
+| Comparer deux champs                 | `matchRule('confirmation', 'equals', { $ref: 'motDePasse' })`                                                                                                                                                                       |
+| Valeur venant de l'application       | `{ $context: 'utilisateur.id' }` avec `engine.run(donnee, { context })`                                                                                                                                                             |
+| Simulation sans effet                | `engine.run(donnee, { dryRun: true })`                                                                                                                                                                                              |
+| Réponse immédiate (filtrer un rendu) | `engine.test(donnee).outcome === 'matched'`                                                                                                                                                                                         |
 
 Le moteur s'exécute dans le navigateur : il ne remplace jamais un contrôle côté serveur.

@@ -109,6 +109,9 @@ export function createMatchingEngine(options: MatchingEngineOptions = {}): Match
   const runActions = compileActions(options.runActions, registry, 'runActions');
   const matchers = new Map<string, CompiledMatcher>();
 
+  /** Plan complet, réutilisé par `test` (appelé une fois par élément filtré). Invalidé à chaque enregistrement. */
+  let fullPlan: ReturnType<typeof select> | undefined;
+
   const register: MatchingEngine['register'] = (input) => {
     const list = Array.isArray(input) ? input : [input as MatcherSpec];
     const compiled = list.map((spec) => compileMatcher(spec, registry)).filter((m): m is CompiledMatcher => m !== null);
@@ -121,7 +124,9 @@ export function createMatchingEngine(options: MatchingEngineOptions = {}): Match
       throw new MatchingConfigError('nombre maximal de matchers dépassé', 'register');
     }
     for (const matcher of compiled) matchers.set(matcher.id, matcher);
+    fullPlan = undefined;
     return () => {
+      fullPlan = undefined;
       for (const matcher of compiled) if (matchers.get(matcher.id) === matcher) matchers.delete(matcher.id);
     };
   };
@@ -175,7 +180,16 @@ export function createMatchingEngine(options: MatchingEngineOptions = {}): Match
     list: () => [...matchers.values()].map(({ id, category, priority }) => ({ id, category, priority })),
     run,
     test: (input, testOptions = {}) =>
-      testPlan({ categories: select(testOptions), defaults, registry }, input, testOptions.context),
+      testPlan(
+        {
+          categories:
+            testOptions.matchers || testOptions.categories ? select(testOptions) : (fullPlan ??= select(testOptions)),
+          defaults,
+          registry,
+        },
+        input,
+        testOptions.context,
+      ),
     match: (input, runOptions) => run(input, runOptions).result,
   };
 }

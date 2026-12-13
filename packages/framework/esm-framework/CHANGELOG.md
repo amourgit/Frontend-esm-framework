@@ -1,5 +1,12 @@
 # @egen-civitas/esm-framework
 
+## 9.4.1
+
+### Patch Changes
+
+- 6fc30a4: L'entrée `src/internal`, celle que le shell partage aux apps, réexporte `esm-matching`, `esm-context` et
+  `esm-dimensions` comme `index` : les apps ne meurent plus au chargement (`matchRule is not a function`).
+
 ## 9.4.0
 
 ### Minor Changes

@@ -82,10 +82,20 @@ normalisation → références `$ref` / `$context` → opérateur → inversion 
 **Limite importante** : ce moteur s'exécute dans le navigateur. Il sert au comportement de l'interface ; il ne remplace
 jamais un contrôle d'accès côté serveur.
 
+## Mode immédiat : `engine.test(donnée)`
+
+Pour filtrer une liste pendant un rendu. Même décision que `run` (module `evaluate` partagé), mais : réponse directe,
+aucune action, aucun événement, aucun délai, donnée non copiée. Un opérateur asynchrone provoque une erreur.
+
+| Besoin | Méthode |
+| --- | --- |
+| Filtrer, afficher ou masquer tout de suite | `test` |
+| Suivre la progression, attendre un serveur, déclencher des actions | `run` / `match` |
+
 ## 7. Modules
 
 `types` (contrats) · `input` (copie, chemins) · `data-types` · `operators` · `regex` · `compile` (validation) ·
-`actions` (+ politique) · `run` (exécution) · `engine` (registre) · `builders` (aide à l'écriture) · `ports`
+`actions` (+ politique) · `evaluate` (décision partagée) · `run` (exécution) · `test-sync` (mode immédiat) · `engine` (registre) · `builders` (aide à l'écriture) · `ports`
 (branchement au framework) · `hooks` (React).
 
 ## 8. Exemple de bout en bout

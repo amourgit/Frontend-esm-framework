@@ -277,6 +277,13 @@ export type MatchEvent = { runId: string; seq: number } & (
   | { type: 'run:end'; status: MatchResult['status']; outcome: MatchOutcome }
 );
 
+/** Réponse du mode immédiat (`engine.test`). */
+export interface MatchTestResult {
+  outcome: MatchOutcome;
+  matchers: Readonly<Record<string, MatchOutcome>>;
+  categories: Readonly<Record<string, MatchOutcome>>;
+}
+
 export interface RunOptions {
   /** Limite le run à ces catégories. Un nom inconnu lève une erreur. */
   categories?: ReadonlyArray<string>;

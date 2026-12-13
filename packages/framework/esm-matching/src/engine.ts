@@ -12,6 +12,7 @@ import { MatchingConfigError } from './errors.js';
 import { builtInOperators } from './operators.js';
 import { frameworkPorts } from './ports.js';
 import { createRun } from './run.js';
+import { testPlan } from './test-sync.js';
 import type {
   ActionHandler,
   CategorySpec,
@@ -23,6 +24,7 @@ import type {
   MatchingPorts,
   MatchResult,
   MatchRun,
+  MatchTestResult,
   MissingPolicy,
   Operator,
   OutcomeActions,
@@ -63,6 +65,11 @@ export interface MatchingEngine {
   list(): ReadonlyArray<{ id: string; category: string; priority: number }>;
   run(input: unknown, options?: RunOptions): MatchRun;
   match(input: unknown, options?: RunOptions): Promise<MatchResult>;
+  /**
+   * Réponse immédiate, pour filtrer pendant un rendu : aucune action, aucun événement, aucun délai. La donnée n'est pas
+   * copiée. Lève une erreur si un opérateur est asynchrone.
+   */
+  test(input: unknown, options?: Pick<RunOptions, 'categories' | 'matchers' | 'context'>): MatchTestResult;
 }
 
 function named<T extends { name: string }>(builtIn: ReadonlyArray<T>, added: ReadonlyArray<T>, kind: string) {
@@ -119,7 +126,8 @@ export function createMatchingEngine(options: MatchingEngineOptions = {}): Match
     };
   };
 
-  const run: MatchingEngine['run'] = (input, runOptions = {}) => {
+  /** Matchers retenus, rangés par catégorie et par priorité. */
+  const select = (runOptions: Pick<RunOptions, 'categories' | 'matchers'>) => {
     const all = [...matchers.values()];
     // Un filtre inconnu est une erreur : il ne doit pas produire un faux « ne correspond pas ».
     for (const id of runOptions.matchers ?? []) {
@@ -146,16 +154,19 @@ export function createMatchingEngine(options: MatchingEngineOptions = {}): Match
       matchers: byPriority(selected.filter((m) => m.category === name)),
     }));
 
-    return createRun({
+    return groups;
+  };
+
+  const run: MatchingEngine['run'] = (input, runOptions = {}) =>
+    createRun({
       runId: createRunId(),
       input,
       registry,
-      categories: groups,
+      categories: select(runOptions),
       runActions: runOptions.actions ? compileActions(runOptions.actions, registry, 'run.actions') : runActions,
       defaults,
       options: { ...runOptions, actionTiming: runOptions.actionTiming ?? options.actionTiming },
     });
-  };
 
   register(options.matchers ?? []);
 
@@ -163,6 +174,8 @@ export function createMatchingEngine(options: MatchingEngineOptions = {}): Match
     register,
     list: () => [...matchers.values()].map(({ id, category, priority }) => ({ id, category, priority })),
     run,
+    test: (input, testOptions = {}) =>
+      testPlan({ categories: select(testOptions), defaults, registry }, input, testOptions.context),
     match: (input, runOptions) => run(input, runOptions).result,
   };
 }

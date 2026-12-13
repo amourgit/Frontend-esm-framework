@@ -9,7 +9,8 @@ import type {
   CompiledRule,
   Registry,
 } from './compile.js';
-import { isPlainObject, readPath, snapshot, toSegments } from './input.js';
+import { aggregate, applyNegation, combine, groupVerdict, prepareRule, type Verdict } from './evaluate.js';
+import { snapshot } from './input.js';
 import type {
   ActionContext,
   ActionReport,
@@ -25,7 +26,6 @@ import type {
   MissingPolicy,
   NodeSnapshot,
   NodeStatus,
-  Normalizer,
   ReasonCode,
   RunOptions,
 } from './types.js';
@@ -38,13 +38,6 @@ export interface RunPlan {
   runActions: CompiledActions;
   defaults: { onMissing: MissingPolicy; onInvalid: InvalidPolicy };
   options: RunOptions;
-}
-
-interface Verdict {
-  outcome: MatchOutcome;
-  reason?: ReasonCode;
-  /** Décidé par une politique (absence, mauvais type, erreur) : `negate` ne s'applique pas. */
-  fixed?: boolean;
 }
 
 type Listener<T> = (value: T) => void;
@@ -109,46 +102,6 @@ function semaphore(size: number) {
     }
   };
 }
-
-const NORMALIZERS: Record<Normalizer, (value: string) => string> = {
-  trim: (v) => v.trim(),
-  lowercase: (v) => v.toLowerCase(),
-  'collapse-spaces': (v) => v.replace(/\s+/g, ' '),
-  'strip-accents': (v) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
-};
-
-function normalize(value: unknown, list: ReadonlyArray<Normalizer> | undefined): unknown {
-  if (!list?.length) return value;
-  if (typeof value === 'string') return list.reduce((v, name) => NORMALIZERS[name](v), value);
-  if (Array.isArray(value)) return value.map((item) => normalize(item, list));
-  return value;
-}
-
-/** Verdict d'un groupe, ou `null` tant qu'il n'est pas certain. Logique à trois valeurs, « fail-closed ». */
-export function groupVerdict(
-  mode: CompiledGroup['mode'],
-  count: { matched: number; mismatched: number; error: number },
-  pending: number,
-): MatchOutcome | null {
-  const { matched, mismatched, error } = count;
-  if (pending === 0 && matched + mismatched + error === 0) return 'skipped';
-  const rest = (otherwise: MatchOutcome) => (pending > 0 ? null : error > 0 ? 'error' : otherwise);
-  if (mode === 'all') return mismatched > 0 ? 'mismatched' : rest('matched');
-  if (mode === 'any') return matched > 0 ? 'matched' : rest('mismatched');
-  if (mode === 'none') return matched > 0 ? 'mismatched' : rest('matched');
-  if ('atLeast' in mode) {
-    if (matched >= mode.atLeast) return 'matched';
-    return matched + error + pending < mode.atLeast ? 'mismatched' : rest('mismatched');
-  }
-  if (matched > mode.exactly || matched + error + pending < mode.exactly) return 'mismatched';
-  return rest(matched === mode.exactly ? 'matched' : 'mismatched');
-}
-
-const aggregate = (outcomes: ReadonlyArray<MatchOutcome>): MatchOutcome => {
-  if (outcomes.includes('matched')) return 'matched';
-  if (outcomes.includes('error')) return 'error';
-  return outcomes.includes('mismatched') ? 'mismatched' : 'skipped';
-};
 
 export function createRun(plan: RunPlan): MatchRun {
   const { registry, options, runId } = plan;
@@ -276,66 +229,11 @@ export function createRun(plan: RunPlan): MatchRun {
     return actionQueue;
   };
 
-  function resolveReferences(value: unknown): unknown {
-    if (Array.isArray(value)) return value.map(resolveReferences);
-    if (!isPlainObject(value)) return value;
-    for (const [marker, source] of [
-      ['$ref', input],
-      ['$context', context],
-    ] as const) {
-      if (marker in value) {
-        const found = readPath(source, toSegments(value[marker] as string));
-        if (found === undefined) throw new Error('reference-missing');
-        return found;
-      }
-    }
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolveReferences(v)]));
-  }
-
   async function evaluateRule(rule: CompiledRule, signal: AbortSignal): Promise<Verdict> {
-    const { spec, operator, dataType } = rule;
-    const raw = rule.segments ? readPath(input, rule.segments) : input;
-    const onMissing = spec.onMissing ?? plan.defaults.onMissing;
-    const onInvalid = spec.onInvalid ?? plan.defaults.onInvalid;
-    const missing = raw === undefined || raw === null;
-    if (missing && !operator.acceptsMissing) {
-      const outcomes = { error: 'error', mismatch: 'mismatched', match: 'matched', skip: 'skipped' } as const;
-      return { outcome: outcomes[onMissing], reason: 'missing', fixed: true };
-    }
-    const invalid: Verdict = {
-      outcome: onInvalid === 'mismatch' ? 'mismatched' : 'error',
-      reason: 'type-mismatch',
-      fixed: true,
-    };
-    const parse = (value: unknown) =>
-      dataType.parse(normalize(value, spec.normalize), { coerce: spec.coerce ?? false });
-
-    let values: unknown[];
-    try {
-      if (missing) values = [undefined];
-      else {
-        if (spec.each && !Array.isArray(raw)) return invalid;
-        const parsed = (spec.each ? (raw as unknown[]) : [raw]).map(parse);
-        if (parsed.some((p) => !p.ok)) return invalid;
-        values = parsed.map((p) => (p as { value: unknown }).value);
-      }
-    } catch {
-      return { outcome: 'error', reason: 'operator-error', fixed: true };
-    }
-    // Liste vide : `every` ne réussit pas « par défaut » (choix de sécurité).
-    if (spec.each && !values.length) {
-      return { outcome: spec.each === 'none' ? 'matched' : 'mismatched', fixed: true };
-    }
-
-    let params: unknown;
-    try {
-      params = rule.dynamic ? resolveReferences(rule.params) : rule.params;
-      if (operator.normalizeParams) params = normalize(params, spec.normalize);
-      if (rule.dynamic && operator.prepare) params = operator.prepare(params, limits);
-    } catch (error) {
-      const reason = (error as Error).message === 'reference-missing' ? 'reference-missing' : 'invalid-params';
-      return { outcome: 'error', reason, fixed: true };
-    }
+    const { spec, operator } = rule;
+    const prepared = prepareRule(rule, { input, context, defaults: plan.defaults, limits });
+    if ('verdict' in prepared) return prepared.verdict;
+    const { values, params } = prepared;
 
     return gate(async (): Promise<Verdict> => {
       const { controller: local, release } = childController(signal);
@@ -347,9 +245,7 @@ export function createRun(plan: RunPlan): MatchRun {
           if (typeof result !== 'boolean') throw new Error('un opérateur doit retourner un booléen');
           if (result) matched++;
         }
-        if (spec.each === 'some') return matched > 0;
-        if (spec.each === 'none') return matched === 0;
-        return matched === values.length;
+        return combine(spec.each, matched, values.length);
       };
       try {
         if (signal.aborted) return { outcome: 'skipped', reason: 'aborted', fixed: true };
@@ -421,12 +317,7 @@ export function createRun(plan: RunPlan): MatchRun {
     }
     const verdict = node.kind === 'rule' ? await evaluateRule(node, signal) : await evaluateGroup(node, signal);
     if (signal.aborted) return skip('aborted');
-    let { outcome } = verdict;
-    if (node.negate && !verdict.fixed) {
-      if (outcome === 'matched') outcome = 'mismatched';
-      else if (outcome === 'mismatched') outcome = 'matched';
-    }
-    return settle(outcome, verdict.reason);
+    return settle(applyNegation(node.negate, verdict), verdict.reason);
   }
 
   const setMatcher = (matcher: CompiledMatcher, outcome: MatchOutcome) => {

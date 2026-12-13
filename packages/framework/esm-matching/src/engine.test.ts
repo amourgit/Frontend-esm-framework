@@ -12,7 +12,7 @@ import {
 import type { MatcherSpec, MatchEvent, NodeSpec } from './index';
 import { isSafeTarget } from './actions';
 import { isRiskyPattern } from './regex';
-import { groupVerdict } from './run';
+import { groupVerdict } from './evaluate';
 
 const one = (match: NodeSpec, extra: Partial<MatcherSpec> = {}): MatcherSpec => ({ id: 'm', match, ...extra });
 const outcomeOf = async (match: NodeSpec, input: unknown, context?: unknown) =>
@@ -348,5 +348,56 @@ describe('actions et sécurité', () => {
     expect(await run.result).toMatchObject({ status: 'cancelled', outcome: 'error' });
     expect(await engine.match({ a: 1 }, { timeoutMs: 5 })).toMatchObject({ status: 'timed-out', outcome: 'error' });
     expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe('mode immédiat (test)', () => {
+  const inputs = [{ a: 1 }, { a: 2 }, { a: null }, {}, { a: '1' }];
+  const trees: NodeSpec[] = [
+    yes,
+    { ...yes, negate: true },
+    matchAll([yes, broken]),
+    matchAny([broken, yes]),
+    matchNone([no, broken]),
+    matchRule('a', 'gt', 0, { type: 'number', onMissing: 'skip' }),
+    matchRule('a', 'equals', 1, { when: yes }),
+  ];
+
+  it('décide exactement comme run()', async () => {
+    for (const tree of trees) {
+      const engine = createMatchingEngine({ matchers: [one(tree)] });
+      for (const input of inputs) {
+        const full = await engine.match(input);
+        expect(engine.test(input).outcome).toBe(full.outcome);
+      }
+    }
+  });
+
+  it('respecte first-match et n’exécute aucune action', () => {
+    const toast = vi.fn();
+    const engine = createMatchingEngine({
+      ports: { toast },
+      categories: { r: { strategy: 'first-match' } },
+      matchers: [
+        {
+          id: 'high',
+          category: 'r',
+          priority: 1,
+          match: yes,
+          actions: { onMatch: [{ type: 'toast', params: { title: 't' } }] },
+        },
+        { id: 'low', category: 'r', match: yes },
+      ],
+    });
+    expect(engine.test({ a: 1 }).matchers).toEqual({ high: 'matched', low: 'skipped' });
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('refuse bruyamment un opérateur asynchrone', () => {
+    const engine = createMatchingEngine({
+      operators: [{ name: 'later', evaluate: async () => true }],
+      matchers: [one(matchRule('a', 'later'))],
+    });
+    expect(() => engine.test({ a: 1 })).toThrow(/asynchrone/);
   });
 });

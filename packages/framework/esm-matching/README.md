@@ -78,5 +78,6 @@ Ce qui se passe avec `{ reference: ' URG-2026 ', montant: '2500' }` :
 | Comparer deux champs | `matchRule('confirmation', 'equals', { $ref: 'motDePasse' })` |
 | Valeur venant de l'application | `{ $context: 'utilisateur.id' }` avec `engine.run(donnee, { context })` |
 | Simulation sans effet | `engine.run(donnee, { dryRun: true })` |
+| Réponse immédiate (filtrer un rendu) | `engine.test(donnee).outcome === 'matched'` |
 
 Le moteur s'exécute dans le navigateur : il ne remplace jamais un contrôle côté serveur.

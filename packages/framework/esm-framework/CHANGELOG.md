@@ -1,5 +1,16 @@
 # @egen-civitas/esm-framework
 
+## 9.4.0
+
+### Minor Changes
+
+- d0407a6: Mode immédiat `engine.test(donnée)` : même décision que `run`, sans attente ni action, pour filtrer pendant un rendu.
+
+### Patch Changes
+
+- Updated dependencies [d0407a6]
+  - @egen-civitas/esm-matching@0.2.0
+
 ## 9.3.0
 
 ### Minor Changes

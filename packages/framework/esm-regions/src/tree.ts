@@ -12,7 +12,7 @@ export interface ResolveOptions {
   now?: number;
   /** Évalue `visibility.rule`. Absent : la règle ne masque pas. */
   matches?: (rule: unknown) => boolean;
-  /** Éditeur : garde les nœuds masqués pour pouvoir les réafficher. */
+  /** En édition : garde les nœuds masqués pour pouvoir les réafficher. */
   includeHidden?: boolean;
 }
 

@@ -147,7 +147,7 @@ describe('brouillon et publication', () => {
   });
 });
 
-describe('éditeur', () => {
+describe('édition', () => {
   it('navigue, calcule le rang et lit le raccourci', () => {
     const tree = resolveTree(sanitizeDocument(PROPOSAL));
     expect(navigate(tree, { kind: 'region', id: 'topbar.navigation.tools' }, 'parent').id).toBe('topbar.navigation');

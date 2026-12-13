@@ -2,7 +2,7 @@
 import type { RegionsDocument, RegionsNode } from './types.js';
 
 // Tout document venu de l'extérieur (app, stockage, serveur) passe ici : l'invalide est ignoré, jamais fatal.
-// La table `FIELDS` décrit chaque réglage : l'éditeur peut générer son panneau à partir d'elle.
+// La table `FIELDS` décrit chaque réglage : le panneau d'édition peut se générer à partir d'elle.
 
 export type FieldSpec =
   | { type: 'enum'; values: readonly string[] }

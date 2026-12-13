@@ -1,5 +1,5 @@
 /** @module @category Regions */
-// Logique de l'éditeur, sans interface : sélection (modèle Figma / Penpot), clavier et tri.
+// Logique d'édition, sans interface : sélection (modèle Figma / Penpot), clavier et tri.
 import { nodeKey, type ResolvedTree } from './tree.js';
 import type { NodeKind } from './types.js';
 

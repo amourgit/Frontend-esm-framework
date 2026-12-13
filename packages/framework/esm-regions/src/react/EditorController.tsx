@@ -17,7 +17,7 @@ const CSS = `
 `;
 
 /**
- * Interactions de l'éditeur, actives seulement pendant un brouillon. Tout ce qui est marqué
+ * Interactions d'édition, actives seulement pendant un brouillon. Tout ce qui est marqué
  * `data-region-editor-ui` (panneau, modal) garde son comportement normal.
  */
 export const EditorController: React.FC<{ sortChord: string }> = ({ sortChord }) => {

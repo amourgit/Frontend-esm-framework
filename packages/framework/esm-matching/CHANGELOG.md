@@ -1,5 +1,11 @@
 # @egen-civitas/esm-matching
 
+## 0.2.1
+
+### Patch Changes
+
+- 1f8d087: `engine.test` réutilise son plan d'exécution : filtrage de listes environ deux fois plus rapide.
+
 ## 0.2.0
 
 ### Minor Changes

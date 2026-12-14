@@ -1,5 +1,17 @@
 # @egen-civitas/esm-framework
 
+## 9.6.0
+
+### Minor Changes
+
+- 25e92aa: Registre des éléments non placés (`move` avec `parent: null`), glisser-déposer pendant l'édition, lot de commandes
+  atomique, état transmis aux extensions, filtre de disponibilité et sources d'éléments multiples.
+
+### Patch Changes
+
+- Updated dependencies [25e92aa]
+  - @egen-civitas/esm-regions@0.2.0
+
 ## 9.5.0
 
 ### Minor Changes

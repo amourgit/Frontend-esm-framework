@@ -118,7 +118,7 @@ describe('mode ticket (natif)', () => {
       },
     ],
     ['le ticket est mal formé', () => 'SECRET-123 avec espaces'],
-  ])("si %s : AUTH_FAILED, sans reprendre la cause, puis abandon", async (_, getTicket) => {
+  ])('si %s : AUTH_FAILED, sans reprendre la cause, puis abandon', async (_, getTicket) => {
     const { trace } = await setup({ auth: 'ticket' }, () => ({ auth: { mode: 'ticket', getTicket } }));
     await expect(channel.open()).rejects.toThrow('max-attempts');
     expect(trace.join()).toContain('AUTH_FAILED');

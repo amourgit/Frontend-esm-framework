@@ -1,6 +1,6 @@
 # @egen-civitas/esm-agent-channel
 
-**État : étapes F2.1 et F2.2 faites** (`AgentChannel` : connexion, états, reconnexion, battement, bornes de taille ; poignée de main et négociation des capacités). Les étapes F2.3 à F2.8 (authentification, vérification des ordres signés, modules, catalogue, reprise des runs) restent à construire.
+**État : phase F2 construite** (F2.1 à F2.7) : connexion, session, authentification, ordres signés, modules et répartiteur d'outils, catalogue, reprise des runs.
 
 Spécification : document d'architecture « L'agent qui agit dans l'interface » et document de suivi « Agent : phases et étapes du développement frontend », dans le dossier `docs/` du dépôt Core.
 
@@ -84,11 +84,26 @@ new AgentChannel({ url, auth: { mode: 'ticket', getTicket: ({ signal }) => fetch
 
 En mode `ticket`, `getTicket` est appelée **avant chaque connexion** (jamais de réutilisation). Le ticket est présenté en **sous-protocole** (`egen-agent.v1`, puis `egen-agent.ticket.<ticket>`) : il n'entre ni dans l'adresse, ni dans un message, ni dans une erreur. Le serveur retient `egen-agent.v1` et ferme avec **1008** un ticket absent, inconnu, expiré ou rejoué (le canal ne reconnecte alors pas). Un échec d'obtention donne `AUTH_FAILED` et suit la politique de reconnexion.
 
-## API publique prévue (étapes suivantes)
+## Ordres signés, outils, catalogue, reprise (étapes F2.4 à F2.7)
 
-| Étape | Élément |
+Tout passe par des **modules** (`defineChannelModule`, `attachChannelModules`) : le cœur du canal ne change pas.
+
+```ts
+const registry = createToolRegistry();                 // le moteur d'interaction y enregistre ses outils
+const detach = attachChannelModules(channel, [
+  createToolDispatcher({ registry, hasPrivileges, verifier: createToolCallVerifier({ mode: 'enforce', keys }) }),
+  createToolCatalog({ registry, hasPrivileges, subscribePrivileges }),
+  createRunSync({ onEvent, onSnapshot }),
+]);
+```
+
+| Sujet | Comportement |
 | --- | --- |
-| F2.4 | Vérification des ordres signés des `tool.call` (modes `off`, `warn`, `enforce`), contenu signé exécuté (contrat de `esm-agent-protocol`) |
-| F2.5 | `defineChannelModule({ name, attach(channel) })` ; répartiteur d'outils avec délai maximal et gestion de `tool.cancel` ; registre d'outils (interface) |
-| F2.6 | Publication du catalogue : `tools.sync` puis `tools.delta`, filtré par droits |
-| F2.7 | Reprise par `run.sync` et détection des trous de numéros |
+| Signature (`enforce`) | JWS `ES256`, `typ` dédié, `aud`, `sub` = session, fenêtre de 120 s (dérive 30 s), `jti` unique, `runId` et `actionId` exigés, clair identique au signé ; **le contenu signé est exécuté** |
+| `warn` | accepte l'absence de signature (signalée) ; **refuse** toute signature invalide |
+| `off` | aucune vérification de signature (développement) |
+| Droits | un outil avec `requiredPrivileges` est refusé et non publié sans `hasPrivileges` |
+| Délai | le `timeoutMs` du descripteur est un maximum |
+| `tool.cancel` | signal d'abandon ; rien ne démarre après ; pas de réponse, sauf si l'outil a tout de même abouti |
+| Catalogue | `tools.sync` à chaque session, `tools.delta` ensuite |
+| Runs | remise ordonnée et unique ; `run.sync` sur trou et à la reconnexion (`seq` à partir de 1, sans saut) |

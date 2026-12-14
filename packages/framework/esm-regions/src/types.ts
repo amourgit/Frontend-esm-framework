@@ -115,6 +115,9 @@ export interface PresentElement {
   /** Région PROPOSÉE par l'app. */
   region?: string;
   order?: number;
+  /** Nom lisible et app d'origine, pour le registre. */
+  label?: string;
+  app?: string;
 }
 
 export interface TreeNode {

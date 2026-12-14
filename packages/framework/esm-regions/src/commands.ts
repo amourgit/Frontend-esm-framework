@@ -116,7 +116,10 @@ export function applyCommand(command: Command, context: CommandContext): Command
   }
 
   const { kind, id } = command;
-  const node = find(kind, id);
+  const unplaced = kind === 'element' && tree.orphans.includes(id);
+  const node: TreeNode | undefined =
+    find(kind, id) ??
+    (unplaced ? { kind, id, parent: null, order: 0, settings: document.elements[id] ?? {}, children: [] } : undefined);
   if (!node) return fail('NOT_FOUND');
 
   if (command.type === 'set') {
@@ -142,7 +145,12 @@ export function applyCommand(command: Command, context: CommandContext): Command
   const { parent } = command;
   const changesParent = parent !== node.parent;
   if (!allowed(changesParent ? 'move' : 'arrange', kind, id)) return fail('FORBIDDEN');
-  if (kind === 'element' && !parent) return fail('INVALID');
+  if (kind === 'element' && !parent) {
+    // Retour au registre.
+    if (!isAdmin(policy, roles) && node.settings.rules?.keep) return fail('KEPT');
+    write(kind, id, { parent: null });
+    return done();
+  }
   const target = parent ? find('region', parent) : undefined;
   if (parent && !target) return fail('NOT_FOUND');
   if (kind === 'region' && parent && pathTo(tree, 'region', parent).some((n) => n.id === id)) return fail('CYCLE');

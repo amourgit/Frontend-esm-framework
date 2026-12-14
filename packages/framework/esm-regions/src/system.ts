@@ -41,6 +41,8 @@ export interface RegionSystemState {
   context: LayerContext;
   proposals: Record<string, RegionsDocument>;
   records: Record<string, LayerRecord | null>;
+  /** Éléments déclarés, par source (un fournisseur chacune). */
+  sources: Record<string, PresentElement[]>;
   elements: PresentElement[];
   draft: Draft | null;
   /** Mode sans échec : seules les propositions des apps sont appliquées. */
@@ -60,6 +62,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     context: {},
     proposals: {},
     records: {},
+    sources: {},
     elements: [],
     draft: null,
     safeMode: false,
@@ -155,8 +158,10 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       await load(keys);
     },
 
-    setElements(elements: PresentElement[]): void {
-      if (JSON.stringify(elements) !== JSON.stringify(get().elements)) store.setState({ elements });
+    setElements(elements: PresentElement[], source = 'default'): void {
+      if (JSON.stringify(elements) === JSON.stringify(get().sources[source] ?? [])) return;
+      const sources = { ...get().sources, [source]: elements };
+      store.setState({ sources, elements: Object.values(sources).flat() });
     },
 
     setSafeMode: (safeMode: boolean) => store.setState({ safeMode, draft: null }),
@@ -189,23 +194,28 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       return ok;
     },
 
-    execute(command: Command): SystemResult {
+    execute(command: Command | Command[]): SystemResult {
       const state = get();
       const { draft } = state;
       if (!draft) return fail('NO_DRAFT');
       const base = proposal(state);
-      const result = applyCommand(command, {
+      const context = {
         proposal: base,
         below: mergeDocuments(base, ...layersBelow(state, draft.key)),
-        layer: draft.layer,
         scope: draft.scope,
         roles: roles(),
         policy,
         elements: state.elements,
         defaultRegion: options.defaultRegion,
-      });
-      if (result.ok === false) return fail(result.error);
-      setDraft(result.layer);
+      };
+      // Tout ou rien : une commande refusée n'applique aucune des autres.
+      let layer = draft.layer;
+      for (const step of Array.isArray(command) ? command : [command]) {
+        const result = applyCommand(step, { ...context, layer });
+        if (result.ok === false) return fail(result.error);
+        layer = result.layer;
+      }
+      if (layer !== draft.layer) setDraft(layer);
       return ok;
     },
 

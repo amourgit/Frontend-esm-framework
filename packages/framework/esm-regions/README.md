@@ -20,6 +20,13 @@ await system.setContext({ organization, dimension, roles, user });
 Une app déclare un élément dans son `routes.json` :
 `{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "topbar.tools", "order": 10 } } }`
 
+## Registre et glisser-déposer
+
+Un élément sans région (et sans `defaultRegion`) est **masqué** : il attend dans le registre (`tree.orphans`).
+Pendant l'édition, on le glisse dans une région. L'interface de l'application marque ses sources et ses cibles :
+`data-region-drag="element:<id>"`, `data-region-drop="new"` (avec `data-region-parent` facultatif) ou
+`data-region-drop="registry"`.
+
 ## Couches
 
 Proposition des apps, puis organisation, dimension, rôle, utilisateur (`layerOrder` pour changer l'ordre).

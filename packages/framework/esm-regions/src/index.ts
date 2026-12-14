@@ -78,6 +78,9 @@ export {
   navigate as navigateRegionTargets,
   insertionIndex as regionInsertionIndex,
   isChordHeld as isRegionChordHeld,
+  newRegionId,
+  dropCommands as regionDropCommands,
+  type Drop as RegionDrop,
   type Target as RegionTarget,
   type Direction as RegionDirection,
 } from './editor.js';

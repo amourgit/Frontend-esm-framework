@@ -20,7 +20,7 @@ export interface ResolvedTree {
   /** Régions sans parent (ou dont le parent a disparu). */
   roots: TreeNode[];
   index: Map<string, TreeNode>;
-  /** Éléments sans région d'accueil. */
+  /** Registre : éléments masqués en attente d'une région. */
   orphans: string[];
   /** Prochaine expiration d'une région éphémère. */
   nextExpiry?: number;
@@ -78,7 +78,9 @@ export function resolveTree(document: RegionsDocument, options: ResolveOptions =
 
   const orphans: string[] = [];
   for (const element of options.elements ?? []) {
-    const wanted = [document.elements[element.id]?.parent, element.region, options.defaultRegion];
+    const placed = document.elements[element.id]?.parent;
+    // `null` explicite : renvoyé au registre, la proposition de l'app ne s'applique plus.
+    const wanted = placed === null ? [] : [placed, element.region, options.defaultRegion];
     const parent = wanted.find((id) => !!id && index.has(nodeKey('region', id)));
     if (!parent) {
       orphans.push(element.id);

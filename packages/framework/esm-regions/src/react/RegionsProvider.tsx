@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import type { AssignedExtension } from '@egen-civitas/esm-extensions';
 import { getRegionSystem, type RegionSystem } from '../system.js';
 import type { Device } from '../types.js';
 import { type EditorUi, RegionsContext, useRegionState } from './context.js';
@@ -18,6 +19,12 @@ export interface RegionsProviderProps {
   system?: RegionSystem;
   /** Slot des éléments (`null` : aucune extension montée par ce fournisseur). */
   elementSlot?: string | null;
+  /** État transmis aux extensions placées. */
+  elementState?: Record<string, unknown>;
+  /** Filtre d'affichage (ex. app active) ; sans effet pendant l'édition. */
+  isElementAvailable?: (extension: AssignedExtension) => boolean;
+  /** Préfixe des régions créées en déposant sur « nouvelle région ». */
+  newRegionPrefix?: string;
   /** « Voir comme » : prévisualise un autre appareil ou d'autres rôles. */
   preview?: { device?: Device; roles?: string[] };
   /** Raccourci maintenu pour trier à la souris. */
@@ -30,6 +37,9 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   elementSlot = REGION_SLOT,
   preview,
   sortChord = 'Control+AltLeft',
+  elementState,
+  isElementAvailable,
+  newRegionPrefix = 'region.',
   children,
 }) => {
   const state = useRegionState(system);
@@ -67,8 +77,8 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   return (
     <RegionsContext.Provider value={value}>
       {children}
-      {elementSlot && <ExtensionElements slot={elementSlot} />}
-      <EditorController sortChord={sortChord} />
+      {elementSlot && <ExtensionElements slot={elementSlot} state={elementState} isAvailable={isElementAvailable} />}
+      <EditorController sortChord={sortChord} newRegionPrefix={newRegionPrefix} />
     </RegionsContext.Provider>
   );
 };

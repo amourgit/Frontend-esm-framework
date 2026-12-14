@@ -1,5 +1,6 @@
 /** @module @category Regions */
 // Logique d'édition, sans interface : sélection (modèle Figma / Penpot), clavier et tri.
+import type { Command } from './commands.js';
 import { nodeKey, type ResolvedTree } from './tree.js';
 import type { NodeKind } from './types.js';
 
@@ -52,6 +53,24 @@ export function insertionIndex(
 ): number {
   const at = rects.findIndex((r) => (axis === 'x' ? point.x < r.left + r.width / 2 : point.y < r.top + r.height / 2));
   return at < 0 ? rects.length : at;
+}
+
+export const newRegionId = (prefix: string) =>
+  `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/**
+ * Dépose un nœud : dans une région (`into`), au registre (`registry`) ou dans une région créée pour l'occasion
+ * (`new`, sous `parent` ou sans parent).
+ */
+export type Drop =
+  { to: 'into'; region: string; index?: number } | { to: 'registry' } | { to: 'new'; parent: string | null };
+
+export function dropCommands(target: Target, drop: Drop, prefix: string): Command[] {
+  const move = (parent: string | null, index?: number): Command => ({ type: 'move', ...target, parent, index });
+  if (drop.to === 'registry') return target.kind === 'element' ? [move(null)] : [];
+  if (drop.to === 'into') return [move(drop.region, drop.index)];
+  const id = newRegionId(prefix);
+  return [{ type: 'create', id, parent: drop.parent }, move(id)];
 }
 
 /** Raccourci maintenu, ex. `Control+AltLeft` : un nom sans côté accepte la gauche comme la droite. */

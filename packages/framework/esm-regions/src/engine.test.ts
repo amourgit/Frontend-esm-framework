@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insertionIndex, isChordHeld, navigate } from './editor.js';
+import { dropCommands, insertionIndex, isChordHeld, navigate } from './editor.js';
 import { mergeDocuments } from './layers.js';
 import { memoryPersistence } from './ports.js';
 import { isSafeCss, sanitizeDocument } from './schema.js';
@@ -156,5 +156,36 @@ describe('édition', () => {
     expect(insertionIndex([rect], { x: 8, y: 0 }, 'x')).toBe(1);
     expect(isChordHeld(new Set(['ControlRight', 'AltLeft']), 'Control+AltLeft')).toBe(true);
     expect(isChordHeld(new Set(['ControlLeft', 'AltRight']), 'Control+AltLeft')).toBe(false);
+  });
+});
+
+describe('registre', () => {
+  it('garde les éléments masqués jusqu’à leur placement, y compris dans une région créée au dépôt', async () => {
+    const system = await user();
+    system.setElements([{ id: 'loose', label: 'Loose' }], 'other');
+    expect(system.resolve().orphans).toEqual(['loose']);
+    await system.edit('user');
+    const loose = { kind: 'element', id: 'loose' } as const;
+    expect(system.execute(dropCommands(loose, { to: 'new', parent: null }, 'bar.'))).toEqual({ ok: true });
+    const parent = system.resolve().index.get('element:loose')!.parent!;
+    expect(parent.startsWith('bar.')).toBe(true);
+    system.execute(dropCommands(loose, { to: 'registry' }, 'bar.'));
+    expect(system.resolve().orphans).toContain('loose');
+    // Une proposition d'app ne ramène pas un élément renvoyé au registre.
+    system.execute({ type: 'move', kind: 'element', id: 'toolbar', parent: null });
+    expect(system.resolve().orphans).toContain('toolbar');
+    system.undo();
+    expect(system.resolve().orphans).not.toContain('toolbar');
+  });
+
+  it('n’applique rien si une commande du lot est refusée', async () => {
+    const system = await user();
+    await system.edit('user');
+    const result = system.execute([
+      { type: 'create', id: 'tmp', parent: null },
+      { type: 'move', kind: 'element', id: 'absent', parent: 'tmp' },
+    ]);
+    expect(result).toEqual({ ok: false, error: 'NOT_FOUND' });
+    expect(system.resolve().index.has('region:tmp')).toBe(false);
   });
 });

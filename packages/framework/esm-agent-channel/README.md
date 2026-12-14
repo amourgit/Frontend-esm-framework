@@ -75,11 +75,19 @@ channel.onSession((info) => { /* à chaque session établie */ });
 
 Le `sessionId` annoncé est le `sub` des ordres signés de la session (étape F2.4).
 
+## Authentification de l'ouverture (étape F2.3)
+
+```ts
+new AgentChannel({ url, auth: { mode: 'cookie' } });                 // web (par défaut)
+new AgentChannel({ url, auth: { mode: 'ticket', getTicket: ({ signal }) => fetchTicket(signal) } }); // natif
+```
+
+En mode `ticket`, `getTicket` est appelée **avant chaque connexion** (jamais de réutilisation). Le ticket est présenté en **sous-protocole** (`egen-agent.v1`, puis `egen-agent.ticket.<ticket>`) : il n'entre ni dans l'adresse, ni dans un message, ni dans une erreur. Le serveur retient `egen-agent.v1` et ferme avec **1008** un ticket absent, inconnu, expiré ou rejoué (le canal ne reconnecte alors pas). Un échec d'obtention donne `AUTH_FAILED` et suit la politique de reconnexion.
+
 ## API publique prévue (étapes suivantes)
 
 | Étape | Élément |
 | --- | --- |
-| F2.3 | Authentification de l'ouverture : cookie de session ou ticket court à usage unique |
 | F2.4 | Vérification des ordres signés des `tool.call` (modes `off`, `warn`, `enforce`), contenu signé exécuté (contrat de `esm-agent-protocol`) |
 | F2.5 | `defineChannelModule({ name, attach(channel) })` ; répartiteur d'outils avec délai maximal et gestion de `tool.cancel` ; registre d'outils (interface) |
 | F2.6 | Publication du catalogue : `tools.sync` puis `tools.delta`, filtré par droits |

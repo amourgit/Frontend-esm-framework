@@ -11,9 +11,18 @@
  * Ce n'est PAS un backend : il ne contient aucune logique d'agent ni de passerelle de capacités,
  * il rejoue ce qu'on lui demande.
  */
+import { randomBytes } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import { WebSocketServer } from 'ws';
 import type { RawData, WebSocket } from 'ws';
-import { DEFAULT_MAX_TOKEN_AGE_SECONDS, TOOL_CALL_AUDIENCE, validateEnvelope } from '@egen-civitas/esm-agent-protocol';
+import {
+  CHANNEL_SUBPROTOCOL,
+  DEFAULT_MAX_TOKEN_AGE_SECONDS,
+  POLICY_VIOLATION_CLOSE_CODE,
+  TICKET_SUBPROTOCOL_PREFIX,
+  TOOL_CALL_AUDIENCE,
+  validateEnvelope,
+} from '@egen-civitas/esm-agent-protocol';
 import type {
   Envelope,
   JournalEvent,
@@ -54,7 +63,17 @@ export interface SimulatorOptions {
   ttlSeconds?: number;
   /** Horloge, en millisecondes. Par défaut `Date.now`. Permet de tester l'expiration. */
   clock?: () => number;
+  /**
+   * Authentification exigée à l'ouverture. `cookie` (par défaut) : la connexion est acceptée sans
+   * ticket. `ticket` : un ticket émis par `issueTicket()`, présenté une seule fois et à temps.
+   */
+  auth?: 'cookie' | 'ticket';
+  /** Durée de validité d'un ticket (ms). Par défaut 30 000. */
+  ticketTtlMs?: number;
 }
+
+/** Pourquoi une ouverture a été refusée (le ticket lui-même n'est jamais conservé). */
+export type TicketRefusal = 'missing' | 'unknown' | 'expired' | 'replayed';
 
 export interface ToolCallInput {
   tool: string;
@@ -113,6 +132,11 @@ export class ChannelSimulator {
   readonly invalid: InvalidFrame[] = [];
   /** Fermetures observées (code et motif). */
   readonly closes: Array<{ code: number; reason: string }> = [];
+  /** Ouvertures refusées en mode `ticket`, avec la raison. */
+  readonly refusals: TicketRefusal[] = [];
+  /** Adresses demandées à chaque connexion : permet de prouver qu'aucun ticket n'y figure. */
+  readonly requestUrls: string[] = [];
+  private readonly tickets = new Map<string, { expiresAt: number; used: boolean }>();
   /** Nombre total de connexions acceptées depuis le démarrage (une reconnexion l'incrémente). */
   connectionCount = 0;
 
@@ -154,9 +178,11 @@ export class ChannelSimulator {
       host: this.options.host,
       port: this.options.port,
       maxPayload: this.options.maxClientMessageBytes,
+      // Le sous-protocole retenu est toujours celui du canal : jamais celui qui porte le ticket.
+      handleProtocols: (protocols) => (protocols.has(CHANNEL_SUBPROTOCOL) ? CHANNEL_SUBPROTOCOL : false),
     });
     this.server = server;
-    server.on('connection', (socket) => this.accept(socket));
+    server.on('connection', (socket, request) => this.accept(socket, request));
     await new Promise<void>((resolve, reject) => {
       server.once('listening', () => resolve());
       server.once('error', reject);
@@ -188,7 +214,41 @@ export class ChannelSimulator {
 
   /* ───────── Réception ───────── */
 
-  private accept(socket: WebSocket): void {
+  /** Émet un ticket à usage unique, comme le ferait la requête authentifiée du backend. */
+  issueTicket(options: { ttlMs?: number } = {}): string {
+    const ticket = randomBytes(32).toString('base64url');
+    const ttlMs = options.ttlMs ?? this.options.ticketTtlMs ?? 30_000;
+    this.tickets.set(ticket, { expiresAt: this.now() + ttlMs, used: false });
+    return ticket;
+  }
+
+  /** Consomme le ticket présenté ; renvoie la raison du refus, ou `undefined` s'il est accepté. */
+  private redeem(request: IncomingMessage): TicketRefusal | undefined {
+    const offered = (request.headers['sec-websocket-protocol'] ?? '')
+      .split(',')
+      .map((p) => p.trim())
+      .find((p) => p.startsWith(TICKET_SUBPROTOCOL_PREFIX));
+    if (!offered) return 'missing';
+    const entry = this.tickets.get(offered.slice(TICKET_SUBPROTOCOL_PREFIX.length));
+    if (!entry) return 'unknown';
+    if (entry.used) return 'replayed';
+    entry.used = true;
+    return this.now() > entry.expiresAt ? 'expired' : undefined;
+  }
+
+  private accept(socket: WebSocket, request: IncomingMessage): void {
+    this.requestUrls.push(request.url ?? '');
+    const refusal = this.options.auth === 'ticket' ? this.redeem(request) : undefined;
+    if (refusal) {
+      this.refusals.push(refusal);
+      socket.on('error', () => undefined);
+      socket.on('close', (code, reason) => {
+        this.closes.push({ code, reason: reason.toString('utf8') });
+        this.notify();
+      });
+      socket.close(POLICY_VIOLATION_CLOSE_CODE, `ticket refusé : ${refusal}`);
+      return;
+    }
     this.sockets.add(socket);
     this.connectionCount++;
     socket.on('message', (data) => this.handle(toBuffer(data).toString('utf8')));

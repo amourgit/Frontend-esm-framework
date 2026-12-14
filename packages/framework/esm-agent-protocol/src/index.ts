@@ -53,3 +53,10 @@ export {
   validateSessionHello,
   validateSessionWelcome,
 } from './session-validators.js';
+export {
+  CHANNEL_SUBPROTOCOL,
+  MAX_TICKET_LENGTH,
+  POLICY_VIOLATION_CLOSE_CODE,
+  TICKET_SUBPROTOCOL_PREFIX,
+  isValidChannelTicket,
+} from './channel-auth.js';

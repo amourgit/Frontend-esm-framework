@@ -29,9 +29,12 @@
  * connexion est coupée et rétablie ; un protocole **incompatible** ferme sans reconnexion.
  */
 import {
+  CHANNEL_SUBPROTOCOL,
   MAX_HEARTBEAT_MS,
   MIN_HEARTBEAT_MS,
   PROTOCOL_VERSION,
+  TICKET_SUBPROTOCOL_PREFIX,
+  isValidChannelTicket,
   validateEnvelope,
   validateSessionHello,
   validateSessionWelcome,
@@ -63,7 +66,9 @@ export type ChannelErrorCode =
   /** `send` appelé, ou message reçu, avant `session.welcome`. */
   | 'NOT_READY'
   /** Poignée de main échouée : pas de réponse, réponse invalide ou inattendue, protocole incompatible. */
-  | 'HANDSHAKE_FAILED';
+  | 'HANDSHAKE_FAILED'
+  /** Ticket impossible à obtenir ou mal formé. Le message ne reprend jamais la cause (secret possible). */
+  | 'AUTH_FAILED';
 
 export class ChannelError extends Error {
   readonly code: ChannelErrorCode;
@@ -84,7 +89,24 @@ export interface WebSocketLike {
   close(code?: number, reason?: string): void;
 }
 
-export type WebSocketConstructorLike = new (url: string) => WebSocketLike;
+export type WebSocketConstructorLike = new (url: string, protocols?: string[]) => WebSocketLike;
+
+/**
+ * Authentification de l'ouverture (étape F2.3).
+ *  - `cookie` (web) : le navigateur joint ses cookies de session ; le canal n'ajoute rien.
+ *  - `ticket` (natif, sans cookie) : `getTicket` est appelée **avant chaque connexion** (l'appli y
+ *    fait sa requête authentifiée) ; le ticket est présenté en sous-protocole, jamais dans
+ *    l'adresse, et n'apparaît dans aucune erreur ni aucun état.
+ */
+export type ChannelAuth =
+  | { mode: 'cookie' }
+  | {
+      mode: 'ticket';
+      /** `signal` est abandonné si le canal se ferme ou si le délai est dépassé. */
+      getTicket: (context: { signal: AbortSignal }) => string | Promise<string>;
+      /** Délai maximal d'obtention (ms). Par défaut `connectTimeoutMs`. */
+      timeoutMs?: number;
+    };
 
 export interface ReconnectOptions {
   /** Délai avant la première tentative (ms). Par défaut 500. */
@@ -138,6 +160,8 @@ export interface SessionInfo {
 }
 
 export interface AgentChannelOptions {
+  /** Authentification de l'ouverture. Par défaut `{ mode: 'cookie' }`. */
+  auth?: ChannelAuth;
   /** Poignée de main `session.hello` / `session.welcome`. Sans cette option, aucune négociation. */
   session?: SessionOptions;
   /** Adresse du serveur, ou fonction qui la calcule à **chaque** connexion (utile pour un ticket à usage unique). */
@@ -213,6 +237,10 @@ function assertPositive(name: string, value: number, allowInfinity = false): voi
   if (!ok) throw new RangeError(`${name} : nombre strictement positif attendu`);
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export class AgentChannel {
   private readonly options: AgentChannelOptions;
   private readonly maxMessageBytes: number;
@@ -239,6 +267,8 @@ export class AgentChannel {
   private readonly session:
     (Required<Pick<SessionOptions, 'clientId' | 'protocol' | 'welcomeTimeoutMs'>> & SessionOptions) | undefined;
   private sessionInfo: SessionInfo | undefined;
+  /** Interrompt l'obtention de ticket en cours. */
+  private ticketAbort: AbortController | undefined;
   /** Dernière session annoncée par le serveur : proposée à la reprise à la connexion suivante. */
   private lastSessionId: string | undefined;
   /** Session que le dernier `session.hello` a demandé à reprendre. */
@@ -281,6 +311,10 @@ export class AgentChannel {
       if (r.initialDelayMs > r.maxDelayMs)
         throw new RangeError('reconnect.initialDelayMs : ne peut pas dépasser maxDelayMs');
       this.reconnect = r;
+    }
+
+    if (options.auth?.mode === 'ticket' && options.auth.timeoutMs !== undefined) {
+      assertPositive('auth.timeoutMs', options.auth.timeoutMs);
     }
 
     if (options.session) {
@@ -438,22 +472,45 @@ export class AgentChannel {
 
   private async connect(): Promise<void> {
     const generation = ++this.generation;
+    const stale = (): boolean => generation !== this.generation || this._state !== 'connecting';
+    const auth = this.options.auth;
+    const withTicket = auth?.mode === 'ticket';
+
     let url: string;
     try {
       url = typeof this.options.url === 'function' ? await this.options.url() : this.options.url;
     } catch (error) {
-      if (generation === this.generation) this.failAttempt(error instanceof Error ? error.message : String(error));
+      if (!stale()) this.failAttempt(withTicket ? 'Adresse du canal indisponible' : errorMessage(error));
       return;
     }
-    if (generation !== this.generation || this._state !== 'connecting') return; // fermé entre-temps
+    if (stale()) return; // fermé entre-temps
+
+    let protocols: string[] | undefined;
+    if (auth?.mode === 'ticket') {
+      let ticket: string;
+      try {
+        ticket = await this.obtainTicket(auth);
+      } catch {
+        // La cause n'est pas reprise : un message d'erreur d'appli peut contenir un secret.
+        if (!stale()) this.failAttempt('Obtention du ticket impossible', 'AUTH_FAILED');
+        return;
+      }
+      if (stale()) return;
+      if (!isValidChannelTicket(ticket)) {
+        this.failAttempt('Ticket mal formé', 'AUTH_FAILED');
+        return;
+      }
+      protocols = [CHANNEL_SUBPROTOCOL, `${TICKET_SUBPROTOCOL_PREFIX}${ticket}`];
+    }
 
     let socket: WebSocketLike;
     try {
       const Ctor = this.options.WebSocket ?? (globalThis as { WebSocket?: WebSocketConstructorLike }).WebSocket;
       if (!Ctor) throw new Error('Aucun constructeur WebSocket disponible');
-      socket = new Ctor(url);
+      socket = protocols ? new Ctor(url, protocols) : new Ctor(url);
     } catch (error) {
-      this.failAttempt(error instanceof Error ? error.message : String(error));
+      // L'erreur d'un constructeur peut citer le sous-protocole, donc le ticket.
+      this.failAttempt(withTicket ? 'Ouverture du WebSocket impossible' : errorMessage(error));
       return;
     }
     this.socket = socket;
@@ -494,6 +551,30 @@ export class AgentChannel {
     }, this.connectTimeoutMs);
   }
 
+  /** Demande un ticket neuf, dans le délai ; interrompu par `close()`. */
+  private obtainTicket(auth: Extract<ChannelAuth, { mode: 'ticket' }>): Promise<string> {
+    const abort = new AbortController();
+    this.ticketAbort = abort;
+    return new Promise<string>((resolve, reject) => {
+      const fail = (): void => reject(new Error('ticket indisponible'));
+      const timer = setTimeout(() => abort.abort(), auth.timeoutMs ?? this.connectTimeoutMs);
+      abort.signal.addEventListener('abort', () => {
+        clearTimeout(timer);
+        fail();
+      });
+      new Promise<string>((done) => done(auth.getTicket({ signal: abort.signal }))).then(
+        (ticket) => {
+          clearTimeout(timer);
+          resolve(ticket);
+        },
+        () => {
+          clearTimeout(timer);
+          fail();
+        },
+      );
+    });
+  }
+
   /** Retire tous les écouteurs d'un socket : plus aucun de ses événements n'atteint le canal. */
   private detach(socket: WebSocketLike): void {
     socket.onopen = null;
@@ -516,8 +597,8 @@ export class AgentChannel {
   }
 
   /** Échec d'une tentative avant même d'avoir un socket (adresse, constructeur). */
-  private failAttempt(message: string): void {
-    this.emitError(new ChannelError('CONNECT_FAILED', message));
+  private failAttempt(message: string, code: ChannelErrorCode = 'CONNECT_FAILED'): void {
+    this.emitError(new ChannelError(code, message));
     this.onSocketClosed(undefined);
   }
 
@@ -782,6 +863,8 @@ export class AgentChannel {
       'welcomeTimer',
     ] as const)
       this.clearTimer(timer);
+    this.ticketAbort?.abort();
+    this.ticketAbort = undefined;
     this.dropSocket(this.socket);
     this.sessionInfo = undefined;
     this.setState('closed', { reason, code });

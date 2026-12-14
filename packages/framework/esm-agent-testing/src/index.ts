@@ -6,6 +6,7 @@ export type {
   MessageMatcher,
   SimulatorOptions,
   SimulatorStep,
+  TicketRefusal,
   ToolCallInput,
   WaitOptions,
 } from './simulator.js';

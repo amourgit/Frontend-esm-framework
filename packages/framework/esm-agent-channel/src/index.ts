@@ -8,6 +8,7 @@ export {
 } from './agent-channel.js';
 export type {
   AgentChannelOptions,
+  ChannelAuth,
   ChannelCloseReason,
   ChannelErrorCode,
   ChannelState,

@@ -1,7 +1,8 @@
 # @egen-civitas/esm-matching
 
 Moteur générique : **une donnée** est vérifiée contre **des configurations**, avec progression en temps réel, résultat
-détaillé et actions contrôlées. Architecture, vocabulaire et règles de sécurité : `docs/matching/ARCHITECTURE.md`.
+détaillé et actions contrôlées. **Guide d’utilisation : `docs/matching/GUIDE.md`.** Architecture :
+`docs/matching/ARCHITECTURE.md`.
 Tout est aussi exporté par `@egen-civitas/esm-framework`.
 
 ## Exemple de bout en bout : router une demande

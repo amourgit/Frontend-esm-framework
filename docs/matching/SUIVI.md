@@ -1,6 +1,6 @@
 # Suivi — système de matching
 
-Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Mettre à jour à chaque étape, avant de pousser.
+Reprise : lire `ARCHITECTURE.md`, puis ce fichier. Guide pour les applications : `GUIDE.md` (à tenir à jour). Mettre à jour à chaque étape, avant de pousser.
 
 ## Framework
 - [x] M1 Paquet `@egen-civitas/esm-matching` : contrats, données, types, opérateurs, compilation

@@ -89,3 +89,11 @@ export { useRegions, type EditorUi as RegionEditorUi, type RegionsContextValue }
 export { RegionsProvider, type RegionsProviderProps } from './react/RegionsProvider.js';
 export { Region, RegionGroup } from './react/Region.js';
 export { REGION_SLOT } from './react/elements.js';
+export {
+  setEditMode,
+  isEditMode,
+  useEditMode,
+  editModeStore,
+  registerRegionPanel,
+  type EditModeState,
+} from './edit-mode.js';

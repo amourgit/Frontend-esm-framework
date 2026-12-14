@@ -5,9 +5,15 @@ import type { TreeNode } from '../types.js';
 import { useRegions } from './context.js';
 
 function useMarks(target: Target) {
-  const { ui, state } = useRegions();
-  if (!state.draft) return {};
+  const { ui, state, scope, tree } = useRegions();
+  const base = { 'data-region-scope': scope };
+  if (!state.draft) return base;
+  const name =
+    tree.index.get(`${target.kind}:${target.id}`)?.settings.name ??
+    (target.kind === 'element' ? state.elements.find((e) => e.id === target.id)?.label : undefined);
   return {
+    ...base,
+    'data-region-label': name ?? target.id,
     'data-selected': ui.selection.some((s) => sameTarget(s, target)) || undefined,
     'data-hovered': sameTarget(ui.hover, target) || undefined,
   };
@@ -39,7 +45,13 @@ const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = f
     ),
   );
   return (
-    <div data-region-id={node.id} aria-label={node.settings.name} style={toStyle(node.settings, placed)} {...marks}>
+    <div
+      data-region-id={node.id}
+      data-region-empty={(state.draft && !node.children.length) || undefined}
+      aria-label={node.settings.name}
+      style={toStyle(node.settings, placed)}
+      {...marks}
+    >
       {collapsed ? (
         <details>
           <summary aria-label={node.settings.name ?? 'Menu'}>…</summary>

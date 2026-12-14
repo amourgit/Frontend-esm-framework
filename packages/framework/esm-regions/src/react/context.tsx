@@ -15,6 +15,10 @@ export interface EditorUi {
 
 export interface RegionsContextValue {
   system: RegionSystem;
+  /** Identifiant du fournisseur : distingue ses régions de celles des autres. */
+  scope: string;
+  /** Ferme le panneau ; le mode édition reste actif. */
+  closePanel: () => void;
   state: RegionSystemState;
   tree: ResolvedTree;
   /** Taille réelle, ou celle de l'écran prévisualisé. */

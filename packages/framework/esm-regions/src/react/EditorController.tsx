@@ -13,9 +13,9 @@ const ARROWS: Record<string, Direction> = {
 
 // Liserés discrets, aux couleurs du thème.
 const CSS = `
-[data-region-id][data-hovered],[data-element-id][data-hovered]{outline:1px dashed var(--ring,Highlight);outline-offset:-1px}
-[data-region-id][data-selected],[data-element-id][data-selected]{outline:2px solid var(--ring,Highlight);outline-offset:-2px}
-[data-region-id]{outline:1px dashed var(--border,GrayText);outline-offset:-1px;min-height:2rem;min-width:3rem}
+[data-region-label][data-hovered]{outline:2px solid var(--ring,Highlight);outline-offset:-2px}
+[data-region-label][data-hovered]::after{content:attr(data-region-label);position:absolute;top:0;left:0;z-index:999;padding:0 .375rem;font:600 11px/1.5 system-ui,sans-serif;white-space:nowrap;pointer-events:none;background:var(--ring,Highlight);color:var(--background,Canvas)}
+[data-region-empty]{min-height:1.5rem;min-width:3rem}
 [data-drop-target]{outline:2px dashed var(--ring,Highlight)!important;background-color:color-mix(in srgb,var(--ring,Highlight) 8%,transparent)!important}
 [data-element-id],[data-region-drag]{cursor:grab;touch-action:none;user-select:none}
 [data-element-id]>*>*{pointer-events:none}
@@ -78,6 +78,12 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
     };
 
     const isUi = (node: EventTarget | null) => node instanceof Element && !!node.closest('[data-region-editor-ui]');
+    /** Région d'un AUTRE fournisseur : son contrôleur s'en charge. */
+    const foreign = (node: EventTarget | null) => {
+      const owner = node instanceof Element ? node.closest<HTMLElement>('[data-region-scope]') : null;
+      return !!owner && owner.dataset.regionScope !== latest.current.scope;
+    };
+    const pick = (node: EventTarget | null) => (foreign(node) ? null : pickAt(node));
     const update = latest.current.setUi;
     const syncChord = () => {
       const sorting = isChordHeld(pressed, sortChord);
@@ -121,12 +127,14 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         drag.moving ||= Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5;
         if (drag.moving) mark(dropAt(under(event), event)?.node ?? null);
       }
-      const hover = isUi(event.target) ? null : pickAt(event.target);
+      const hover = isUi(event.target) ? null : pick(event.target);
       update((ui) => (ui.hover?.id === hover?.id && ui.hover?.kind === hover?.kind ? ui : { ...ui, hover }));
     };
     const onPointerDown = (event: PointerEvent) => {
       const start = (target: Target) => (drag = { target, x: event.clientX, y: event.clientY, moving: false });
       justDragged = false;
+      // Clic principal seulement : le clic droit reste libre.
+      if (event.button !== 0 || foreign(event.target)) return;
       // Source de glissement posée dans le panneau : `data-region-drag="element:<id>"`.
       const source = event.target instanceof Element ? event.target.closest('[data-region-drag]') : null;
       if (source) {
@@ -135,7 +143,7 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         if (kind === 'element' || kind === 'region') start({ kind, id: id.join(':') });
         return;
       }
-      const target = pickAt(event.target);
+      const target = pick(event.target);
       if (!target || isUi(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
@@ -184,7 +192,7 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         event.stopPropagation();
         return;
       }
-      const target = isUi(event.target) ? null : pickAt(event.target);
+      const target = isUi(event.target) ? null : pick(event.target);
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();

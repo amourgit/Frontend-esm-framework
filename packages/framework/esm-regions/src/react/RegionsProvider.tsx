@@ -1,6 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { AssignedExtension } from '@egen-civitas/esm-extensions';
 import { getRegionSystem, type RegionSystem } from '../system.js';
+import { editModeStore, useEditModeStore } from '../edit-mode.js';
+import { PanelHost } from './PanelHost.js';
 import { screenRange, screenViewport } from '../screens.js';
 import type { Settings, Viewport } from '../types.js';
 import { type EditorUi, RegionsContext, useRegionState } from './context.js';
@@ -27,6 +38,8 @@ export interface RegionsProviderProps {
   preview?: Viewport;
   /** Raccourci maintenu pour trier à la souris. */
   sortChord?: string;
+  /** Panneau de ce fournisseur ; par défaut celui enregistré par `registerRegionPanel`. */
+  panel?: React.ComponentType;
   children: React.ReactNode;
 }
 
@@ -38,9 +51,17 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   elementState,
   isElementAvailable,
   newRegionPrefix = 'region.',
+  panel,
   children,
 }) => {
-  const state = useRegionState(system);
+  const raw = useRegionState(system);
+  const scope = useId();
+  const editMode = useEditModeStore();
+  // En édition, un brouillon est ouvert d'office. Hors édition, il est conservé mais pas appliqué.
+  useEffect(() => {
+    if (editMode.active && !raw.draft && raw.context.user) void system.edit('user');
+  }, [system, editMode.active, raw.draft, raw.context]);
+  const state = useMemo(() => (editMode.active ? raw : { ...raw, draft: null }), [raw, editMode.active]);
   const size = useSyncExternalStore(onResize, viewportNow, viewportNow);
   const [ui, setUi] = useState<EditorUi>({ selection: [], hover: null, sorting: false });
   const editedScreen = state.draft && ui.screen ? ui.screen : undefined;
@@ -63,6 +84,16 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
     return () => clearTimeout(timer);
   }, [tree.nextExpiry]);
 
+  // Un seul panneau dans l'application : sélectionner ici retire la sélection ailleurs.
+  const selected = ui.selection.length > 0;
+  useEffect(() => {
+    if (selected) editModeStore.setState({ focus: scope });
+  }, [selected, ui.selection, scope]);
+  useEffect(() => {
+    if (editMode.focus !== null && editMode.focus !== scope) setUi((u) => ({ ...u, selection: [] }));
+  }, [editMode.focus, scope]);
+  const closePanel = useCallback(() => setUi((u) => ({ ...u, selection: [] })), []);
+
   const hosts = useRef(new Map<string, HTMLElement>());
   const host = useCallback((id: string) => {
     let node = hosts.current.get(id);
@@ -75,14 +106,15 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   }, []);
 
   const value = useMemo(
-    () => ({ system, state, tree, viewport, ui, setUi, host }),
-    [system, state, tree, viewport, ui, host],
+    () => ({ system, state, tree, viewport, ui, setUi, host, scope, closePanel }),
+    [system, state, tree, viewport, ui, host, scope, closePanel],
   );
   return (
     <RegionsContext.Provider value={value}>
       {children}
       {elementSlot && <ExtensionElements slot={elementSlot} state={elementState} isAvailable={isElementAvailable} />}
       <EditorController sortChord={sortChord} newRegionPrefix={newRegionPrefix} />
+      {(panel ?? editMode.panel) && <PanelHost panel={(panel ?? editMode.panel)!} />}
     </RegionsContext.Provider>
   );
 };

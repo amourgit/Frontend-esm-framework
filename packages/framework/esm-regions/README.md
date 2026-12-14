@@ -53,6 +53,12 @@ Une app déclare la même chose dans `routes.json` : `meta.region` pour son él�
 Dans une couche, le général s'applique puis les écrans correspondants, du plus large au plus précis (`priority` pour
 forcer). `appearance.css` accepte toute autre propriété CSS.
 
+## Mode édition
+
+Un seul interrupteur pour toute l'application : `setEditMode(true)` (Paramètres). Tout système configurable lit
+`useEditMode()` / `isEditMode()`. Au survol : cadre et nom ; au clic : le panneau (`registerRegionPanel`) s'ouvre à
+côté. Fermer le panneau ne quitte pas l'édition. Le clic droit n'est pas utilisé.
+
 ## Édition
 
 `system.edit(portée)` ouvre un brouillon (c'est ce que branche l'interrupteur des Paramètres), `execute(commande)`,

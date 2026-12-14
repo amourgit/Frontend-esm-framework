@@ -1,7 +1,8 @@
 /* eslint-disable testing-library/no-container, testing-library/no-node-access, testing-library/prefer-screen-queries, jest-dom/prefer-to-have-text-content */
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setEditMode } from './edit-mode.js';
 import { memoryPersistence } from './ports.js';
 import { Region } from './react/Region.js';
 import { RegionsProvider } from './react/RegionsProvider.js';
@@ -38,7 +39,7 @@ describe('éléments', () => {
     );
     const inside = (id: string) => container.querySelector(`[data-region-id="${id}"]`)!.textContent;
     expect(inside('a')).toBe('horloge');
-    await act(() => system.edit('user'));
+    await act(async () => setEditMode(true));
     act(() => void system.execute({ type: 'move', kind: 'element', id: 'clock', parent: 'b' }));
     expect(inside('b')).toBe('horloge');
     expect(mounts.count).toBe(1);
@@ -46,6 +47,7 @@ describe('éléments', () => {
 });
 
 describe('glisser-déposer', () => {
+  beforeEach(() => setEditMode(false));
   it('sort un élément du registre et l’y renvoie', async () => {
     const system = createRegionSystem({ persistence: memoryPersistence() });
     system.propose('app', { regions: { z: {} }, elements: { clock: { parent: null } } });
@@ -66,7 +68,7 @@ describe('glisser-déposer', () => {
       fireEvent.pointerUp(to, { clientX: 50, clientY: 50 });
     };
     expect(region().textContent).toBe('');
-    await act(() => system.edit('user'));
+    await act(async () => setEditMode(true));
     act(() => drag(view.getByText('source'), region()));
     expect(region().textContent).toBe('horloge');
     act(() => drag(region().querySelector('[data-element-id]')!, view.getByText('registre')));

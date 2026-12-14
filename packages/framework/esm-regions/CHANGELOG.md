@@ -1,5 +1,11 @@
 # @egen-civitas/esm-regions
 
+## 0.4.0
+
+### Minor Changes
+
+- 0d0b9bd: Mode édition global (`setEditMode`/`useEditMode`), cadre et nom au survol seulement, panneau ouvert à côté de la région cliquée, clic droit libre.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @egen-civitas/esm-framework
 
+## 9.8.0
+
+### Minor Changes
+
+- 0d0b9bd: Mode édition global (`setEditMode`/`useEditMode`), cadre et nom au survol seulement, panneau ouvert à côté de la région cliquée, clic droit libre.
+
+### Patch Changes
+
+- Updated dependencies [0d0b9bd]
+  - @egen-civitas/esm-regions@0.4.0
+
 ## 9.7.0
 
 ### Minor Changes

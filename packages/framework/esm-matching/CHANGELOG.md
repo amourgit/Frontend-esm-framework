@@ -1,5 +1,11 @@
 # @egen-civitas/esm-matching
 
+## 0.2.2
+
+### Patch Changes
+
+- 8839213: Guide d'utilisation (`docs/matching/GUIDE.md`) lié depuis le README, avec ses exemples couverts par des tests.
+
 ## 0.2.1
 
 ### Patch Changes

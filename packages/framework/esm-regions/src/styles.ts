@@ -6,7 +6,7 @@ import type { Settings } from './types.js';
 export function toStyle(settings: Settings, placed = false): CSSProperties {
   const { layout = {}, size = {}, position = {}, appearance = {}, behavior = {} } = settings;
   const free = layout.mode === 'absolute' || layout.mode === 'free';
-  const { vars, padding, margin, radius, shadow, ...look } = appearance;
+  const { vars, css, padding, margin, radius, shadow, ...look } = appearance;
   const style: Record<string, unknown> = {
     display: layout.mode === 'grid' ? 'grid' : free ? 'block' : 'flex',
     position: placed ? 'absolute' : 'relative',
@@ -39,6 +39,10 @@ export function toStyle(settings: Settings, placed = false): CSSProperties {
     ...look,
     ...vars,
   };
+  // En dernier : le CSS libre l'emporte.
+  for (const [property, value] of Object.entries(css ?? {})) {
+    style[property.startsWith('--') ? property : property.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value;
+  }
   if (behavior.sticky && behavior.sticky !== 'none') {
     style.position = 'sticky';
     style[behavior.sticky] = 0;

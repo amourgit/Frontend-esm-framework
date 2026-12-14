@@ -3,7 +3,23 @@
 // Il n'existe qu'un contenant, la région. Aucun type « racine » : une région a un parent ou n'en a pas.
 // Les régions et les éléments sont enregistrés À PLAT ; déplacer = changer `parent` et `order`.
 
-export type Device = 'mobile' | 'tablet' | 'desktop';
+/**
+ * Écran défini explicitement : intervalle (`minWidth`…`maxHeight`) ou valeur unique (`width`, `height`), en pixels.
+ * `priority` départage deux écrans qui correspondent ; sinon le plus étroit l'emporte.
+ */
+export interface ScreenRange {
+  width?: number;
+  height?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  minHeight?: number;
+  maxHeight?: number;
+  priority?: number;
+}
+export interface Viewport {
+  width: number;
+  height: number;
+}
 export type NodeKind = 'region' | 'element';
 
 export interface LayoutSettings {
@@ -49,24 +65,25 @@ export interface AppearanceSettings {
   fontWeight?: string;
   /** Variables de thème locales (`--nom`). */
   vars?: Record<string, string>;
+  /** Toute autre propriété CSS, sans limite (`{ "backdrop-filter": "blur(4px)" }`). */
+  css?: Record<string, string>;
 }
 export interface BehaviorSettings {
   overflow?: 'visible' | 'hidden' | 'auto' | 'scroll';
   sticky?: 'none' | 'top' | 'bottom';
-  /** Repli derrière un menu. */
-  collapse?: 'never' | 'mobile' | 'always';
+  /** Repli derrière un menu (par écran : surcharger cette valeur). */
+  collapse?: boolean;
   /** Les enfants se réordonnent à la souris. */
   sortable?: boolean;
 }
 export interface VisibilitySettings {
   hidden?: boolean;
-  hideOn?: Device[];
-  /** Visible si l'utilisateur a l'un de ces rôles. */
-  roles?: string[];
   /** Visible dans ces dimensions. */
   dimensions?: string[];
   /** Règle du moteur de matching, évaluée par le port `matches`. */
   rule?: unknown;
+  /** N'afficher que si l'app d'origine est active (décidé par l'hôte). */
+  requiresActiveApp?: boolean;
 }
 /** Restrictions d'adoption : des réglages, jamais des règles écrites par le développeur. */
 export interface RuleSettings {
@@ -95,16 +112,20 @@ export interface Settings {
   props?: Record<string, unknown>;
 }
 
-export type ResponsiveSettings = Partial<Record<Exclude<Device, 'desktop'>, Settings>>;
+/** Surcharge propre à un écran : TOUT y est permis, placement compris. */
+export type ScreenOverride = Settings & { parent?: string | null; order?: number };
 
 export interface RegionsNode extends Settings {
   parent?: string | null;
   order?: number;
-  /** Surcharges par taille d'écran. */
-  responsive?: ResponsiveSettings;
+  /** Région retirée par une couche supérieure. */
+  deleted?: boolean;
+  /** Surcharges par écran : nom défini dans `screens`, ou intervalle direct (`"390"`, `"0-639"`, `"1024-"`). */
+  responsive?: Record<string, ScreenOverride>;
 }
 
 export interface RegionsDocument {
+  screens: Record<string, ScreenRange | null>;
   regions: Record<string, RegionsNode>;
   elements: Record<string, RegionsNode>;
 }

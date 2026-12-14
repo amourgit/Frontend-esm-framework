@@ -27,12 +27,9 @@ vi.mock('@egen-civitas/esm-react-utils', async () => {
 
 describe('éléments', () => {
   it('déplace une extension sans la remonter', async () => {
-    const system = createRegionSystem({
-      persistence: memoryPersistence(),
-      policy: { grants: [], adminRoles: ['admin'] },
-    });
+    const system = createRegionSystem({ persistence: memoryPersistence() });
     system.propose('app', { regions: { a: {}, b: {} } });
-    await system.setContext({ user: 'u', roles: ['admin'] });
+    await system.setContext({ user: 'u' });
     const { container } = render(
       <RegionsProvider system={system}>
         <Region id="a" />
@@ -50,12 +47,9 @@ describe('éléments', () => {
 
 describe('glisser-déposer', () => {
   it('sort un élément du registre et l’y renvoie', async () => {
-    const system = createRegionSystem({
-      persistence: memoryPersistence(),
-      policy: { grants: [], adminRoles: ['admin'] },
-    });
+    const system = createRegionSystem({ persistence: memoryPersistence() });
     system.propose('app', { regions: { z: {} }, elements: { clock: { parent: null } } });
-    await system.setContext({ user: 'u', roles: ['admin'] });
+    await system.setContext({ user: 'u' });
     const view = render(
       <RegionsProvider system={system}>
         <Region id="z" />

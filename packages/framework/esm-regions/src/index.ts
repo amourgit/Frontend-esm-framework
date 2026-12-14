@@ -1,6 +1,8 @@
 // Les noms exportés sont préfixés « region » : ils cohabitent avec le reste du framework.
 export type {
-  Device as RegionDevice,
+  ScreenRange as RegionScreenRange,
+  ScreenOverride as RegionScreenOverride,
+  Viewport as RegionViewport,
   NodeKind as RegionNodeKind,
   Settings as RegionSettings,
   TreeNode as RegionTreeNode,
@@ -12,7 +14,6 @@ export type {
   VisibilitySettings as RegionVisibilitySettings,
   RuleSettings as RegionRuleSettings,
   LifetimeSettings as RegionLifetimeSettings,
-  ResponsiveSettings as RegionResponsiveSettings,
   PresentElement as RegionPresentElement,
   RegionsNode,
   RegionsDocument,
@@ -30,6 +31,7 @@ export {
   layerKey as regionLayerKey,
   layerKeys as regionLayerKeys,
   mergeDocuments as mergeRegionDocuments,
+  flattenLayers as flattenRegionLayers,
   type LayerContext as RegionLayerContext,
   type LayerScope as RegionLayerScope,
 } from './layers.js';
@@ -41,11 +43,10 @@ export {
   type ResolvedTree as ResolvedRegionTree,
 } from './tree.js';
 export {
-  can as canEditRegion,
-  type Grant as RegionGrant,
-  type RegionAction,
-  type RightsPolicy as RegionRightsPolicy,
-} from './rights.js';
+  screenRange as regionScreenRange,
+  matchesScreen as matchesRegionScreen,
+  screenViewport as regionScreenViewport,
+} from './screens.js';
 export {
   applyCommand as applyRegionCommand,
   summarizeChanges as summarizeRegionChanges,
@@ -87,4 +88,4 @@ export {
 export { useRegions, type EditorUi as RegionEditorUi, type RegionsContextValue } from './react/context.js';
 export { RegionsProvider, type RegionsProviderProps } from './react/RegionsProvider.js';
 export { Region, RegionGroup } from './react/Region.js';
-export { REGION_SLOT, type RegionElementMeta } from './react/elements.js';
+export { REGION_SLOT } from './react/elements.js';

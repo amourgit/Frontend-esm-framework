@@ -1,13 +1,10 @@
 /** @module @category Regions */
-import { mergeNode } from './layers.js';
-import type { Device, PresentElement, RegionsDocument, Settings, TreeNode } from './types.js';
+import type { PresentElement, RegionsDocument, Settings, TreeNode } from './types.js';
 
 export interface ResolveOptions {
   elements?: readonly PresentElement[];
   /** Région qui accueille les éléments sans place définie. */
   defaultRegion?: string;
-  device?: Device;
-  roles?: readonly string[];
   dimension?: string;
   now?: number;
   /** Évalue `visibility.rule`. Absent : la règle ne masque pas. */
@@ -32,27 +29,24 @@ export function isVisible(settings: Settings, options: ResolveOptions): boolean 
   const v = settings.visibility;
   if (!v) return true;
   if (v.hidden) return false;
-  if (options.device && v.hideOn?.includes(options.device)) return false;
-  if (v.roles?.length && !v.roles.some((role) => options.roles?.includes(role))) return false;
   if (v.dimensions?.length && !v.dimensions.includes(options.dimension ?? '')) return false;
   return v.rule === undefined || !options.matches || options.matches(v.rule);
 }
 
-/** Construit l'arbre affiché. Rien n'est perdu : un réglage d'élément absent reste dans le document. */
+/** Construit l'arbre d'un document déjà aplati pour un écran. Un réglage d'élément absent reste dans le document. */
 export function resolveTree(document: RegionsDocument, options: ResolveOptions = {}): ResolvedTree {
-  const { device = 'desktop', now = Date.now() } = options;
+  const { now = Date.now() } = options;
   const index = new Map<string, TreeNode>();
   let nextExpiry: number | undefined;
 
   const toNode = (kind: TreeNode['kind'], id: string, order: number, parent: string | null): TreeNode => {
     const raw = document[kind === 'region' ? 'regions' : 'elements'][id] ?? {};
-    const { parent: _parent, order: _order, responsive, ...base } = raw;
-    const override = device !== 'desktop' ? responsive?.[device] : undefined;
-    const settings = override ? mergeNode(base, override) : base;
+    const { parent: _parent, order: _order, deleted: _deleted, responsive: _responsive, ...settings } = raw;
     return { kind, id, parent, order: raw.order ?? order, settings, children: [] };
   };
 
   for (const [id, region] of Object.entries(document.regions)) {
+    if (region.deleted) continue;
     const expiry = region.lifetime?.expiresAt ? Date.parse(region.lifetime.expiresAt) : undefined;
     if (expiry !== undefined) {
       if (expiry <= now) continue;

@@ -4,9 +4,9 @@ Moteur de régions : un seul contenant, imbriquable sans limite, décrit en JSON
 
 ```ts
 // Shell, une fois, avant le rendu
-const system = configureRegionSystem({ policy, persistence, defaultRegion: 'topbar.tools' });
+const system = configureRegionSystem({ persistence, defaultRegion: 'topbar.tools' });
 system.propose('@egen/esm-navigation-app', document); // { regions, elements }
-await system.setContext({ organization, dimension, roles, user });
+await system.setContext({ organization, dimension, user });
 ```
 
 ```tsx
@@ -29,8 +29,29 @@ Pendant l'édition, on le glisse dans une région. L'interface de l'application 
 
 ## Couches
 
-Proposition des apps, puis organisation, dimension, rôle, utilisateur (`layerOrder` pour changer l'ordre).
-Chaque couche n'enregistre que ses différences.
+Proposition des apps, puis organisation, dimension, utilisateur (`layerOrder` pour changer l'ordre). Chaque couche
+n'enregistre que ses différences. **La couche la plus haute gagne toujours** : ce qui est configuré dans l'UI prime.
+
+## Écrans
+
+Tout réglage, placement compris, se surcharge par écran. Un écran est un intervalle ou une valeur unique, nommé dans
+`screens` (par une app ou dans l'UI) ou écrit directement (`"390"`, `"0-639"`, `"1024-"`).
+
+```json
+{
+  "screens": { "phone": { "maxWidth": 639 }, "kiosk": { "width": 1080, "height": 1920 } },
+  "regions": {
+    "topbar.tools": {
+      "layout": { "direction": "row" },
+      "responsive": { "phone": { "layout": { "direction": "column" }, "order": 5 } }
+    }
+  }
+}
+```
+
+Une app déclare la même chose dans `routes.json` : `meta.region` pour son élément, `meta.regions` pour un document.
+Dans une couche, le général s'applique puis les écrans correspondants, du plus large au plus précis (`priority` pour
+forcer). `appearance.css` accepte toute autre propriété CSS.
 
 ## Édition
 
@@ -41,6 +62,6 @@ Le panneau de réglages est fourni par l'application (`useRegions`, `REGION_FIEL
 
 ## Droits et sécurité
 
-Refus par défaut ; `adminRoles` ne peut pas être verrouillé dehors. **Masquer n'est pas sécuriser** : ces contrôles
-guident l'interface, le serveur doit vérifier les rôles à la publication et à l'accès aux données.
-`browserPersistence` est provisoire : un serveur se branche en implémentant `PersistencePort`.
+Le moteur ne connaît **aucun rôle** : qui peut configurer quoi relève d'un service métier. **Masquer n'est pas
+sécuriser** : le serveur vérifie l'accès aux données et à la publication (en implémentant `PersistencePort`).
+`browserPersistence` est provisoire.

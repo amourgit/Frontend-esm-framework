@@ -2,20 +2,23 @@ import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { Target } from '../editor.js';
 import type { RegionSystem, RegionSystemState } from '../system.js';
 import type { ResolvedTree } from '../tree.js';
-import type { Device } from '../types.js';
+import type { Viewport } from '../types.js';
 
 export interface EditorUi {
   selection: Target[];
   hover: Target | null;
   /** Le raccourci de tri est maintenu. */
   sorting: boolean;
+  /** Écran en cours d'édition : les changements ne valent que pour lui. */
+  screen?: string;
 }
 
 export interface RegionsContextValue {
   system: RegionSystem;
   state: RegionSystemState;
   tree: ResolvedTree;
-  device: Device;
+  /** Taille réelle, ou celle de l'écran prévisualisé. */
+  viewport: Viewport;
   ui: EditorUi;
   setUi: (update: (ui: EditorUi) => EditorUi) => void;
   /** Nœud DOM stable d'un élément : le déplacer ne le démonte pas. */

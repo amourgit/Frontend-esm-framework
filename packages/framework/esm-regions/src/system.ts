@@ -4,27 +4,30 @@ import { applyCommand, type Command, type CommandError, summarizeChanges } from 
 import {
   DEFAULT_LAYER_ORDER,
   type LayerContext,
+  flattenLayers,
   layerKey,
   layerKeys,
   type LayerScope,
   mergeDocuments,
 } from './layers.js';
 import { browserPersistence, type LayerRecord, type PersistencePort, RegionConflictError } from './ports.js';
-import { can, isAdmin, type RegionAction, type RightsPolicy } from './rights.js';
 import { emptyDocument, sanitizeDocument } from './schema.js';
-import type { NodeKind, PresentElement, RegionsDocument } from './types.js';
+import type { PresentElement, RegionsDocument, Viewport } from './types.js';
 import { type ResolvedTree, type ResolveOptions, resolveTree } from './tree.js';
 
 export interface RegionSystemOptions {
   name?: string;
   persistence?: PersistencePort;
-  policy?: RightsPolicy;
   /** Ordre de surcharge, après la proposition des apps. */
   layerOrder?: readonly LayerScope[];
   /** Région qui accueille les éléments sans place. */
   defaultRegion?: string;
   matches?: (rule: unknown) => boolean;
 }
+
+const DEFAULT_VIEWPORT: Viewport = { width: 1280, height: 800 };
+const currentViewport = (): Viewport =>
+  typeof window === 'undefined' ? DEFAULT_VIEWPORT : { width: window.innerWidth, height: window.innerHeight };
 
 export interface Draft {
   scope: LayerScope;
@@ -39,7 +42,7 @@ export interface Draft {
 
 export interface RegionSystemState {
   context: LayerContext;
-  proposals: Record<string, RegionsDocument>;
+  proposals: Record<string, { rank: number; document: RegionsDocument }>;
   records: Record<string, LayerRecord | null>;
   /** Éléments déclarés, par source (un fournisseur chacune). */
   sources: Record<string, PresentElement[]>;
@@ -57,7 +60,6 @@ let instances = 0;
 export function createRegionSystem(options: RegionSystemOptions = {}) {
   const persistence = options.persistence ?? browserPersistence();
   const order = options.layerOrder ?? DEFAULT_LAYER_ORDER;
-  const policy = options.policy ?? { grants: [], adminRoles: [] };
   const store = createGlobalStore<RegionSystemState>(options.name ?? `egen-regions-${++instances}`, {
     context: {},
     proposals: {},
@@ -69,44 +71,40 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
   });
   let loads = 0;
   const get = store.getState;
-  const roles = () => get().context.roles ?? [];
   const fail = (error: SystemError): SystemResult => ({ ok: false, error });
   const ok: SystemResult = { ok: true };
 
-  /** Propositions fusionnées, dans un ordre indépendant de l'arrivée des apps. */
-  const proposal = (state = get()) =>
-    mergeDocuments(
-      ...Object.keys(state.proposals)
-        .sort()
-        .map((source) => state.proposals[source]),
-    );
+  /** Propositions, par rang puis par nom : l'ordre d'arrivée des apps n'y change rien. */
+  const proposals = (state = get()) =>
+    Object.entries(state.proposals)
+      .sort(([a, x], [b, y]) => x.rank - y.rank || a.localeCompare(b))
+      .map(([, proposal]) => proposal.document);
 
-  /** Couches appliquées, jusqu'à `until` exclu. */
-  const layersBelow = (state: RegionSystemState, until?: string) => {
-    const keys = layerKeys(state.context, order);
-    const end = until ? keys.indexOf(until) : -1;
-    return (end < 0 ? keys : keys.slice(0, end)).map((key) => state.records[key]?.document ?? emptyDocument());
-  };
+  const saved = (state: RegionSystemState, key: string) => state.records[key]?.document ?? emptyDocument();
 
-  /** Le document affiché. Avec un brouillon, la couche éditée le remplace. */
-  function document(state = get()): RegionsDocument {
-    const base = proposal(state);
-    if (state.safeMode) return base;
-    const layers = layerKeys(state.context, order).map((key) =>
-      state.draft?.key === key ? state.draft.layer : (state.records[key]?.document ?? emptyDocument()),
-    );
-    return mergeDocuments(base, ...layers);
+  /** Toutes les couches, de la plus faible à la plus forte. Avec un brouillon, la couche éditée le remplace. */
+  function layers(state = get()): RegionsDocument[] {
+    if (state.safeMode) return proposals(state);
+    return [
+      ...proposals(state),
+      ...layerKeys(state.context, order).map((key) =>
+        state.draft?.key === key ? state.draft.layer : saved(state, key),
+      ),
+    ];
   }
 
-  function resolve(overrides: ResolveOptions = {}, state = get()): ResolvedTree {
-    return resolveTree(document(state), {
+  /** Le document effectif sur un écran. */
+  const document = (viewport = currentViewport(), state = get()) => flattenLayers(layers(state), viewport);
+
+  function resolve(overrides: ResolveOptions & { viewport?: Viewport } = {}, state = get()): ResolvedTree {
+    const { viewport, ...rest } = overrides;
+    return resolveTree(document(viewport, state), {
       elements: state.elements,
       defaultRegion: options.defaultRegion,
       matches: options.matches,
-      roles: state.context.roles,
       dimension: state.context.dimension,
       includeHidden: false,
-      ...overrides,
+      ...rest,
     });
   }
 
@@ -137,14 +135,18 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
 
   return {
     store,
-    policy,
     document,
     resolve,
-    proposal,
+
+    /** Tous les écrans définis, toutes couches confondues. */
+    screens: (state = get()) =>
+      Object.fromEntries(
+        Object.entries(mergeDocuments(...layers(state)).screens).filter(([, range]) => range),
+      ) as Record<string, NonNullable<RegionsDocument['screens'][string]>>,
 
     /** Proposition d'une app. Rend la fonction qui la retire. */
-    propose(source: string, raw: unknown): () => void {
-      store.setState({ proposals: { ...get().proposals, [source]: sanitizeDocument(raw) } });
+    propose(source: string, raw: unknown, rank = 0): () => void {
+      store.setState({ proposals: { ...get().proposals, [source]: { rank, document: sanitizeDocument(raw) } } });
       return () => {
         const { [source]: _removed, ...rest } = get().proposals;
         store.setState({ proposals: rest });
@@ -166,18 +168,10 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
 
     setSafeMode: (safeMode: boolean) => store.setState({ safeMode, draft: null }),
 
-    can: (action: RegionAction, scope: LayerScope, target?: { kind: NodeKind; id: string }) =>
-      can(policy, roles(), action, scope, target),
-
     /** Ouvre un brouillon sur la couche d'une portée (`id` : par défaut, celui du contexte). */
     async edit(scope: LayerScope, id?: string): Promise<SystemResult> {
-      const context = get().context;
-      const target = id ?? (scope === 'role' ? context.roles?.[context.roles.length - 1] : context[scope]);
+      const target = id ?? get().context[scope];
       if (!target) return fail('NOT_FOUND');
-      const granted =
-        isAdmin(policy, roles()) ||
-        policy.grants.some((g) => (g.role === '*' || roles().includes(g.role)) && g.scopes.includes(scope));
-      if (!granted) return fail('FORBIDDEN');
       const key = layerKey(scope, target);
       let record: LayerRecord | null;
       try {
@@ -194,17 +188,15 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       return ok;
     },
 
-    execute(command: Command | Command[]): SystemResult {
+    execute(command: Command | Command[], viewport = currentViewport()): SystemResult {
       const state = get();
       const { draft } = state;
       if (!draft) return fail('NO_DRAFT');
-      const base = proposal(state);
+      const keys = layerKeys(state.context, order);
+      const at = keys.indexOf(draft.key);
       const context = {
-        proposal: base,
-        below: mergeDocuments(base, ...layersBelow(state, draft.key)),
-        scope: draft.scope,
-        roles: roles(),
-        policy,
+        below: [...proposals(state), ...(at < 0 ? keys : keys.slice(0, at)).map((key) => saved(state, key))],
+        viewport,
         elements: state.elements,
         defaultRegion: options.defaultRegion,
       };
@@ -248,7 +240,6 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     async publish(message?: string): Promise<SystemResult> {
       const { draft, context } = get();
       if (!draft) return fail('NO_DRAFT');
-      if (draft.scope !== 'user' && !can(policy, roles(), 'publish', draft.scope)) return fail('FORBIDDEN');
       try {
         const record = await persistence.save(draft.key, draft.layer, draft.version, {
           author: context.user,

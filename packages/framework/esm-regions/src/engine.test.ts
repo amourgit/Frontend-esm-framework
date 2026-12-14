@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { dropCommands, insertionIndex, isChordHeld, navigate } from './editor.js';
-import { mergeDocuments } from './layers.js';
+import { flattenLayers, mergeDocuments } from './layers.js';
 import { memoryPersistence } from './ports.js';
 import { isSafeCss, sanitizeDocument } from './schema.js';
 import { createRegionSystem } from './system.js';
 import { resolveTree } from './tree.js';
+
+const SCREEN = { width: 1280, height: 800 };
+const PHONE = { width: 390, height: 800 };
 
 const PROPOSAL = {
   regions: {
@@ -16,17 +19,10 @@ const PROPOSAL = {
 };
 
 const user = async (options = {}) => {
-  const system = createRegionSystem({
-    persistence: memoryPersistence(),
-    policy: {
-      grants: [{ role: '*', actions: ['arrange', 'add', 'move', 'style'], scopes: ['user'] }],
-      adminRoles: ['admin'],
-    },
-    ...options,
-  });
+  const system = createRegionSystem({ persistence: memoryPersistence(), ...options });
   system.propose('app', PROPOSAL);
   system.setElements([{ id: 'toolbar' }]);
-  await system.setContext({ user: 'u1', roles: ['staff'] });
+  await system.setContext({ user: 'u1' });
   return system;
 };
 
@@ -65,17 +61,67 @@ describe('arbre', () => {
     expect(tree.index.get('region:home')!.children.map((c) => c.id)).toEqual(['x', 'y']);
     expect(tree.index.has('region:gone')).toBe(false);
   });
+});
 
-  it('masque selon l’appareil et applique la surcharge de taille d’écran', () => {
-    const doc = sanitizeDocument({
-      regions: {
-        a: { visibility: { hideOn: ['mobile'] } },
-        b: { size: { width: '50%' }, responsive: { mobile: { size: { width: '100%' } } } },
+describe('écrans', () => {
+  const app = sanitizeDocument({
+    screens: { phone: { maxWidth: 639 }, iphone: { width: 390 } },
+    regions: {
+      a: {
+        size: { width: '50%' },
+        responsive: {
+          phone: { size: { width: '100%' }, appearance: { padding: '4px' } },
+          iphone: { size: { width: '390px' } },
+          '1024-': { visibility: { hidden: true } },
+        },
       },
-    });
-    const tree = resolveTree(doc, { device: 'mobile' });
-    expect(tree.roots.map((n) => n.id)).toEqual(['b']);
-    expect(tree.roots[0].settings.size).toEqual({ width: '100%' });
+      b: {},
+    },
+    elements: { x: { parent: 'a', responsive: { phone: { parent: 'b' } } } },
+  });
+  const width = (viewport: { width: number; height: number }, ...layers: Array<typeof app>) =>
+    flattenLayers(layers, viewport).regions.a.size?.width;
+
+  it('applique intervalle et valeur unique, le plus précis en dernier', () => {
+    expect(width(SCREEN, app)).toBe('50%');
+    expect(width({ width: 500, height: 800 }, app)).toBe('100%');
+    expect(width(PHONE, app)).toBe('390px');
+    expect(resolveTree(flattenLayers([app], SCREEN)).roots.map((n) => n.id)).toEqual(['b']);
+  });
+
+  it('change aussi le placement selon l’écran', () => {
+    const at = (viewport: typeof SCREEN) =>
+      resolveTree(flattenLayers([app], viewport), { elements: [{ id: 'x' }] }).index.get('element:x')!.parent;
+    expect(at({ width: 800, height: 600 })).toBe('a');
+    expect(at(PHONE)).toBe('b');
+  });
+
+  it('donne le dernier mot à l’UI, même par un réglage général', () => {
+    const ui = sanitizeDocument({ regions: { a: { size: { width: '10rem' } } } });
+    expect(width(PHONE, app, ui)).toBe('10rem');
+    expect(flattenLayers([app, ui], PHONE).regions.a.appearance).toEqual({ padding: '4px' });
+  });
+
+  it('édite un écran sans toucher aux autres, et définit des écrans dans l’UI', async () => {
+    const system = await user();
+    await system.edit('user');
+    system.execute({ type: 'screen', name: 'small', range: { maxWidth: 500 } });
+    system.execute(
+      [
+        { type: 'set', kind: 'region', id: 'topbar.alerts', patch: { size: { height: '1rem' } }, screen: 'small' },
+        { type: 'move', kind: 'element', id: 'toolbar', parent: null, screen: 'small' },
+      ],
+      PHONE,
+    );
+    expect(system.resolve({ viewport: PHONE }).orphans).toEqual(['toolbar']);
+    expect(system.resolve({ viewport: SCREEN }).orphans).toEqual([]);
+    expect(system.document(PHONE).regions['topbar.alerts'].size).toEqual({ height: '1rem' });
+    system.execute(
+      { type: 'unset', kind: 'region', id: 'topbar.alerts', path: ['size', 'height'], screen: 'small' },
+      PHONE,
+    );
+    expect(system.document(PHONE).regions['topbar.alerts'].size).toEqual({});
+    expect(Object.keys(system.screens())).toEqual(['small']);
   });
 });
 
@@ -113,7 +159,7 @@ describe('brouillon et publication', () => {
     expect(await b.history('user:u1')).toHaveLength(2);
   });
 
-  it('crée, imbrique et retire : le contenu remonte ; une région proposée ne se retire pas', async () => {
+  it('crée, imbrique et retire : le contenu remonte, même pour une région proposée', async () => {
     const system = await user();
     await system.edit('user');
     system.execute({ type: 'create', id: 'mine', parent: 'topbar.navigation' });
@@ -122,28 +168,20 @@ describe('brouillon et publication', () => {
       ok: false,
       error: 'CYCLE',
     });
-    expect(system.execute({ type: 'remove', id: 'topbar.alerts' })).toEqual({ ok: false, error: 'PROPOSED' });
     system.execute({ type: 'remove', id: 'mine' });
     expect(system.resolve().index.get('element:toolbar')!.parent).toBe('topbar.navigation');
+    expect(system.execute({ type: 'remove', id: 'topbar.alerts' })).toEqual({ ok: true });
+    expect(system.resolve().index.has('region:topbar.alerts')).toBe(false);
   });
 
-  it('applique droits et adoption, sans jamais verrouiller l’administrateur', async () => {
+  it('respecte les restrictions d’adoption, que l’UI peut lever', async () => {
     const system = await user();
     system.propose('lock', { regions: { 'topbar.alerts': { rules: { accepts: [] } } } });
     await system.edit('user');
-    expect(system.execute({ type: 'move', kind: 'element', id: 'toolbar', parent: 'topbar.alerts' })).toEqual({
-      ok: false,
-      error: 'REFUSED',
-    });
-    expect(
-      system.execute({ type: 'set', kind: 'region', id: 'topbar.alerts', patch: { rules: { keep: true } } }),
-    ).toEqual({ ok: false, error: 'FORBIDDEN' });
-    expect(await system.edit('organization', 'org')).toEqual({ ok: false, error: 'FORBIDDEN' });
-    await system.setContext({ user: 'root', roles: ['admin'] });
-    await system.edit('user');
-    expect(system.execute({ type: 'move', kind: 'element', id: 'toolbar', parent: 'topbar.alerts' })).toEqual({
-      ok: true,
-    });
+    const move = { type: 'move', kind: 'element', id: 'toolbar', parent: 'topbar.alerts' } as const;
+    expect(system.execute(move)).toEqual({ ok: false, error: 'REFUSED' });
+    system.execute({ type: 'set', kind: 'region', id: 'topbar.alerts', patch: { rules: { accepts: null } } });
+    expect(system.execute(move)).toEqual({ ok: true });
   });
 });
 

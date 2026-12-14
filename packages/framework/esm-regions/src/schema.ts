@@ -1,5 +1,5 @@
 /** @module @category Regions */
-import type { RegionsDocument, RegionsNode } from './types.js';
+import type { RegionsDocument, RegionsNode, ScreenOverride, ScreenRange } from './types.js';
 
 // Tout document venu de l'extérieur (app, stockage, serveur) passe ici : l'invalide est ignoré, jamais fatal.
 // La table `FIELDS` décrit chaque réglage : le panneau d'édition peut se générer à partir d'elle.
@@ -12,6 +12,7 @@ export type FieldSpec =
   | { type: 'boolean' }
   | { type: 'list'; values?: readonly string[] }
   | { type: 'vars' }
+  | { type: 'css-map' }
   | { type: 'date' }
   | { type: 'json' };
 
@@ -56,19 +57,19 @@ export const FIELDS: Readonly<Record<string, Readonly<Record<string, FieldSpec>>
     fontSize: css,
     fontWeight: css,
     vars: { type: 'vars' },
+    css: { type: 'css-map' },
   },
   behavior: {
     overflow: choice('visible', 'hidden', 'auto', 'scroll'),
     sticky: choice('none', 'top', 'bottom'),
-    collapse: choice('never', 'mobile', 'always'),
+    collapse: { type: 'boolean' },
     sortable: { type: 'boolean' },
   },
   visibility: {
     hidden: { type: 'boolean' },
-    hideOn: { type: 'list', values: ['mobile', 'tablet', 'desktop'] },
-    roles: { type: 'list' },
     dimensions: { type: 'list' },
     rule: { type: 'json' },
+    requiresActiveApp: { type: 'boolean' },
   },
   rules: { accepts: { type: 'list' }, keep: { type: 'boolean' } },
   lifetime: { expiresAt: { type: 'date' } },
@@ -106,6 +107,8 @@ export function isValidValue(spec: FieldSpec, value: unknown): boolean {
       );
     case 'vars':
       return isObject(value) && Object.entries(value).every(([k, v]) => /^--[\w-]+$/.test(k) && isSafeCss(v));
+    case 'css-map':
+      return isObject(value) && Object.entries(value).every(([k, v]) => /^-?[a-zA-Z][\w-]*$/.test(k) && isSafeCss(v));
     case 'date':
       return typeof value === 'string' && !Number.isNaN(Date.parse(value));
     case 'json':
@@ -133,26 +136,52 @@ function sanitizeSettings(raw: Record<string, unknown>): Record<string, unknown>
   return out;
 }
 
-export function sanitizeNode(raw: unknown): RegionsNode | null {
+const PIXELS = ['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
+
+export function sanitizeScreen(raw: unknown): ScreenRange | null {
   if (!isObject(raw)) return null;
-  const out = sanitizeSettings(raw) as RegionsNode;
+  const out: ScreenRange = {};
+  for (const key of PIXELS) {
+    const value = raw[key];
+    if (typeof value === 'number' && value >= 0 && Number.isFinite(value)) out[key] = value;
+  }
+  if (!Object.keys(out).length) return null;
+  if (Number.isFinite(raw.priority)) out.priority = raw.priority as number;
+  return out;
+}
+
+function sanitizePlacement(raw: Record<string, unknown>) {
+  const out = sanitizeSettings(raw) as ScreenOverride;
   if (raw.parent === null || isSafeId(raw.parent)) out.parent = raw.parent;
   if (Number.isFinite(raw.order)) out.order = raw.order as number;
+  return out;
+}
+
+export function sanitizeNode(raw: unknown): RegionsNode | null {
+  if (!isObject(raw)) return null;
+  const out = sanitizePlacement(raw) as RegionsNode;
+  if (typeof raw.deleted === 'boolean') out.deleted = raw.deleted;
   if (isObject(raw.responsive)) {
     out.responsive = {};
-    for (const device of ['mobile', 'tablet'] as const) {
-      const value = raw.responsive[device];
-      if (isObject(value)) out.responsive[device] = sanitizeSettings(value);
+    for (const [screen, value] of Object.entries(raw.responsive)) {
+      if (isSafeId(screen) && isObject(value)) out.responsive[screen] = sanitizePlacement(value);
     }
   }
   return out;
 }
 
-export const emptyDocument = (): RegionsDocument => ({ regions: {}, elements: {} });
+export const emptyDocument = (): RegionsDocument => ({ screens: {}, regions: {}, elements: {} });
 
 export function sanitizeDocument(raw: unknown): RegionsDocument {
   const document = emptyDocument();
   if (!isObject(raw)) return document;
+  if (isObject(raw.screens)) {
+    for (const [name, value] of Object.entries(raw.screens)) {
+      // `null` retire l'écran défini par une couche inférieure.
+      const screen = value === null ? null : sanitizeScreen(value);
+      if (isSafeId(name) && (value === null || screen)) document.screens[name] = screen;
+    }
+  }
   for (const bucket of ['regions', 'elements'] as const) {
     const entries = raw[bucket];
     if (!isObject(entries)) continue;

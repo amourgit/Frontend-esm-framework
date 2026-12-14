@@ -151,7 +151,10 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         drag = current;
         const found = dropAt(under(event), event);
         drag = null;
-        if (found) latest.current.system.execute(dropCommands(current.target, found.drop, newRegionPrefix));
+        if (found) {
+          const { system, ui, viewport } = latest.current;
+          system.execute(dropCommands(current.target, found.drop, newRegionPrefix, ui.screen), viewport);
+        }
         return;
       }
       const id = dragged;
@@ -168,7 +171,11 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       const at = insertionIndex(rects, { x: event.clientX, y: event.clientY }, horizontal ? 'x' : 'y');
       const all = (parent?.children ?? tree.roots).filter((s) => s !== node);
       const index = at < siblings.length ? all.indexOf(siblings[at]) : all.length;
-      system.execute({ type: 'move', kind: 'region', id: node.id, parent: node.parent, index });
+      const { ui, viewport } = latest.current;
+      system.execute(
+        { type: 'move', kind: 'region', id: node.id, parent: node.parent, index, screen: ui.screen },
+        viewport,
+      );
     };
     const onClick = (event: MouseEvent) => {
       if (justDragged) {

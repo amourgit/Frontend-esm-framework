@@ -25,13 +25,12 @@ const ElementAnchor: React.FC<{ node: TreeNode; placed: boolean }> = ({ node, pl
 };
 
 const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = false }) => {
-  const { device, state } = useRegions();
+  const { state } = useRegions();
   const marks = useMarks({ kind: 'region', id: node.id });
   const { behavior, layout } = node.settings;
   const free = layout?.mode === 'free' || layout?.mode === 'absolute';
   // En édition, rien n'est replié : tout doit rester atteignable.
-  const collapsed =
-    !state.draft && (behavior?.collapse === 'always' || (behavior?.collapse === 'mobile' && device === 'mobile'));
+  const collapsed = !state.draft && !!behavior?.collapse;
   const children = node.children.map((child) =>
     child.kind === 'region' ? (
       <Node key={child.id} node={child} placed={free} />

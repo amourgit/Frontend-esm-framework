@@ -2,18 +2,17 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { type AssignedExtension } from '@egen-civitas/esm-extensions';
 import { ExtensionSlot, useAssignedExtensions } from '@egen-civitas/esm-react-utils';
+import { mergeDocuments } from '../layers.js';
+import { sanitizeDocument } from '../schema.js';
+import type { Settings } from '../types.js';
 import { useRegions } from './context.js';
 
 /**
- * Slot des éléments plaçables. Une app s'y attache et peut proposer sa place :
- * `{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "topbar.tools", "order": 10 } } }`
+ * Slot des éléments plaçables. Une app s'y attache et peut tout configurer :
+ * `{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "topbar.tools",
+ *   "responsive": { "0-639": { "visibility": { "hidden": true } } } } } }`
  */
 export const REGION_SLOT = 'region-slot';
-
-export interface RegionElementMeta {
-  parent?: string;
-  order?: number;
-}
 
 const none = () => [] as AssignedExtension[];
 
@@ -27,36 +26,43 @@ const Mounted: React.FC<{ id: string; slot: string; state?: Record<string, unkno
 export const ExtensionElements: React.FC<{
   slot: string;
   state?: Record<string, unknown>;
-  isAvailable?: (extension: AssignedExtension) => boolean;
+  isAvailable?: (extension: AssignedExtension, settings: Settings) => boolean;
 }> = ({ slot, state, isAvailable }) => {
   const { system, tree, state: regions } = useRegions();
   const editing = !!regions.draft;
   const extensions = useAssignedExtensions(slot);
-  const elements = useMemo(
-    () =>
-      extensions.map((extension) => {
-        const meta = (extension.meta?.region ?? {}) as RegionElementMeta;
-        return {
-          id: extension.id,
-          region: meta.parent,
-          order: meta.order,
-          label: extension.name,
-          app: extension.moduleName,
-        };
-      }),
-    [extensions],
-  );
+  const elements = useMemo(() => extensions.map((e) => ({ id: e.id, label: e.name, app: e.moduleName })), [extensions]);
   useEffect(() => system.setElements(elements, slot), [system, elements, slot]);
+
+  // Une app configure ses éléments et ses écrans dans `routes.json` : `meta.region` (réglages de l'élément, toutes
+  // clés, `responsive` compris) et `meta.regions` (document : écrans, régions, éléments).
+  const declared = useMemo(() => {
+    const documents = extensions.map((extension) => {
+      const { region, regions: fragment } = (extension.meta ?? {}) as { region?: object; regions?: object };
+      const own = sanitizeDocument({ elements: region ? { [extension.id]: region } : {} });
+      return mergeDocuments(sanitizeDocument(fragment), own);
+    });
+    return mergeDocuments(...documents);
+  }, [extensions]);
+  useEffect(() => system.propose(`apps:${slot}`, declared), [system, declared, slot]);
 
   return (
     <>
       <ExtensionSlot name={slot} state={state} select={none} style={{ display: 'none' }} />
       {/* Seuls les éléments placés sont montés ; en édition, tous les placés restent visibles. */}
-      {extensions
-        .filter((e) => tree.index.has(`element:${e.id}`) && (editing || !isAvailable || isAvailable(e)))
-        .map((extension) => (
-          <Mounted key={extension.id} id={extension.id} slot={slot} state={state} />
-        ))}
+      {extensions.map((extension) => {
+        const node = tree.index.get(`element:${extension.id}`);
+        if (!node || (!editing && isAvailable && !isAvailable(extension, node.settings))) return null;
+        // `props` (configurables dans l'UI) sont reçues dans l'état de l'extension.
+        return (
+          <Mounted
+            key={extension.id}
+            id={extension.id}
+            slot={slot}
+            state={node.settings.props ? { ...state, ...node.settings.props } : state}
+          />
+        );
+      })}
     </>
   );
 };

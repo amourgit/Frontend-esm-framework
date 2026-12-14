@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import type { AssignedExtension } from '@egen-civitas/esm-extensions';
 import { getRegionSystem, type RegionSystem } from '../system.js';
-import type { Device } from '../types.js';
+import { screenRange, screenViewport } from '../screens.js';
+import type { Settings, Viewport } from '../types.js';
 import { type EditorUi, RegionsContext, useRegionState } from './context.js';
 import { EditorController } from './EditorController.js';
 import { ExtensionElements, REGION_SLOT } from './elements.js';
 
-const deviceNow = (): Device => {
-  const width = typeof window === 'undefined' ? 1200 : window.innerWidth;
-  return width < 640 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop';
-};
+const viewportNow = () => (typeof window === 'undefined' ? '1280x800' : `${window.innerWidth}x${window.innerHeight}`);
 const onResize = (listener: () => void) => {
   window.addEventListener('resize', listener);
   return () => window.removeEventListener('resize', listener);
@@ -22,11 +20,11 @@ export interface RegionsProviderProps {
   /** État transmis aux extensions placées. */
   elementState?: Record<string, unknown>;
   /** Filtre d'affichage (ex. app active) ; sans effet pendant l'édition. */
-  isElementAvailable?: (extension: AssignedExtension) => boolean;
+  isElementAvailable?: (extension: AssignedExtension, settings: Settings) => boolean;
   /** Préfixe des régions créées en déposant sur « nouvelle région ». */
   newRegionPrefix?: string;
-  /** « Voir comme » : prévisualise un autre appareil ou d'autres rôles. */
-  preview?: { device?: Device; roles?: string[] };
+  /** « Voir comme » : prévisualise une autre taille d'écran. */
+  preview?: Viewport;
   /** Raccourci maintenu pour trier à la souris. */
   sortChord?: string;
   children: React.ReactNode;
@@ -43,12 +41,19 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   children,
 }) => {
   const state = useRegionState(system);
-  const measured = useSyncExternalStore(onResize, deviceNow, deviceNow);
-  const device = preview?.device ?? measured;
+  const size = useSyncExternalStore(onResize, viewportNow, viewportNow);
+  const [ui, setUi] = useState<EditorUi>({ selection: [], hover: null, sorting: false });
+  const editedScreen = state.draft && ui.screen ? ui.screen : undefined;
+  const viewport = useMemo(() => {
+    const [width, height] = size.split('x').map(Number);
+    const measured = preview ?? { width, height };
+    const range = editedScreen ? screenRange(editedScreen, system.screens(state)) : null;
+    return range ? screenViewport(range, measured) : measured;
+  }, [size, preview, editedScreen, system, state]);
   const [now, expire] = useReducer(() => Date.now(), Date.now());
   const tree = useMemo(
-    () => system.resolve({ device, now: Date.now(), ...(preview?.roles && { roles: preview.roles }) }, state),
-    [system, state, device, preview?.roles, now],
+    () => system.resolve({ viewport, now: Date.now(), includeHidden: false }, state),
+    [system, state, viewport, now],
   );
 
   // Régions éphémères : un seul minuteur, sur la prochaine expiration.
@@ -58,7 +63,6 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
     return () => clearTimeout(timer);
   }, [tree.nextExpiry]);
 
-  const [ui, setUi] = useState<EditorUi>({ selection: [], hover: null, sorting: false });
   const hosts = useRef(new Map<string, HTMLElement>());
   const host = useCallback((id: string) => {
     let node = hosts.current.get(id);
@@ -71,8 +75,8 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   }, []);
 
   const value = useMemo(
-    () => ({ system, state, tree, device, ui, setUi, host }),
-    [system, state, tree, device, ui, host],
+    () => ({ system, state, tree, viewport, ui, setUi, host }),
+    [system, state, tree, viewport, ui, host],
   );
   return (
     <RegionsContext.Provider value={value}>

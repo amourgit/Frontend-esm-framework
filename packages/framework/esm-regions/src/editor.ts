@@ -65,8 +65,8 @@ export const newRegionId = (prefix: string) =>
 export type Drop =
   { to: 'into'; region: string; index?: number } | { to: 'registry' } | { to: 'new'; parent: string | null };
 
-export function dropCommands(target: Target, drop: Drop, prefix: string): Command[] {
-  const move = (parent: string | null, index?: number): Command => ({ type: 'move', ...target, parent, index });
+export function dropCommands(target: Target, drop: Drop, prefix: string, screen?: string): Command[] {
+  const move = (parent: string | null, index?: number): Command => ({ type: 'move', ...target, parent, index, screen });
   if (drop.to === 'registry') return target.kind === 'element' ? [move(null)] : [];
   if (drop.to === 'into') return [move(drop.region, drop.index)];
   const id = newRegionId(prefix);

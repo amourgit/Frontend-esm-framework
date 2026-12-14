@@ -11,14 +11,11 @@ afterEach(cleanup);
 
 describe('rendu', () => {
   it('dessine l’arbre, applique les réglages et sélectionne pendant un brouillon', async () => {
-    const system = createRegionSystem({
-      persistence: memoryPersistence(),
-      policy: { grants: [], adminRoles: ['admin'] },
-    });
+    const system = createRegionSystem({ persistence: memoryPersistence() });
     system.propose('app', {
       regions: { 'bar.one': { layout: { gap: '4px' } }, child: { parent: 'bar.one' }, other: {} },
     });
-    await system.setContext({ user: 'u', roles: ['admin'] });
+    await system.setContext({ user: 'u' });
     const { container } = render(
       <RegionsProvider system={system} elementSlot={null}>
         <RegionGroup prefix="bar." />

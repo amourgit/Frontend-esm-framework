@@ -39,7 +39,7 @@ const ElementAnchor: React.FC<{ node: TreeNode; placed: boolean }> = ({ node, pl
   );
 };
 
-const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = false }) => {
+const Node: React.FC<{ node: TreeNode; placed?: boolean; group?: string }> = ({ node, placed = false, group }) => {
   const { state } = useRegions();
   const marks = useMarks({ kind: 'region', id: node.id });
   const { behavior, layout } = node.settings;
@@ -56,6 +56,7 @@ const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = f
   return (
     <div
       data-region-id={node.id}
+      data-region-group={group}
       data-region-empty={(state.draft && !node.children.length) || undefined}
       aria-label={node.settings.name}
       style={toStyle(node.settings, placed)}
@@ -88,7 +89,7 @@ export const RegionGroup: React.FC<{ prefix: string }> = ({ prefix }) => (
     {useRegions()
       .tree.roots.filter((node) => node.id.startsWith(prefix))
       .map((node) => (
-        <Node key={node.id} node={node} />
+        <Node key={node.id} node={node} group={prefix} />
       ))}
   </>
 );

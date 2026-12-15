@@ -22,7 +22,16 @@ export type Command =
   /** Retire la surcharge de la couche éditée : la valeur est de nouveau héritée. */
   | { type: 'unset'; kind: NodeKind; id: string; path: string[]; screen?: string }
   /** `parent: null` : la région n'a plus de parent ; un élément retourne au registre. */
-  | { type: 'move'; kind: NodeKind; id: string; parent: string | null; index?: number; screen?: string }
+  | {
+      type: 'move';
+      kind: NodeKind;
+      id: string;
+      parent: string | null;
+      index?: number;
+      /** Insère avant ou après ce voisin ; l'emporte sur `index`. */
+      anchor?: { kind: NodeKind; id: string; side: 'before' | 'after' };
+      screen?: string;
+    }
   | { type: 'create'; id: string; parent: string | null; settings?: RegionsNode }
   /** Son contenu remonte dans le parent. */
   | { type: 'remove'; id: string }
@@ -101,6 +110,8 @@ export function applyCommand(command: Command, context: CommandContext): Command
     if (!isSafeId(id)) return fail('INVALID');
     if (document.regions[id]) return fail('EXISTS');
     if (parent && !find('region', parent)) return fail('NOT_FOUND');
+    const accepts = parent ? find('region', parent)!.settings.rules?.accepts : undefined;
+    if (accepts && !accepts.some((pattern) => matchesPattern(pattern, id))) return fail('REFUSED');
     const order = Math.max(0, ...childrenOf(parent).map((s) => s.order)) + 10;
     layer.regions[id] = { ...sanitizeNode(command.settings ?? {}), parent, order };
     return done();
@@ -167,7 +178,12 @@ export function applyCommand(command: Command, context: CommandContext): Command
   const accepts = target?.settings.rules?.accepts;
   if (changesParent && accepts && !accepts.some((pattern) => matchesPattern(pattern, id))) return fail('REFUSED');
   const others = childrenOf(parent).filter((c) => c !== node);
-  const at = Math.max(0, Math.min(command.index ?? others.length, others.length));
+  const { anchor } = command;
+  const beside = anchor ? others.findIndex((c) => c.kind === anchor.kind && c.id === anchor.id) : -1;
+  const at =
+    beside >= 0
+      ? beside + (anchor!.side === 'after' ? 1 : 0)
+      : Math.max(0, Math.min(command.index ?? others.length, others.length));
   place(parent, [...others.slice(0, at), node, ...others.slice(at)], screen);
   return done();
 }

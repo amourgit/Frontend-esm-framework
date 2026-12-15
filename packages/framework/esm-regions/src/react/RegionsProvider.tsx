@@ -85,14 +85,17 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   }, [tree.nextExpiry]);
 
   // Un seul panneau dans l'application : sélectionner ici retire la sélection ailleurs.
-  const selected = ui.selection.length > 0;
+  // Dépendre du CONTENU de la sélection, jamais du tableau : tant qu'une mise à jour moins prioritaire (survol)
+  // attend, React rejoue celles qui la suivent et rend un nouveau tableau à chaque rendu. Un effet qui écrit dans
+  // un store à chaque nouveau tableau boucle alors sans fin et fige l'onglet.
+  const selectionKey = ui.selection.map((target) => `${target.kind}:${target.id}`).join('|');
   useEffect(() => {
-    if (selected) editModeStore.setState({ focus: scope });
-  }, [selected, ui.selection, scope]);
+    if (selectionKey && editModeStore.getState().focus !== scope) editModeStore.setState({ focus: scope });
+  }, [selectionKey, scope]);
+  const clearSelection = useCallback(() => setUi((u) => (u.selection.length ? { ...u, selection: [] } : u)), []);
   useEffect(() => {
-    if (editMode.focus !== null && editMode.focus !== scope) setUi((u) => ({ ...u, selection: [] }));
-  }, [editMode.focus, scope]);
-  const closePanel = useCallback(() => setUi((u) => ({ ...u, selection: [] })), []);
+    if (editMode.focus !== null && editMode.focus !== scope) clearSelection();
+  }, [editMode.focus, scope, clearSelection]);
 
   const hosts = useRef(new Map<string, HTMLElement>());
   const host = useCallback((id: string) => {
@@ -106,8 +109,8 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   }, []);
 
   const value = useMemo(
-    () => ({ system, state, tree, viewport, ui, setUi, host, scope, closePanel }),
-    [system, state, tree, viewport, ui, host, scope, closePanel],
+    () => ({ system, state, tree, viewport, ui, setUi, host, scope, closePanel: clearSelection }),
+    [system, state, tree, viewport, ui, host, scope, clearSelection],
   );
   return (
     <RegionsContext.Provider value={value}>

@@ -23,9 +23,20 @@ Une app déclare un élément dans son `routes.json` :
 ## Registre et glisser-déposer
 
 Un élément sans région (et sans `defaultRegion`) est **masqué** : il attend dans le registre (`tree.orphans`).
-Pendant l'édition, on le glisse dans une région. L'interface de l'application marque ses sources et ses cibles :
-`data-region-drag="element:<id>"`, `data-region-drop="new"` (avec `data-region-parent` facultatif) ou
-`data-region-drop="registry"`.
+
+Pendant l'édition, tout se glisse à la souris ou au doigt : éléments, régions, et « nouvelle région ».
+
+- Au **milieu** d'une région : on range dedans, entre les voisins (un trait montre la place).
+- Près d'un **bord** (8 px au plus) : on range à côté de cette région.
+- Pendant l'édition, chaque région a une petite marge intérieure : une cascade reste visible et cliquable.
+- Dans une région `free` ou `absolute` : on pose aux coordonnées du pointeur (`position.x`, `position.y`).
+- `Échap` annule le glissement en cours.
+
+Il n'y a **pas de « sous-région »** : une région dans une région est une région, sans limite de profondeur.
+
+L'interface de l'application marque ses sources et ses cibles : `data-region-drag="new"` (région à créer),
+`data-region-drag="element:<id>"`, `data-region-drop="new"` (déposer un élément dans une région créée pour lui,
+`data-region-parent` facultatif) ou `data-region-drop="registry"`.
 
 ## Tout se range comme dans un dossier
 
@@ -73,8 +84,8 @@ forcer). `appearance.css` accepte toute autre propriété CSS.
 ## Mode édition
 
 Un seul interrupteur pour toute l'application : `setEditMode(true)` (Paramètres). Tout système configurable lit
-`useEditMode()` / `isEditMode()`. Au survol : cadre et nom ; au clic : le panneau (`registerRegionPanel`) s'ouvre à
-côté. Fermer le panneau ne quitte pas l'édition. Le clic droit n'est pas utilisé.
+`useEditMode()` / `isEditMode()`. Au survol : cadre et nom ; au clic : la région reste encadrée (cadre renforcé) et le panneau
+(`registerRegionPanel`) s'ouvre à côté. Fermer le panneau ne quitte pas l'édition. Le clic droit n'est pas utilisé.
 
 ## Édition
 

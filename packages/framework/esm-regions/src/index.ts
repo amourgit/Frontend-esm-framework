@@ -87,7 +87,8 @@ export {
 } from './editor.js';
 export { useRegions, type EditorUi as RegionEditorUi, type RegionsContextValue } from './react/context.js';
 export { RegionsProvider, type RegionsProviderProps } from './react/RegionsProvider.js';
-export { Region, RegionGroup } from './react/Region.js';
+export { RegionGroup } from './react/Region.js';
+export { Region, RegionItem, type RegionProps, type RegionItemProps } from './react/declare.js';
 export { REGION_SLOT } from './react/elements.js';
 export {
   setEditMode,

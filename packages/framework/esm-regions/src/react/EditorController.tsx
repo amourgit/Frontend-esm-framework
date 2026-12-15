@@ -18,7 +18,7 @@ const CSS = `
 [data-region-empty]{min-height:1.5rem;min-width:3rem}
 [data-drop-target]{outline:2px dashed var(--ring,Highlight)!important;background-color:color-mix(in srgb,var(--ring,Highlight) 8%,transparent)!important}
 [data-element-id],[data-region-drag]{cursor:grab;touch-action:none;user-select:none}
-[data-element-id]>*>*{pointer-events:none}
+[data-element-id]:not([data-region-file])>*>*{pointer-events:none}
 `;
 
 /**
@@ -83,6 +83,13 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       const owner = node instanceof Element ? node.closest<HTMLElement>('[data-region-scope]') : null;
       return !!owner && owner.dataset.regionScope !== latest.current.scope;
     };
+    // Dans un contenu écrit dans le code, boutons, liens et champs gardent leur rôle : on ne s'enferme pas dehors.
+    const operable = (node: EventTarget | null) =>
+      node instanceof Element &&
+      !!node.closest('[data-region-file]') &&
+      !!node.closest(
+        'button,a,input,select,textarea,label,summary,[contenteditable],[role=button],[role=switch],[role=tab],[role=menuitem]',
+      );
     const pick = (node: EventTarget | null) => (foreign(node) ? null : pickAt(node));
     const update = latest.current.setUi;
     const syncChord = () => {
@@ -134,7 +141,7 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       const start = (target: Target) => (drag = { target, x: event.clientX, y: event.clientY, moving: false });
       justDragged = false;
       // Clic principal seulement : le clic droit reste libre.
-      if (event.button !== 0 || foreign(event.target)) return;
+      if (event.button !== 0 || foreign(event.target) || operable(event.target)) return;
       // Source de glissement posée dans le panneau : `data-region-drag="element:<id>"`.
       const source = event.target instanceof Element ? event.target.closest('[data-region-drag]') : null;
       if (source) {
@@ -192,7 +199,7 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         event.stopPropagation();
         return;
       }
-      const target = isUi(event.target) ? null : pick(event.target);
+      const target = isUi(event.target) || operable(event.target) ? null : pick(event.target);
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();

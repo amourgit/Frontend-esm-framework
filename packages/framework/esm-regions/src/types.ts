@@ -139,6 +139,8 @@ export interface PresentElement {
   /** Nom lisible et app d'origine, pour le registre. */
   label?: string;
   app?: string;
+  /** Contenu écrit dans le code : ses commandes restent utilisables pendant l'édition. */
+  content?: boolean;
 }
 
 export interface TreeNode {

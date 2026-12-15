@@ -27,6 +27,23 @@ Pendant l'édition, on le glisse dans une région. L'interface de l'application 
 `data-region-drag="element:<id>"`, `data-region-drop="new"` (avec `data-region-parent` facultatif) ou
 `data-region-drop="registry"`.
 
+## Tout se range comme dans un dossier
+
+```tsx
+<Region id="body" settings={{ size: { height: '100vh' } }}>
+  <Region id="haut">
+    <TopBar id="topbar" />
+  </Region>
+  <Region id="centre" settings={{ size: { grow: 1 } }}>
+    <main id="main">…</main>
+  </Region>
+</Region>
+```
+
+Une `<Region>` est un dossier ; toute balise ou tout composant écrit dedans est un fichier (identifiant : son `id`).
+Chacun se configure et se déplace dans l'interface, sans être remonté. `<Region id="x" />` seule affiche la région.
+Pendant l'édition, les commandes d'un contenu restent utilisables. `?regions=safe` ignore les réglages de l'interface.
+
 ## Couches
 
 Proposition des apps, puis organisation, dimension, utilisateur (`layerOrder` pour changer l'ordre). Chaque couche

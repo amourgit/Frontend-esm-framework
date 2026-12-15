@@ -4,7 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setEditMode } from './edit-mode.js';
 import { memoryPersistence } from './ports.js';
-import { Region } from './react/Region.js';
+import { Region } from './react/declare.js';
 import { RegionsProvider } from './react/RegionsProvider.js';
 import { createRegionSystem } from './system.js';
 

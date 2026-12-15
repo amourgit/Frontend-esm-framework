@@ -67,7 +67,8 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     sources: {},
     elements: [],
     draft: null,
-    safeMode: false,
+    // Secours : `?regions=safe` n'applique que les propositions du code et des apps.
+    safeMode: typeof window !== 'undefined' && /[?&]regions=safe\b/.test(window.location?.search ?? ''),
   });
   let loads = 0;
   const get = store.getState;
@@ -183,7 +184,6 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       store.setState({
         records: { ...get().records, [key]: record && { ...record, document: saved } },
         draft: { scope, key, version: record?.version ?? 0, saved, layer: saved, past: [], future: [] },
-        safeMode: false,
       });
       return ok;
     },

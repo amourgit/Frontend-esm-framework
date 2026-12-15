@@ -20,14 +20,23 @@ function useMarks(target: Target) {
 }
 
 const ElementAnchor: React.FC<{ node: TreeNode; placed: boolean }> = ({ node, placed }) => {
-  const { host } = useRegions();
+  const { host, state } = useRegions();
+  const file = state.elements.some((e) => e.id === node.id && e.content);
   const ref = useRef<HTMLDivElement>(null);
   const marks = useMarks({ kind: 'element', id: node.id });
   useLayoutEffect(() => {
     const element = host(node.id);
     if (ref.current && element.parentElement !== ref.current) ref.current.appendChild(element);
   });
-  return <div ref={ref} data-element-id={node.id} style={toStyle(node.settings, placed)} {...marks} />;
+  return (
+    <div
+      ref={ref}
+      data-element-id={node.id}
+      data-region-file={file || undefined}
+      style={toStyle(node.settings, placed)}
+      {...marks}
+    />
+  );
 };
 
 const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = false }) => {
@@ -65,7 +74,7 @@ const Node: React.FC<{ node: TreeNode; placed?: boolean }> = ({ node, placed = f
 };
 
 /** Affiche une région et tout ce qu'elle contient. `fallback` : tant qu'elle n'existe pas. */
-export const Region: React.FC<{ id: string; fallback?: React.ReactNode }> = ({ id, fallback = null }) => {
+export const RegionView: React.FC<{ id: string; fallback?: React.ReactNode }> = ({ id, fallback = null }) => {
   const node = useRegions().tree.index.get(`region:${id}`);
   return node ? <Node node={node} /> : <>{fallback}</>;
 };

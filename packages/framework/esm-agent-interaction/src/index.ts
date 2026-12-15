@@ -1,5 +1,3 @@
-/**
- * Squelette (étape F1.6) : ce paquet ne contient pas encore de code fonctionnel.
- * Il est construit en phase F3 ; voir le README.
- */
-export {};
+export { createPerception } from './perception/perception.js';
+export type { DescribeParams, Perception, PerceptionOptions } from './perception/perception.js';
+export type { RefResolution } from './perception/snapshot-store.js';

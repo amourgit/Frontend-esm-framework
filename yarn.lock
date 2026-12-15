@@ -597,11 +597,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@egen-civitas/esm-agent-interaction@workspace:packages/framework/esm-agent-interaction"
   dependencies:
+    "@egen-civitas/esm-agent-protocol": "npm:^1.1.0"
+    "@egen-civitas/esm-agent-testing": "npm:^0.4.0"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.15.21"
     "@types/node": "npm:^20"
     concurrently: "npm:^9.2.1"
     cross-env: "npm:^10.1.0"
+    dom-accessibility-api: "npm:0.7.1"
     rimraf: "npm:^6.1.3"
     typescript: "npm:^5.8.3"
     vitest: "npm:^4.1.2"
@@ -6373,6 +6376,13 @@ __metadata:
   dependencies:
     esutils: "npm:^2.0.2"
   checksum: 10/b4b28f1df5c563f7d876e7461254a4597b8cabe915abe94d7c5d1633fed263fcf9a85e8d3836591fc2d040108e822b0d32758e5ec1fe31c590dc7e08086e3e48
+  languageName: node
+  linkType: hard
+
+"dom-accessibility-api@npm:0.7.1":
+  version: 0.7.1
+  resolution: "dom-accessibility-api@npm:0.7.1"
+  checksum: 10/a73267bd53a749bd82e1b4f244c6eda4610a7c1c9eb4a82fc489fca02e7a81974f45506c665790a945b1e612f7ce69e26c74e7e01423e3d716183caf395caf8b
   languageName: node
   linkType: hard
 

@@ -60,3 +60,4 @@ export {
   TICKET_SUBPROTOCOL_PREFIX,
   isValidChannelTicket,
 } from './channel-auth.js';
+export type { UiElement, UiElementState, UiRect, UiRiskHint, UiSnapshot } from './ui-snapshot.js';

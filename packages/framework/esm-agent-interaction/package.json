@@ -57,7 +57,12 @@
   "publishConfig": {
     "access": "public"
   },
+  "dependencies": {
+    "@egen-civitas/esm-agent-protocol": "^1.1.0",
+    "dom-accessibility-api": "0.7.1"
+  },
   "devDependencies": {
+    "@egen-civitas/esm-agent-testing": "^0.4.0",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",
     "@types/node": "^20",

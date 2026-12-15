@@ -1,6 +1,6 @@
 # @egen-civitas/esm-agent-interaction
 
-**État : squelette (étape F1.6).** Le paquet compile et ne contient encore aucun code fonctionnel ; il est construit en **phase F3**.
+**État : phase F3 en cours.** F3.1 (perception) est faite ; les étapes suivantes sont décrites plus bas.
 
 Spécification : document d'architecture « L'agent qui agit dans l'interface » et document de suivi « Agent : phases et étapes du développement frontend », dans le dossier `docs/` du dépôt Core.
 
@@ -16,11 +16,29 @@ L'**Interaction Runtime** tourne dans la page : il **lit** l'écran, **exécute*
 - Il ne dessine pas lui-même le curseur, les halos et les bulles : c'est `esm-agent-overlay`.
 - Il n'ouvre aucune connexion : il enregistre ses outils dans le registre de `esm-agent-channel`.
 
+## Perception (étape F3.1)
+
+```ts
+const perception = createPerception({ document, frameId: 'main' });
+const snapshot = perception.describe({ maxElements: 300 });   // UiSnapshot (types dans esm-agent-protocol)
+perception.resolveRef(snapshot.snapshotId, 'ref_12');         // { ok: true, element } ou STALE_REF
+```
+
+| Sujet | Comportement |
+| --- | --- |
+| Éléments retenus | contrôles (boutons, liens, champs, listes, cases, onglets, menus), éléments focalisables sans rôle (`generic`) et repères (titres, régions, fenêtres, messages d'état) ; le reste est du décor |
+| Nom | nom **accessible** ARIA (`dom-accessibility-api`) ; pour un message d'état (`status`, `alert`, `log`) et un élément `generic`, à défaut, son texte |
+| Masquage | un champ `type="password"` ou dans une zone `data-agent-sensitive` : `value: null`, `masked: true` ; dans la zone, le texte qui n'est pas une étiquette de champ est `name: null` |
+| Zones interdites | le contenu d'une zone `data-agent-forbidden` n'est pas décrit ; `dialogOpen` reste vrai si une fenêtre y est ouverte |
+| Cachés | `hidden`, `display:none`, `aria-hidden`, `inert`, `visibility:hidden`, `<details>` fermé, `<template>` : écartés ; options d'une liste native : à choisir par la liste |
+| Plafonds | `maxElements` (300 par défaut, 1 000 au plus) et `maxNodes` (20 000) ; `truncated: true` si coupé |
+| Références | valables pour leur instantané (les 5 derniers) ; élément disparu, ou de rôle ou de nom différent : `STALE_REF` ; le DOM n'est pas retenu en mémoire |
+| Mise en page | `useLayout` (vrai par défaut) exige une boîte à l'écran ; à couper seulement dans un DOM de test, qui n'en a pas |
+
 ## API publique prévue
 
 | Étape | Élément |
 | --- | --- |
-| F3.1 | Perception `ui.describe` : instantané de l'écran avec ses éléments, noms accessibles calculés selon ARIA, valeurs sensibles masquées |
 | F3.2 | Résolution d'une `Target` selon l'algorithme du §13.4 : résultat unique ou `AMBIGUOUS_TARGET`, jamais « le premier » ; sinon `NOT_INTERACTABLE` |
 | F3.3 | Actionneurs `ui.click`, `ui.hover`, `ui.type`, `ui.select_option`, `ui.toggle`, `ui.press_key`, `ui.scroll`, `ui.drag`, `ui.upload`, `ui.focus`, `ui.wait_for` : séquences d'événements réels |
 | F3.4 | Observateur : stabilité de l'écran, intervention de l'utilisateur (`USER_INTERRUPTED`), marquage des événements produits par le moteur |

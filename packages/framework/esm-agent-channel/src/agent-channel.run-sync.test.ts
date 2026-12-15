@@ -87,9 +87,10 @@ describe('run.sync', () => {
   });
 
   it('insiste un nombre borné de fois, puis signale le trou', async () => {
-    const { emit, errors, requests } = await setup({ retryMs: 10, maxRetries: 2 });
+    const { simulator, channel, emit, errors, requests } = await setup({ retryMs: 10, maxRetries: 2 });
     await emit(2);
     await until(() => errors.join().includes('non comblé'));
+    await settle(simulator, channel); // la dernière demande est arrivée au serveur
     expect(requests()).toHaveLength(2);
   });
 

@@ -1,5 +1,17 @@
 # @egen-civitas/esm-agent-channel
 
+## 0.4.0
+
+### Minor Changes
+
+- ea7f0a7: Agent F2.3 : authentification de l’ouverture du canal. Mode cookie (web) ou ticket à usage unique (natif), présenté en sous-protocole WebSocket, jamais dans l’adresse ; contrat partagé dans le protocole ; le simulateur émet les tickets et refuse le rejeu (1008).
+- 9d34077: Agent F2.4 à F2.7 : vérification des ordres signés (`jose`, modes off/warn/enforce), modules du canal, registre et répartiteur d’outils (délai maximal, annulation, droits), publication du catalogue (`tools.sync`/`tools.delta`) et reprise des runs (`run.sync`).
+
+### Patch Changes
+
+- Updated dependencies [ea7f0a7]
+  - @egen-civitas/esm-agent-protocol@1.1.0
+
 ## 0.3.1
 
 ### Patch Changes

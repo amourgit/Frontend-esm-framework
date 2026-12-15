@@ -1,5 +1,11 @@
 # @egen-civitas/esm-agent-protocol
 
+## 1.1.0
+
+### Minor Changes
+
+- ea7f0a7: Agent F2.3 : authentification de l’ouverture du canal. Mode cookie (web) ou ticket à usage unique (natif), présenté en sous-protocole WebSocket, jamais dans l’adresse ; contrat partagé dans le protocole ; le simulateur émet les tickets et refuse le rejeu (1008).
+
 ## 1.0.0
 
 ### Major Changes

@@ -5,6 +5,8 @@ import { nodeKey, pathTo } from '../tree.js';
 import { matchesPattern } from '../patterns.js';
 import type { TreeNode } from '../types.js';
 import { useRegions } from './context.js';
+import { createDragFeedback, DRAG_CSS, type DragFeedback, type Landing } from './drag-feedback.js';
+import { setMotionOrigin } from './motion.js';
 
 const ARROWS: Record<string, Direction> = {
   ArrowUp: 'parent',
@@ -23,11 +25,10 @@ const CSS = `
 [data-region-label][data-selected]::after{content:attr(data-region-label);position:absolute;top:0;left:0;z-index:999;padding:0 .375rem;font:600 11px/1.5 system-ui,sans-serif;white-space:nowrap;pointer-events:none;background:var(--ring,Highlight);color:var(--background,Canvas)}
 [data-region-id][data-region-label]{cursor:grab;user-select:none;padding:.375rem}
 [data-region-dragging] [data-region-editor-ui][data-region-scope]{opacity:.35;pointer-events:none}
-[data-region-insert]{position:fixed;z-index:1001;pointer-events:none;background:var(--ring,Highlight);border-radius:2px}
 [data-drop-target]{outline:2px dashed var(--ring,Highlight)!important;background-color:color-mix(in srgb,var(--ring,Highlight) 8%,transparent)!important}
 [data-element-id],[data-region-drag]{cursor:grab;touch-action:none;user-select:none}
 [data-element-id]:not([data-region-file])>*>*{pointer-events:none}
-`;
+${DRAG_CSS}`;
 
 /**
  * Interactions d'édition, actives seulement pendant un brouillon. Tout ce qui est marqué
@@ -54,7 +55,7 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       grab: { x: number; y: number };
       moving: boolean;
     } | null = null;
-    let line: HTMLElement | null = null;
+    let feedback: DragFeedback | null = null;
     let marked: Element | null = null;
     let justDragged = false;
 
@@ -62,24 +63,6 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       marked?.removeAttribute('data-drop-target');
       marked = node;
       marked?.setAttribute('data-drop-target', '');
-    };
-    /** Trait montrant entre quels voisins le nœud sera inséré. */
-    const insertAt = (rect: DOMRect | null, axis: 'x' | 'y' = 'x', side: Anchor['side'] = 'before') => {
-      if (!rect) {
-        line?.remove();
-        line = null;
-        return;
-      }
-      line ??= document.body.appendChild(document.createElement('div'));
-      line.setAttribute('data-region-insert', '');
-      const along =
-        (axis === 'x' ? rect.left : rect.top) + (side === 'after' ? rect[axis === 'x' ? 'width' : 'height'] : 0);
-      Object.assign(line.style, {
-        left: `${axis === 'x' ? along - 2 : rect.left}px`,
-        top: `${axis === 'x' ? rect.top : along - 2}px`,
-        width: axis === 'x' ? '4px' : `${rect.width}px`,
-        height: axis === 'x' ? `${rect.height}px` : '4px',
-      });
     };
     /** Zone de dépôt sous le pointeur (le tactile capture l'évènement : on interroge la position). */
     const under = (event: PointerEvent) =>
@@ -94,7 +77,9 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
     interface Found {
       node: Element | null;
       drop: Drop;
-      line?: { rect: DOMRect; axis: 'x' | 'y'; side: Anchor['side'] };
+      landing: Landing;
+      /** Ce qui va se passer, en toutes lettres. */
+      text: string;
     }
 
     const dropAt = (from: Element, event: PointerEvent): Found | null => {
@@ -105,9 +90,12 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       if (zone) {
         const to = zone.dataset.regionDrop === 'registry' ? 'registry' : 'new';
         // Au registre, seuls les éléments ; « nouvelle région » ne se dépose pas sur elle-même ni sur le panneau.
-        if (to === 'registry') return target?.kind === 'element' ? { node: zone, drop: { to } } : null;
+        const landing: Landing = { shape: 'box', rect: zone.getBoundingClientRect() };
+        if (to === 'registry')
+          return target?.kind === 'element' ? { node: zone, drop: { to }, landing, text: 'Masquer' } : null;
         if (!target || target.kind === 'region') return null;
-        return { node: zone, drop: { to, parent: zone.dataset.regionParent || null } };
+        const drop: Drop = { to, parent: zone.dataset.regionParent || null };
+        return { node: zone, drop, landing, text: 'Dans une nouvelle région' };
       }
       if (from.closest('[data-region-editor-ui]')) return null;
       let host = from.closest<HTMLElement>('[data-region-id]');
@@ -139,15 +127,20 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
 
       let anchor: Anchor | undefined;
       let position: Point | undefined;
-      let indicator: Found['line'];
+      let landing: Landing | undefined;
       const free = container?.settings.layout?.mode === 'free' || container?.settings.layout?.mode === 'absolute';
       if (beside) {
         anchor = { kind: 'region', id: region.id, side: zoneAt as Anchor['side'] };
-        indicator = { rect, axis, side: anchor.side };
+        landing = lineAt(rect, axis, anchor.side);
       } else if (free) {
         position = {
           x: `${Math.round(point.x - rect.left - host.clientLeft - drag.grab.x)}px`,
           y: `${Math.round(point.y - rect.top - host.clientTop - drag.grab.y)}px`,
+        };
+        const size = (target && elementOf(target)?.getBoundingClientRect()) || { width: 48, height: 24 };
+        landing = {
+          shape: 'box',
+          rect: new DOMRect(point.x - drag.grab.x, point.y - drag.grab.y, size.width, size.height),
         };
       } else {
         const siblings = region.children.filter((c) => c.id !== target?.id);
@@ -158,20 +151,53 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         if (next) {
           const side = index < siblings.length ? 'before' : 'after';
           anchor = { kind: next.kind, id: next.id, side };
-          indicator = { rect: rects[Math.min(index, rects.length - 1)], axis: inner, side };
+          landing = lineAt(rects[Math.min(index, rects.length - 1)], inner, side);
         }
       }
       const into = container?.id ?? null;
       const drop: Drop = target
         ? { to: 'into', region: into, anchor, position }
         : { to: 'new', parent: into, anchor, position };
-      return { node: beside ? (parent ? elementOf(parent) : null) : host, drop, line: indicator };
+      const text = beside
+        ? `${anchor!.side === 'before' ? 'Avant' : 'Après'} « ${nameOf({ kind: 'region', id: region.id })} »`
+        : `Dans « ${nameOf({ kind: 'region', id: region.id })} »`;
+      return {
+        node: beside ? (parent ? elementOf(parent) : null) : host,
+        drop,
+        landing: landing ?? {
+          shape: 'box',
+          rect: new DOMRect(rect.left + 4, rect.top + 4, rect.width - 8, rect.height - 8),
+        },
+        text,
+      };
     };
 
-    const stopDrag = () => {
+    const nameOf = (node: { kind: Target['kind']; id: string }) => {
+      const { tree, state } = latest.current;
+      return (
+        tree.index.get(nodeKey(node.kind, node.id))?.settings.name ??
+        (node.kind === 'element' ? state.elements.find((e) => e.id === node.id)?.label : undefined) ??
+        node.id
+      );
+    };
+    const labelOf = (target: Target | null) => (target ? nameOf(target) : 'Nouvelle région');
+    const lineAt = (rect: DOMRect, axis: 'x' | 'y', side: Anchor['side']): Landing => {
+      const along =
+        (axis === 'x' ? rect.left : rect.top) + (side === 'after' ? rect[axis === 'x' ? 'width' : 'height'] : 0);
+      return {
+        shape: 'line',
+        rect:
+          axis === 'x'
+            ? new DOMRect(along - 2, rect.top, 4, rect.height)
+            : new DOMRect(rect.left, along - 2, rect.width, 4),
+      };
+    };
+
+    const stopDrag = (outcome: 'keep' | 'cancel' = 'cancel') => {
       drag = null;
       mark(null);
-      insertAt(null);
+      if (outcome === 'cancel') feedback?.cancel();
+      feedback = null;
       document.documentElement.removeAttribute('data-region-dragging');
     };
 
@@ -236,10 +262,13 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
         if (drag.moving) {
           // Le panneau s'efface pour pouvoir déposer ce qu'il recouvre (les éléments gardent le registre).
           if (drag.target?.kind !== 'element') document.documentElement.setAttribute('data-region-dragging', '');
+          const { target } = drag;
+          feedback ??= createDragFeedback(target ? elementOf(target) : null, labelOf(target), drag);
+          feedback.move(event.clientX, event.clientY);
           const found = dropAt(under(event), event);
           mark(found?.node ?? null);
-          if (found?.line) insertAt(found.line.rect, found.line.axis, found.line.side);
-          else insertAt(null);
+          feedback.show(found?.landing ?? null, found?.text ?? 'Impossible ici');
+          return;
         }
       }
       const hover = isUi(event.target) ? null : pick(event.target);
@@ -275,18 +304,25 @@ export const EditorController: React.FC<{ sortChord: string; newRegionPrefix: st
       if (current?.moving) {
         justDragged = true;
         const found = dropAt(under(event), event);
-        stopDrag();
-        if (found) {
-          const { system, ui, viewport } = latest.current;
-          const commands = dropCommands(current.target, found.drop, newRegionPrefix, ui.screen);
-          const result = system.execute(commands, viewport);
-          const created = commands.find((command) => command.type === 'create');
-          if (result.ok && created?.type === 'create')
-            update((u) => ({ ...u, selection: [{ kind: 'region', id: created.id }] }));
+        const commands = found
+          ? dropCommands(current.target, found.drop, newRegionPrefix, latest.current.ui.screen)
+          : [];
+        if (!commands.length) {
+          stopDrag();
+          return;
         }
+        const created = commands.find((command) => command.type === 'create');
+        const moved = created?.type === 'create' ? ({ kind: 'region', id: created.id } as const) : current.target!;
+        // Le nœud repart de l'endroit où on l'a lâché.
+        const { system, viewport, scope } = latest.current;
+        const dropped = feedback?.accept();
+        if (dropped) setMotionOrigin(scope, nodeKey(moved.kind, moved.id), dropped);
+        stopDrag('keep');
+        const result = system.execute(commands, viewport);
+        if (result.ok && created) update((u) => ({ ...u, selection: [moved] }));
         return;
       }
-      stopDrag();
+      stopDrag('keep');
       const id = dragged;
       dragged = null;
       const { tree, system } = latest.current;

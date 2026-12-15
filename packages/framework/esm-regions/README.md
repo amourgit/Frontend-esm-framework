@@ -38,6 +38,20 @@ L'interface de l'application marque ses sources et ses cibles : `data-region-dra
 `data-region-drag="element:<id>"`, `data-region-drop="new"` (déposer un élément dans une région créée pour lui,
 `data-region-parent` facultatif) ou `data-region-drop="registry"`.
 
+## Animations (communes à toutes les régions)
+
+Rien à écrire dans les apps : tout fournisseur `RegionsProvider` anime ses régions pendant l'édition (et les régions
+éphémères hors édition).
+
+- Un nœud **déplacé** glisse de son ancienne place à la nouvelle ; un nœud **créé** apparaît ; un nœud **retiré**
+  s'efface ; le contenant qui **reçoit** s'illumine un court instant.
+- Pendant un **glissement**, un fantôme suit le pointeur, un trait (entre deux voisins) ou un cadre (dedans, pose
+  libre) marque la destination exacte et une étiquette la nomme (« Dans … », « Avant … », « Après … ») ou la refuse
+  (« Impossible ici »). Au dépôt, le nœud repart de là où on l'a lâché ; sans dépôt valable, le fantôme revient.
+- Les réglages (couleurs, marges, espacement…) se voient **en direct** : ils passent par des transitions, dès la
+  modification du brouillon, sans enregistrement.
+- `prefers-reduced-motion: reduce` supprime tout mouvement ; les résultats restent identiques.
+
 ## Tout se range comme dans un dossier
 
 ```tsx

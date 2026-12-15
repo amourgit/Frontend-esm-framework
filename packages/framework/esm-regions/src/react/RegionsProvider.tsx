@@ -16,6 +16,7 @@ import { screenRange, screenViewport } from '../screens.js';
 import type { Settings, Viewport } from '../types.js';
 import { type EditorUi, RegionsContext, useRegionState } from './context.js';
 import { EditorController } from './EditorController.js';
+import { LayoutMotion } from './motion.js';
 import { ExtensionElements, REGION_SLOT } from './elements.js';
 
 const viewportNow = () => (typeof window === 'undefined' ? '1280x800' : `${window.innerWidth}x${window.innerHeight}`);
@@ -118,6 +119,8 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
       {elementSlot && <ExtensionElements slot={elementSlot} state={elementState} isAvailable={isElementAvailable} />}
       <EditorController sortChord={sortChord} newRegionPrefix={newRegionPrefix} />
       {(panel ?? editMode.panel) && <PanelHost panel={(panel ?? editMode.panel)!} />}
+      {/* En dernier : mesure après que tout le contenu a pris sa nouvelle place. */}
+      <LayoutMotion scope={scope} tree={tree} state={state} />
     </RegionsContext.Provider>
   );
 };

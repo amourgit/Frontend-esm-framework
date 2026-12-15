@@ -1,6 +1,6 @@
 /**
- * Publication du catalogue (étape F2.6) : `tools.sync` (catalogue complet) à chaque session, puis
- * `tools.delta` (ajouts et retraits). Le catalogue est filtré par les droits de l'utilisateur :
+ * Publication des outils (étape F2.6) : `tools.sync` (liste complète) à chaque session, puis
+ * `tools.delta` (ajouts et retraits). La liste est filtrée par les droits de l'utilisateur :
  * l'agent ne voit que ce que l'utilisateur peut faire.
  */
 import type { CapabilityDescriptor } from '@egen-civitas/esm-agent-protocol';
@@ -37,7 +37,7 @@ export function createToolCatalog(options: ToolCatalogOptions): ChannelModule {
           channel.send(moduleEnvelope(type, payload));
           return true;
         } catch (error) {
-          published = undefined; // le prochain envoi repartira d'un catalogue complet
+          published = undefined; // le prochain envoi repartira d’une liste complète
           onError?.(`${type} non envoyé : ${error instanceof Error ? error.message : 'erreur'}`);
           return false;
         }

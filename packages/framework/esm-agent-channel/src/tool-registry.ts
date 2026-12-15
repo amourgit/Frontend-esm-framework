@@ -1,6 +1,6 @@
 /**
  * Registre des outils exécutables dans la page (étape F2.5). Le moteur d'interaction (phase F3) y
- * enregistre les siens ; le répartiteur les exécute, le catalogue les publie.
+ * enregistre les siens ; le répartiteur les exécute, le publieur les annonce au serveur.
  */
 import { validateCapabilityDescriptor } from '@egen-civitas/esm-agent-protocol';
 import type { ActionResult, CapabilityDescriptor } from '@egen-civitas/esm-agent-protocol';

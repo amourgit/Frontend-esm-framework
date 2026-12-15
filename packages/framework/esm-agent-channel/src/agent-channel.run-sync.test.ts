@@ -1,6 +1,6 @@
 /** F2.7 : reprise par run.sync (trous, doublons, désordre, reconnexion). */
 import { afterEach, describe, expect, it } from 'vitest';
-import { connect, journalEvent, pause, payloadOf } from './__tests__/harness.js';
+import { connect, journalEvent, settle, until } from './__tests__/harness.js';
 import { attachChannelModules } from './modules.js';
 import { createRunSync } from './run-sync.js';
 import type { RunSyncOptions } from './run-sync.js';
@@ -22,7 +22,7 @@ async function setup(options: Partial<RunSyncOptions> = {}) {
   await bench.channel.open();
   const emit = async (...seqs: number[]) => {
     for (const seq of seqs) await bench.simulator.sendRunEvent(journalEvent(seq));
-    await pause();
+    await settle(bench.simulator, bench.channel);
   };
   const requests = () => bench.simulator.received.filter((m) => m.type === 'run.sync').map((m) => m.payload);
   return { ...bench, sync, applied, errors, emit, requests };
@@ -53,22 +53,23 @@ describe('run.sync', () => {
   });
 
   it('à la reconnexion, redemande après le dernier seq ; plus rien pour un run terminé', async () => {
-    const { simulator, emit, requests } = await setup();
+    const { simulator, channel, emit, requests } = await setup();
     await emit(1, 2);
     await simulator.dropConnection();
     await simulator.waitFor('run.sync');
     expect(requests()).toEqual([{ runId: 'r1', afterSeq: 2 }]);
     await simulator.sendRunEvent(journalEvent(3, 'r1', 'run.finished'));
-    await pause();
+    await settle(simulator, channel);
     await simulator.dropConnection();
     await simulator.waitForConnection(3);
-    await pause();
+    await until(() => channel.ready);
+    await settle(simulator, channel);
     expect(requests()).toHaveLength(1);
   });
 
   it('un instantané avance le curseur et débloque les événements en avance', async () => {
     const snapshots: number[] = [];
-    const { simulator, emit, applied, sync } = await setup({ onSnapshot: (s) => snapshots.push(s.lastSeq) });
+    const { simulator, channel, emit, applied, sync } = await setup({ onSnapshot: (s) => snapshots.push(s.lastSeq) });
     await emit(1, 5);
     await simulator.send(
       simulator.envelope('run.snapshot', {
@@ -79,7 +80,7 @@ describe('run.sync', () => {
         pendingApproval: null,
       }),
     );
-    await pause();
+    await settle(simulator, channel);
     expect(snapshots).toEqual([4]);
     expect(applied).toEqual([1, 5]);
     expect(sync.lastSeq('r1')).toBe(5);
@@ -88,9 +89,8 @@ describe('run.sync', () => {
   it('insiste un nombre borné de fois, puis signale le trou', async () => {
     const { emit, errors, requests } = await setup({ retryMs: 10, maxRetries: 2 });
     await emit(2);
-    await pause(60);
+    await until(() => errors.join().includes('non comblé'));
     expect(requests()).toHaveLength(2);
-    expect(errors.join()).toContain('non comblé');
   });
 
   it('refuse un run.event mal formé et survit à un abonné défaillant', async () => {

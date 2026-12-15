@@ -6,9 +6,10 @@ import type {
   ToolsDeltaPayload,
   ToolsSyncPayload,
 } from '@egen-civitas/esm-agent-protocol';
-import { connect, descriptor, pause, payloadOf } from './__tests__/harness.js';
+import { connect, descriptor, pause, payloadOf, settle, until } from './__tests__/harness.js';
 import { attachChannelModules, defineChannelModule } from './modules.js';
 import { createToolCallVerifier } from './tool-call-verifier.js';
+import type { ToolCallVerifier } from './tool-call-verifier.js';
 import { createToolCatalog } from './tool-catalog.js';
 import { createToolDispatcher } from './tool-dispatcher.js';
 import type { ToolSecurityEvent } from './tool-dispatcher.js';
@@ -19,7 +20,13 @@ afterEach(async () => close?.());
 
 const ok: ActionResult = { ok: true, durationMs: 1 };
 
-async function setup() {
+/** Vérificateur que le test retient, pour placer un événement « pendant la vérification ». */
+function gated(verifier: ToolCallVerifier, gate?: Promise<void>): ToolCallVerifier {
+  if (!gate) return verifier;
+  return { mode: verifier.mode, verify: async (m, s) => (await gate, verifier.verify(m, s)) };
+}
+
+async function setup(gate?: Promise<void>) {
   const bench = await connect();
   close = bench.close;
   const registry = createToolRegistry();
@@ -43,7 +50,7 @@ async function setup() {
   attachChannelModules(bench.channel, [
     createToolDispatcher({
       registry,
-      verifier: createToolCallVerifier({ mode: 'enforce', keys: bench.simulator.signer.jwks }),
+      verifier: gated(createToolCallVerifier({ mode: 'enforce', keys: bench.simulator.signer.jwks }), gate),
       onSecurityEvent: (e) => events.push(e),
     }),
   ]);
@@ -68,11 +75,11 @@ describe('modules', () => {
     ]);
     await bench.channel.open();
     await bench.simulator.send(bench.simulator.envelope('demo.hello', {}));
-    await pause();
+    await settle(bench.simulator, bench.channel);
     detach();
     await bench.simulator.send(bench.simulator.envelope('demo.hello', {}));
-    await pause();
-    expect(seen).toEqual(['demo.hello']);
+    await settle(bench.simulator, bench.channel);
+    expect(seen.filter((type) => type === 'demo.hello')).toHaveLength(1);
   });
 
   it('refuse deux modules de même nom', async () => {
@@ -119,23 +126,27 @@ describe('répartiteur', () => {
   });
 
   it('tool.cancel interrompt un outil et reste sans réponse', async () => {
-    const { simulator, signals } = await setup();
+    const { simulator, channel, signals } = await setup();
     const sent = await simulator.sendToolCall({ tool: 'ui.wait', runId: 'r', actionId: 'a' });
-    await pause(10);
+    await until(() => signals.length === 1);
     await simulator.sendToolCancel(sent.payload.callId);
-    await pause(80);
-    expect(signals[0].aborted).toBe(true);
+    await until(() => signals[0].aborted);
+    await pause(80); // au-delà du délai de l'outil (40 ms) : toujours aucune réponse
+    await settle(simulator, channel);
     expect(simulator.received.filter((m) => m.type === 'tool.result')).toEqual([]);
   });
 
   it("tool.cancel arrivé avant le démarrage empêche l'exécution", async () => {
-    const { simulator, executed } = await setup();
-    const message = simulator.toolCall({ tool: 'ui.click', runId: 'r', actionId: 'a' });
-    const first = simulator.send(message);
-    const second = simulator.sendToolCancel(message.payload.callId);
-    await Promise.all([first, second]);
-    await pause();
+    let release = (): void => undefined;
+    const { simulator, channel, executed } = await setup(new Promise<void>((resolve) => (release = resolve)));
+    const sent = await simulator.sendToolCall({ tool: 'ui.click', runId: 'r', actionId: 'a' });
+    await simulator.sendToolCancel(sent.payload.callId);
+    await settle(simulator, channel); // ordre et annulation sont arrivés, la vérification attend
+    release();
+    await pause(80);
+    await settle(simulator, channel);
     expect(executed).toEqual([]);
+    expect(simulator.received.filter((m) => m.type === 'tool.result')).toEqual([]);
   });
 
   it('un outil du plan provider est refusé au registre', () => {
@@ -183,8 +194,8 @@ describe('catalogue', () => {
 
     since = bench.simulator.received.length;
     notify();
-    await pause();
-    expect(bench.simulator.received.slice(since)).toEqual([]);
+    await settle(bench.simulator, bench.channel);
+    expect(bench.simulator.received.slice(since).filter((m) => m.type.startsWith('tools.'))).toEqual([]);
 
     await bench.simulator.dropConnection();
     const again = await bench.simulator.waitFor('tools.sync', { since });

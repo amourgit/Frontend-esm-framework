@@ -57,3 +57,30 @@ export function journalEvent(seq: number, runId = 'r1', type = 'comment'): Journ
 
 export const payloadOf = <T>(message: Envelope<unknown>): T => message.payload as T;
 export const pause = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Attend qu'une condition soit vraie : aucun test ne dépend d'une durée devinée. */
+export async function until(condition: () => boolean, timeoutMs = 4000): Promise<void> {
+  const end = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > end) throw new Error('condition jamais vraie');
+    await pause(2);
+  }
+}
+
+let barrier = 0;
+
+/**
+ * Barrière : les messages étant ordonnés, quand elle a fait l'aller-retour, tout ce qui a été
+ * envoyé avant elle a été reçu, dans les deux sens.
+ */
+export async function settle(simulator: ChannelSimulator, channel: AgentChannel): Promise<void> {
+  const id = `barrier-${++barrier}`;
+  const off = channel.onMessage((m) => {
+    if (m.type === 'test.barrier' && m.id === id) {
+      channel.send({ v: 1, id: `${id}-ack`, type: 'test.ack', ts: 0, payload: {} });
+    }
+  });
+  await simulator.send(simulator.envelope('test.barrier', {}, { id }));
+  await simulator.waitFor((m) => m.id === `${id}-ack`);
+  off();
+}

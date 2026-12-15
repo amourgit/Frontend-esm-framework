@@ -156,7 +156,7 @@ describe('mode ticket (natif)', () => {
       },
     }));
     const opening = channel.open().catch((e: Error) => e.message);
-    await new Promise((r) => setTimeout(r, 10));
+    while (!signal) await new Promise((r) => setTimeout(r, 2));
     await channel.close();
     expect(await opening).toContain('closed-by-client');
     expect(signal?.aborted).toBe(true);

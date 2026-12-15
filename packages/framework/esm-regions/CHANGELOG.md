@@ -1,5 +1,14 @@
 # @egen-civitas/esm-regions
 
+## 0.7.0
+
+### Minor Changes
+
+- 875c439: Animations communes à toutes les régions : glissement d'un nœud déplacé, apparition d'un nœud créé, effacement d'un nœud
+  retiré, éclat du contenant qui reçoit, transitions des réglages en temps réel. Pendant un glissement, un fantôme suit le
+  pointeur, un trait ou un cadre marque la destination exacte et une étiquette la nomme (ou refuse). Le nœud lâché part de
+  l'endroit du dépôt. Respecte `prefers-reduced-motion`.
+
 ## 0.6.0
 
 ### Minor Changes

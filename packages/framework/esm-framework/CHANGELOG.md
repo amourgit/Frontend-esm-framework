@@ -1,5 +1,16 @@
 # @egen-civitas/esm-framework
 
+## 9.9.0
+
+### Minor Changes
+
+- 1498080: Une région contient tout : `<Region>` imbriquées comme des dossiers, tout composant comme un fichier déplaçable sans remontage (`RegionItem`), et secours `?regions=safe`.
+
+### Patch Changes
+
+- Updated dependencies [1498080]
+  - @egen-civitas/esm-regions@0.5.0
+
 ## 9.8.0
 
 ### Minor Changes

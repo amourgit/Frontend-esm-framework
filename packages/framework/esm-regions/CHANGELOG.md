@@ -1,5 +1,11 @@
 # @egen-civitas/esm-regions
 
+## 0.5.0
+
+### Minor Changes
+
+- 1498080: Une région contient tout : `<Region>` imbriquées comme des dossiers, tout composant comme un fichier déplaçable sans remontage (`RegionItem`), et secours `?regions=safe`.
+
 ## 0.4.0
 
 ### Minor Changes

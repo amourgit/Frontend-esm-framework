@@ -1,5 +1,11 @@
 # @egen-civitas/esm-agent-protocol
 
+## 1.2.0
+
+### Minor Changes
+
+- dd724bf: Agent F3.1 : perception `ui.describe`. Le protocole publie les types de l’instantané (`UiSnapshot`, `UiElement`…) ; le moteur d’interaction lit la page (éléments interactifs et repères, nom accessible ARIA, valeurs sensibles masquées, plafonds) et retrouve un élément par `ref` ou répond `STALE_REF`.
+
 ## 1.1.0
 
 ### Minor Changes

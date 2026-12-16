@@ -32,6 +32,7 @@ export {
   layerKeys as regionLayerKeys,
   mergeDocuments as mergeRegionDocuments,
   flattenLayers as flattenRegionLayers,
+  enforceFirmRules as enforceFirmRegionRules,
   type LayerContext as RegionLayerContext,
   type LayerScope as RegionLayerScope,
 } from './layers.js';
@@ -39,6 +40,7 @@ export {
   resolveTree as resolveRegionTree,
   pathTo as regionPathTo,
   isVisible as isRegionVisible,
+  isApplicable as isRegionApplicable,
   type ResolveOptions as RegionResolveOptions,
   type ResolvedTree as ResolvedRegionTree,
 } from './tree.js';

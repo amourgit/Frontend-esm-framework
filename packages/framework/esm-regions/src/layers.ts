@@ -68,3 +68,25 @@ export function flattenLayers(layers: readonly RegionsDocument[], viewport: View
   }
   return out;
 }
+
+/**
+ * Règles fermes : `block` et `lock` déclarés par une app (proposition) ne peuvent pas être désactivés par une
+ * couche supérieure. L'app fige ainsi sa région en connaissance de cause ; la couche la plus haute garde le
+ * dernier mot sur tout le reste.
+ */
+export function enforceFirmRules(document: RegionsDocument, firm: readonly RegionsDocument[]): RegionsDocument {
+  if (!firm.length) return document;
+  const wanted = mergeDocuments(...firm).regions;
+  let out = document;
+  for (const [id, node] of Object.entries(wanted)) {
+    const current = out.regions[id];
+    if (!current) continue;
+    for (const key of ['block', 'lock'] as const) {
+      if (node.rules?.[key] === true && current.rules?.[key] !== true) {
+        if (out === document) out = { ...document, regions: { ...document.regions } };
+        out.regions[id] = { ...out.regions[id], rules: { ...out.regions[id].rules, [key]: true } };
+      }
+    }
+  }
+  return out;
+}

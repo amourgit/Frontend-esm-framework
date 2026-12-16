@@ -69,6 +69,28 @@ Une `<Region>` est un dossier ; toute balise ou tout composant écrit dedans est
 Chacun se configure et se déplace dans l'interface, sans être remonté. `<Region id="x" />` seule affiche la région.
 Pendant l'édition, les commandes d'un contenu restent utilisables. `?regions=safe` ignore les réglages de l'interface.
 
+## Régions en bloc (poupées russes)
+
+Une région se configure comme un bloc par ses `rules`. Chaque région applique **sa** règle à ce qu'elle contient,
+jamais celle d'une autre : une sous-région peut être un bloc à son tour.
+
+| Réglage | Effet |
+| --- | --- |
+| `rules.block: true` | Rien de ce qu'elle contient (à toute profondeur) ne peut en sortir ; le contenu se réorganise librement dedans. Le bloc se déplace entier. |
+| `rules.lock: true` | Structure gelée : plus de déplacement, création ni retrait à l'intérieur. Les réglages de chaque nœud restent modifiables. |
+| `rules.accepts: [...]` | Ce qui peut y entrer (`[]` : rien ; elle est alors fermée). |
+| `rules.keep: true` | La région elle-même ne change pas de parent. |
+
+Exemple : une carte `rules: { block: true }` garde son bouton « Enregistrer » dans sa zone d'actions ; la zone
+d'actions peut être un bloc elle aussi. Refus : `BLOCKED`, `LOCKED`, `KEPT`, `REFUSED` (commandes et glisser-déposer).
+
+`block` et `lock` déclarés par une **app** (proposition) sont fermes : aucune couche (organisation, dimension,
+utilisateur) ne peut les désactiver (`PROTECTED`).
+
+Déplacer une région déplace tout son contenu. La **masquer** (`visibility.hidden`) garde tout monté (état,
+enfants) : le contenu est seulement non affiché (estompé en édition pour rester atteignable). Une dimension ou
+une règle qui ne correspond pas retire en revanche le nœud.
+
 ## Couches
 
 Proposition des apps, puis organisation, dimension, utilisateur (`layerOrder` pour changer l'ordre). Chaque couche

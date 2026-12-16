@@ -9,8 +9,13 @@ export interface ResolveOptions {
   now?: number;
   /** Évalue `visibility.rule`. Absent : la règle ne masque pas. */
   matches?: (rule: unknown) => boolean;
-  /** En édition : garde les nœuds masqués pour pouvoir les réafficher. */
+  /** En édition : garde TOUS les nœuds non affichés (même hors dimension ou règle) pour pouvoir les réafficher. */
   includeHidden?: boolean;
+  /**
+   * Garde les nœuds masqués explicitement (`visibility.hidden`), marqués `hidden` : ils restent montés, avec leur
+   * état et leurs enfants. Une dimension ou une règle qui ne correspond pas retire toujours le nœud.
+   */
+  keepHidden?: boolean;
 }
 
 export interface ResolvedTree {
@@ -25,12 +30,16 @@ export interface ResolvedTree {
 
 export const nodeKey = (kind: TreeNode['kind'], id: string) => `${kind}:${id}`;
 
-export function isVisible(settings: Settings, options: ResolveOptions): boolean {
+/** La dimension et la règle du nœud correspondent au contexte (indépendamment du masquage explicite). */
+export function isApplicable(settings: Settings, options: ResolveOptions): boolean {
   const v = settings.visibility;
   if (!v) return true;
-  if (v.hidden) return false;
   if (v.dimensions?.length && !v.dimensions.includes(options.dimension ?? '')) return false;
   return v.rule === undefined || !options.matches || options.matches(v.rule);
+}
+
+export function isVisible(settings: Settings, options: ResolveOptions): boolean {
+  return !settings.visibility?.hidden && isApplicable(settings, options);
 }
 
 /** Construit l'arbre d'un document déjà aplati pour un écran. Un réglage d'élément absent reste dans le document. */
@@ -85,7 +94,11 @@ export function resolveTree(document: RegionsDocument, options: ResolveOptions =
 
   const roots: TreeNode[] = [];
   for (const node of index.values()) {
-    if (!options.includeHidden && !isVisible(node.settings, options)) continue;
+    if (node.settings.visibility?.hidden) node.hidden = true;
+    if (!options.includeHidden) {
+      if (!isApplicable(node.settings, options)) continue;
+      if (node.hidden && !options.keepHidden) continue;
+    }
     if (node.parent) index.get(nodeKey('region', node.parent))!.children.push(node);
     else if (node.kind === 'region') roots.push(node);
   }

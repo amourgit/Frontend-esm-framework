@@ -1,5 +1,5 @@
 /** @module @category Regions */
-import { flattenLayers, mergeNode } from './layers.js';
+import { enforceFirmRules, flattenLayers, mergeDocuments, mergeNode } from './layers.js';
 import { matchesPattern } from './patterns.js';
 import { isSafeId, sanitizeNode, sanitizeScreen } from './schema.js';
 import { nodeKey, pathTo, resolveTree } from './tree.js';
@@ -40,7 +40,19 @@ export type Command =
   /** Sans cible : retire toute la couche. */
   | { type: 'reset'; kind?: NodeKind; id?: string };
 
-export type CommandError = 'INVALID' | 'NOT_FOUND' | 'CYCLE' | 'REFUSED' | 'KEPT' | 'EXISTS';
+export type CommandError =
+  | 'INVALID'
+  | 'NOT_FOUND'
+  | 'CYCLE'
+  | 'REFUSED'
+  | 'KEPT'
+  | 'EXISTS'
+  /** Sortirait d'une région en bloc (`rules.block`). */
+  | 'BLOCKED'
+  /** Toucherait à la structure d'une région gelée (`rules.lock`). */
+  | 'LOCKED'
+  /** Désactiverait une règle ferme déclarée par une app. */
+  | 'PROTECTED';
 
 export interface CommandContext {
   /** Couches sous la couche éditée (propositions comprises). */
@@ -49,6 +61,8 @@ export interface CommandContext {
   viewport: Viewport;
   elements?: readonly PresentElement[];
   defaultRegion?: string;
+  /** Propositions des apps : leurs règles `block` et `lock` sont fermes. */
+  firm?: readonly RegionsDocument[];
 }
 
 export type CommandResult = { ok: true; layer: RegionsDocument } | { ok: false; error: CommandError };
@@ -74,13 +88,20 @@ export function applyCommand(command: Command, context: CommandContext): Command
     layer[BUCKET[kind]][id] = screen ? { ...node, responsive: { ...node.responsive, [screen]: next } } : next;
   };
 
-  const document = flattenLayers([...context.below, context.layer], context.viewport);
+  const document = enforceFirmRules(flattenLayers([...context.below, context.layer], context.viewport), context.firm ?? []);
   const tree = resolveTree(document, {
     elements: context.elements,
     defaultRegion: context.defaultRegion,
     includeHidden: true,
   });
   const find = (kind: NodeKind, id: string) => tree.index.get(nodeKey(kind, id));
+  /** Les régions au-dessus d'un nœud, de la plus haute à la plus proche. */
+  const above = (kind: NodeKind, id: string) => pathTo(tree, kind, id).slice(0, -1);
+  const inside = (region: string | null, ancestor: string) =>
+    !!region && pathTo(tree, 'region', region).some((n) => n.id === ancestor);
+  /** Une région gelée contient `region` (ou l'est elle-même). */
+  const frozen = (region: string | null) =>
+    !!region && pathTo(tree, 'region', region).some((n) => n.settings.rules?.lock);
   const childrenOf = (parent: string | null): TreeNode[] =>
     parent ? (find('region', parent)?.children ?? []) : tree.roots;
 
@@ -110,6 +131,7 @@ export function applyCommand(command: Command, context: CommandContext): Command
     if (!isSafeId(id)) return fail('INVALID');
     if (document.regions[id]) return fail('EXISTS');
     if (parent && !find('region', parent)) return fail('NOT_FOUND');
+    if (frozen(parent)) return fail('LOCKED');
     const accepts = parent ? find('region', parent)!.settings.rules?.accepts : undefined;
     if (accepts && !accepts.some((pattern) => matchesPattern(pattern, id))) return fail('REFUSED');
     const order = Math.max(0, ...childrenOf(parent).map((s) => s.order)) + 10;
@@ -120,6 +142,7 @@ export function applyCommand(command: Command, context: CommandContext): Command
   if (command.type === 'remove') {
     const node = find('region', command.id);
     if (!node) return fail('NOT_FOUND');
+    if (above('region', node.id).some((a) => a.settings.rules?.lock)) return fail('LOCKED');
     const siblings = childrenOf(node.parent);
     const at = siblings.indexOf(node);
     // Définie plus bas (app, couche inférieure) : on la marque retirée ; sinon on l'efface.
@@ -152,6 +175,13 @@ export function applyCommand(command: Command, context: CommandContext): Command
 
   if (command.type === 'set') {
     const patch = command.patch as Plain;
+    const firm = mergeDocuments(...(context.firm ?? []))[BUCKET[kind]][id]?.rules;
+    const weakens =
+      !!firm &&
+      !!patch.rules &&
+      typeof patch.rules === 'object' &&
+      (['block', 'lock'] as const).some((key) => key in patch.rules && firm[key] === true && patch.rules[key] !== true);
+    if (weakens) return fail('PROTECTED');
     const clean = sanitizeNode(patch) as Plain | null;
     const rejected =
       !clean ||
@@ -168,6 +198,10 @@ export function applyCommand(command: Command, context: CommandContext): Command
   const { parent } = command;
   const changesParent = parent !== node.parent;
   if (changesParent && node.settings.rules?.keep) return fail('KEPT');
+  // Chaque région applique sa règle sur ce qu'elle contient : on ne regarde que les régions au-dessus du nœud.
+  const parents = above(kind, id);
+  if (parents.some((a) => a.settings.rules?.lock) || (parent !== null && frozen(parent))) return fail('LOCKED');
+  if (parents.some((a) => a.settings.rules?.block && !inside(parent, a.id))) return fail('BLOCKED');
   if (kind === 'element' && !parent) {
     write(kind, id, { parent: null }, screen);
     return done();

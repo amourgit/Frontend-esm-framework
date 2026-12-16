@@ -91,6 +91,17 @@ export interface RuleSettings {
   accepts?: string[];
   /** Ne quitte pas sa région. */
   keep?: boolean;
+  /**
+   * Région « en bloc » : tout ce qu'elle contient (à toute profondeur) ne peut pas en sortir. Le contenu se
+   * réorganise librement à l'intérieur ; la région elle-même se déplace avec tout son contenu. Chaque région
+   * applique SA règle et seulement la sienne : une sous-région peut être un bloc à son tour (poupées russes).
+   */
+  block?: boolean;
+  /**
+   * Structure gelée : plus aucun déplacement, création ni retrait à l'intérieur (les réglages de chaque nœud
+   * restent modifiables). La région elle-même reste déplaçable, avec tout son contenu.
+   */
+  lock?: boolean;
 }
 /** Région éphémère (annonce, bannière). */
 export interface LifetimeSettings {
@@ -144,6 +155,8 @@ export interface PresentElement {
 }
 
 export interface TreeNode {
+  /** Masqué par `visibility.hidden` : reste monté (état, enfants) mais n'est pas affiché. */
+  hidden?: boolean;
   kind: NodeKind;
   id: string;
   parent: string | null;

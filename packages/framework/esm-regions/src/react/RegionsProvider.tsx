@@ -74,7 +74,7 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   }, [size, preview, editedScreen, system, state]);
   const [now, expire] = useReducer(() => Date.now(), Date.now());
   const tree = useMemo(
-    () => system.resolve({ viewport, now: Date.now(), includeHidden: false }, state),
+    () => system.resolve({ viewport, now: Date.now(), includeHidden: false, keepHidden: true }, state),
     [system, state, viewport, now],
   );
 

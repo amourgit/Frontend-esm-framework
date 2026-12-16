@@ -71,7 +71,7 @@ export const FIELDS: Readonly<Record<string, Readonly<Record<string, FieldSpec>>
     rule: { type: 'json' },
     requiresActiveApp: { type: 'boolean' },
   },
-  rules: { accepts: { type: 'list' }, keep: { type: 'boolean' } },
+  rules: { accepts: { type: 'list' }, keep: { type: 'boolean' }, block: { type: 'boolean' }, lock: { type: 'boolean' } },
   lifetime: { expiresAt: { type: 'date' } },
 };
 

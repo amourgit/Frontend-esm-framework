@@ -4,6 +4,10 @@ import { toStyle } from '../styles.js';
 import type { TreeNode } from '../types.js';
 import { useRegions } from './context.js';
 
+/** Masqué : reste monté (état, enfants) mais n'est pas affiché. En édition, estompé pour rester atteignable. */
+const withHidden = (style: React.CSSProperties, node: TreeNode, editing: boolean): React.CSSProperties =>
+  node.hidden ? (editing ? { ...style, opacity: 0.35 } : { ...style, display: 'none' }) : style;
+
 function useMarks(target: Target) {
   const { ui, state, scope, tree } = useRegions();
   const base = { 'data-region-scope': scope };
@@ -13,6 +17,7 @@ function useMarks(target: Target) {
     (target.kind === 'element' ? state.elements.find((e) => e.id === target.id)?.label : undefined);
   return {
     ...base,
+    'data-region-hidden': tree.index.get(`${target.kind}:${target.id}`)?.hidden || undefined,
     'data-region-label': name ?? target.id,
     'data-selected': ui.selection.some((s) => sameTarget(s, target)) || undefined,
     'data-hovered': sameTarget(ui.hover, target) || undefined,
@@ -24,6 +29,7 @@ const ElementAnchor: React.FC<{ node: TreeNode; placed: boolean }> = ({ node, pl
   const file = state.elements.some((e) => e.id === node.id && e.content);
   const ref = useRef<HTMLDivElement>(null);
   const marks = useMarks({ kind: 'element', id: node.id });
+  const editing = !!state.draft;
   useLayoutEffect(() => {
     const element = host(node.id);
     if (ref.current && element.parentElement !== ref.current) ref.current.appendChild(element);
@@ -33,7 +39,8 @@ const ElementAnchor: React.FC<{ node: TreeNode; placed: boolean }> = ({ node, pl
       ref={ref}
       data-element-id={node.id}
       data-region-file={file || undefined}
-      style={toStyle(node.settings, placed)}
+      style={withHidden(toStyle(node.settings, placed), node, editing)}
+      aria-hidden={node.hidden && !editing ? true : undefined}
       {...marks}
     />
   );
@@ -59,7 +66,8 @@ const Node: React.FC<{ node: TreeNode; placed?: boolean; group?: string }> = ({ 
       data-region-group={group}
       data-region-empty={(state.draft && !node.children.length) || undefined}
       aria-label={node.settings.name}
-      style={toStyle(node.settings, placed)}
+      style={withHidden(toStyle(node.settings, placed), node, !!state.draft)}
+      aria-hidden={node.hidden && !state.draft ? true : undefined}
       {...marks}
     >
       {collapsed ? (

@@ -9,6 +9,7 @@ import {
   layerKeys,
   type LayerScope,
   mergeDocuments,
+  enforceFirmRules,
 } from './layers.js';
 import { browserPersistence, type LayerRecord, type PersistencePort, RegionConflictError } from './ports.js';
 import { emptyDocument, sanitizeDocument } from './schema.js';
@@ -95,7 +96,8 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
   }
 
   /** Le document effectif sur un écran. */
-  const document = (viewport = currentViewport(), state = get()) => flattenLayers(layers(state), viewport);
+  const document = (viewport = currentViewport(), state = get()) =>
+    enforceFirmRules(flattenLayers(layers(state), viewport), proposals(state));
 
   function resolve(overrides: ResolveOptions & { viewport?: Viewport } = {}, state = get()): ResolvedTree {
     const { viewport, ...rest } = overrides;
@@ -105,6 +107,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       matches: options.matches,
       dimension: state.context.dimension,
       includeHidden: false,
+      keepHidden: true,
       ...rest,
     });
   }
@@ -199,6 +202,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
         viewport,
         elements: state.elements,
         defaultRegion: options.defaultRegion,
+        firm: proposals(state),
       };
       // Tout ou rien : une commande refusée n'applique aucune des autres.
       let layer = draft.layer;

@@ -1,5 +1,19 @@
 # @egen-civitas/esm-framework
 
+## 9.11.0
+
+### Minor Changes
+
+- a783034: feat(extensions): les apps contribuent des sous-arborescences de régions (clé `regions` de `routes.json`, registre `registerComposition`) ; une extension sans slot qui déclare `meta.region` ou `meta.regions` est posée d'office dans l'arbre
+
+### Patch Changes
+
+- Updated dependencies [a783034]
+  - @egen-civitas/esm-regions@0.9.0
+  - @egen-civitas/esm-extensions@3.2.0
+  - @egen-civitas/esm-routes@1.7.0
+  - @egen-civitas/esm-globals@4.2.0
+
 ## 9.10.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @egen-civitas/esm-globals
 
+## 4.2.0
+
+### Minor Changes
+
+- a783034: feat(extensions): les apps contribuent des sous-arborescences de régions (clé `regions` de `routes.json`, registre `registerComposition`) ; une extension sans slot qui déclare `meta.region` ou `meta.regions` est posée d'office dans l'arbre
+
 ## 4.1.0
 
 ### Minor Changes

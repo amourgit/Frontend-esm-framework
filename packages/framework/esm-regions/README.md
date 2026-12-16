@@ -20,6 +20,35 @@ await system.setContext({ organization, dimension, user });
 Une app déclare un élément dans son `routes.json` :
 `{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "topbar.tools", "order": 10 } } }`
 
+## Les apps contribuent des sous-arborescences
+
+Plus de slot fixe à connaître : une app propose une **composition** dans son `routes.json`, et elle enrichit
+l'arbre global de régions, à toute profondeur.
+
+```json
+{
+  "regions": {
+    "regions": {
+      "notes.carte": { "parent": "page.centre", "rules": { "block": true } },
+      "notes.carte.corps": { "parent": "notes.carte", "order": 10 },
+      "notes.carte.actions": { "parent": "notes.carte", "order": 20, "rules": { "block": true } }
+    },
+    "elements": { "notes-liste": { "parent": "notes.carte.corps" }, "notes-enregistrer": { "parent": "notes.carte.actions" } }
+  },
+  "extensions": [
+    { "name": "notes-liste", "component": "liste", "meta": { "region": {} } },
+    { "name": "notes-enregistrer", "component": "enregistrer", "meta": { "region": {} } }
+  ]
+}
+```
+
+- `regions` (clé de `routes.json`) : le document de régions de l'app (`screens`, `regions`, `elements`). Il peut
+  contribuer un élément, un conteneur, une région, des régions imbriquées ou une interface complète.
+- Une extension **sans `slot`** qui déclare `meta.region` ou `meta.regions` est posée d'office dans l'arbre
+  (`COMPOSITION_SLOT`). Un `slot` nommé reste honoré.
+- Une app peut aussi contribuer dans les régions d'une autre app : les propositions se composent, l'ordre d'arrivée
+  n'y change rien, et les couches organisation, dimension et utilisateur ont toujours le dernier mot.
+
 ## Registre et glisser-déposer
 
 Un élément sans région (et sans `defaultRegion`) est **masqué** : il attend dans le registre (`tree.orphans`).

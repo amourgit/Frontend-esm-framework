@@ -52,6 +52,16 @@
     },
     "pages": { "type": "array", "items": { "$ref": "#/definitions/page" } },
     "extensions": { "type": "array", "items": { "$ref": "#/definitions/extension" } },
+    "regions": {
+      "type": "object",
+      "description": "Sous-arborescence de composition proposée par l'app : un document de régions (screens, regions, elements). Les elements désignent les extensions de l'app par leur nom ; aucune profondeur maximale.",
+      "properties": {
+        "screens": { "type": "object" },
+        "regions": { "type": "object" },
+        "elements": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
     "featureFlags": { "type": "array", "items": { "$ref": "#/definitions/featureFlag" } },
     "modals": { "type": "array", "items": { "$ref": "#/definitions/modal" } },
     "workspaces": { "type": "array", "items": { "$ref": "#/definitions/workspace" } },

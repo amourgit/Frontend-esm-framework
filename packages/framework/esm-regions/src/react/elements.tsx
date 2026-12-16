@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { type AssignedExtension } from '@egen-civitas/esm-extensions';
+import { type AssignedExtension, COMPOSITION_SLOT } from '@egen-civitas/esm-extensions';
 import { ExtensionSlot, useAssignedExtensions } from '@egen-civitas/esm-react-utils';
 import { mergeDocuments } from '../layers.js';
 import { sanitizeDocument } from '../schema.js';
@@ -12,7 +12,7 @@ import { useRegions } from './context.js';
  * `{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "topbar.tools",
  *   "responsive": { "0-639": { "visibility": { "hidden": true } } } } } }`
  */
-export const REGION_SLOT = 'region-slot';
+export const REGION_SLOT = COMPOSITION_SLOT;
 
 const none = () => [] as AssignedExtension[];
 

@@ -17,6 +17,7 @@ import type { Settings, Viewport } from '../types.js';
 import { type EditorUi, RegionsContext, useRegionState } from './context.js';
 import { EditorController } from './EditorController.js';
 import { LayoutMotion } from './motion.js';
+import { useCompositions } from './compositions.js';
 import { ExtensionElements, REGION_SLOT } from './elements.js';
 
 const viewportNow = () => (typeof window === 'undefined' ? '1280x800' : `${window.innerWidth}x${window.innerHeight}`);
@@ -56,6 +57,7 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   children,
 }) => {
   const raw = useRegionState(system);
+  useCompositions(system);
   const scope = useId();
   const editMode = useEditModeStore();
   // En édition, un brouillon est ouvert d'office. Hors édition, il est conservé mais pas appliqué.

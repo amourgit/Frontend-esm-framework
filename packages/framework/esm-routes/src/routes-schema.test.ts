@@ -28,6 +28,7 @@ describe('routes.schema.json', () => {
         'optionalBackendDependencies',
         'pages',
         'extensions',
+        'regions',
         'featureFlags',
         'modals',
         'workspaces',

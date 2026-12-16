@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { registerComposition } from '@egen-civitas/esm-extensions';
 import { registerModuleWithConfigSystem } from '@egen-civitas/esm-config';
 import { setCapabilityResolver } from '@egen-civitas/esm-globals';
 import { registerApp } from './pages';
@@ -14,6 +15,7 @@ vi.mock('single-spa', () => ({
 vi.mock('@egen-civitas/esm-extensions', () => ({
   isContributionVisible: () => true,
   noteContribution: vi.fn(),
+  registerComposition: vi.fn(),
   subscribeVisibility: vi.fn(),
 }));
 vi.mock('./components', () => ({
@@ -45,6 +47,12 @@ describe('registerApp — filtrage plateforme / capacité (F2)', () => {
 
     expect(registerModuleWithConfigSystem).toHaveBeenCalledWith('@egen/app');
     expect(tryRegisterExtension).toHaveBeenCalledTimes(1);
+  });
+
+  it('propose la sous-arborescence `regions` de l’app, sans nommer de slot', () => {
+    const regions = { regions: { 'app.page': {}, 'app.page.haut': { parent: 'app.page' } } };
+    registerApp('@egen/app', { ...routesWithExtension, regions } as never);
+    expect(registerComposition).toHaveBeenCalledWith('@egen/app', regions);
   });
 
   it("n'enregistre RIEN (ni config, ni extensions) pour une app d'une autre plateforme", () => {

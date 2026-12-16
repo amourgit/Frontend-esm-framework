@@ -15,3 +15,4 @@ export * from './render.js';
 export * from './store.js';
 export * from './types.js';
 export * from './visibility.js';
+export * from './composition.js';

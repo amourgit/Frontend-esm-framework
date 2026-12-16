@@ -1,5 +1,7 @@
 import {
   attach,
+  COMPOSITION_SLOT,
+  declaresComposition,
   getToolWindowMetaProblems,
   isToolWindowSlot,
   registerExtension,
@@ -48,7 +50,14 @@ extension definition.`,
 a 'slot' property. Only the 'slots' property will be honored.`,
     );
   }
-  const slots = extension.slots ? extension.slots : extension.slot ? [extension.slot] : [];
+  // Sans slot, une extension qui décrit sa place dans l'arbre de régions y est posée d'office.
+  const slots = extension.slots
+    ? extension.slots
+    : extension.slot
+      ? [extension.slot]
+      : declaresComposition(extension.meta)
+        ? [COMPOSITION_SLOT]
+        : [];
 
   if (!extension.component) {
     console.error(

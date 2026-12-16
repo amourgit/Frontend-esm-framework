@@ -225,7 +225,8 @@ export type ExtensionDefinition = {
    */
   name: string;
   /**
-   * If supplied, the slot that this extension is rendered into by default.
+   * If supplied, the slot that this extension is rendered into by default. Sans `slot` ni `slots`, une extension qui
+   * déclare `meta.region` ou `meta.regions` est posée dans l'arbre de régions (aucun slot à connaître).
    */
   slot?: string;
   /**
@@ -451,6 +452,12 @@ export interface EgenAppRoutes {
   pages?: Array<PageDefinition>;
   /**  An array of all extensions supported by this frontend module. Extensions can be mounted in extension slots, either via declarations in this file or configuration. */
   extensions?: Array<ExtensionDefinition>;
+  /**
+   * Sous-arborescence de composition proposée par l'app : un document de régions (`screens`, `regions`,
+   * `elements`, comme `meta.regions`). Les `elements` désignent les extensions de l'app par leur nom. Chaque région
+   * peut en contenir d'autres sans limite de profondeur ; aucun slot n'est nommé.
+   */
+  regions?: Record<string, unknown>;
   /** An array of all feature flags for any beta-stage features this module provides. */
   featureFlags?: Array<FeatureFlagDefinition>;
   /** An array of all modals supported by this frontend module. Modals can be launched by name. */

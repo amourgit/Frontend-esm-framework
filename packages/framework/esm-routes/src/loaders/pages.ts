@@ -1,5 +1,10 @@
 import { type ActivityFn, pathToActiveWhen, registerApplication, triggerAppChange } from 'single-spa';
-import { isContributionVisible, noteContribution, subscribeVisibility } from '@egen-civitas/esm-extensions';
+import {
+  isContributionVisible,
+  noteContribution,
+  registerComposition,
+  subscribeVisibility,
+} from '@egen-civitas/esm-extensions';
 import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { registerModuleWithConfigSystem } from '@egen-civitas/esm-config';
 import { setModuleAliases } from './module-aliases.js';
@@ -161,6 +166,9 @@ export function registerApp(appName: string, routes: EgenAppRoutes, aliases: Rea
         );
       }
     });
+
+    // Sous-arborescence de composition de l'app : proposée telle quelle, le moteur de régions la nettoie.
+    if (routes.regions && typeof routes.regions === 'object') registerComposition(appName, routes.regions);
 
     availableExtensions.forEach((ext) => {
       if (ext && typeof ext === 'object' && Object.hasOwn(ext, 'name') && Object.hasOwn(ext, 'component')) {

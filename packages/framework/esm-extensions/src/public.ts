@@ -70,3 +70,10 @@ export {
   registerNavBehavior,
   getNavBehavior,
 } from './nav-behavior.js';
+export {
+  COMPOSITION_SLOT,
+  registerComposition,
+  declaresComposition,
+  getCompositionStore,
+  type CompositionStore,
+} from './composition.js';

@@ -1,5 +1,5 @@
 /**
- * Comparaison de textes pour les cibles : insensible à la casse, aux accents et aux espaces
+ * Comparaison de textes pour les cibles : insensible à la casse, aux accents et aux blancs
  * multiples, et attentive à la **langue** de l'interface (en turc, `I` et `İ` ne se minusculisent
  * pas comme en français).
  */

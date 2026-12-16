@@ -48,7 +48,7 @@ targets.resolve({ label: 'Nom' });   // locate, puis visible / activé / non rec
 | Ordre des critères | `declaredId`, `ref` (dernier instantané), `role`+`name`, `label`, `text` ; le premier qui trouve un élément **visible** décide, les suivants servent de repli |
 | Unicité | un seul élément, sinon `AMBIGUOUS_TARGET` avec les candidats (et `ref` valables dans `snapshotId`) ; jamais « le premier » ; `nth` (à partir de 0) départage |
 | Recherche incomplète | si la page dépasse `maxNodes`, l'unicité n'est pas prouvée : pas de résultat unique |
-| Comparaison | insensible à la casse, aux accents et aux espaces ; selon la langue (`locale`, sinon `<html lang>`) ; `name` et `label` en égalité, `text` par inclusion |
+| Comparaison | insensible à la casse, aux accents et aux blancs multiples ; selon la langue (`locale`, sinon `<html lang>`) ; `name` et `label` en égalité, `text` par inclusion |
 | Où chercher | `within` (une cible, résolue de même), `appId` (`#single-spa-application:<nom>` ou `data-agent-app`), `frameId`, `route` (`*` final admis) |
 | Cachés | un élément caché n'est retenu que s'il n'y a **aucun** homonyme visible : `NOT_INTERACTABLE` (`hidden`) |
 | Actionnabilité | `resolve` : `detached`, `hidden`, `disabled`, `covered` (avec `coveredBy` et `dialog`) ; hors fenêtre : `needsScroll` |

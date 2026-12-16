@@ -1,5 +1,12 @@
 # @egen-civitas/esm-framework
 
+## 9.12.1
+
+### Patch Changes
+
+- Updated dependencies [4246307]
+  - @egen-civitas/esm-regions@0.11.0
+
 ## 9.12.0
 
 ### Minor Changes

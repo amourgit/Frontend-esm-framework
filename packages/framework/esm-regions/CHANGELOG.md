@@ -1,5 +1,11 @@
 # @egen-civitas/esm-regions
 
+## 0.11.0
+
+### Minor Changes
+
+- 4246307: Renommage pour un vocabulaire générique (garde `no-business-code`), **cassant** pour les appelants de la 0.10.0 : `system.setLocation(path)` devient `system.setPath(path)` et la propriété `location` de l'état du système de régions devient `path`.
+
 ## 0.10.0
 
 ### Minor Changes

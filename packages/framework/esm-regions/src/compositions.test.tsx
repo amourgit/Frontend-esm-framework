@@ -51,4 +51,18 @@ describe('contributions de sous-arborescences', () => {
     const outils = view.container.querySelector('[data-region-id="page.haut.outils"]');
     expect(outils!.parentElement!.getAttribute('data-region-id')).toBe('page.haut');
   });
+
+  it('une disposition par défaut (rang négatif) cède devant toute autre proposition, quel que soit le nom', async () => {
+    const system = createRegionSystem({ persistence: memoryPersistence() });
+    await system.setContext({ user: 'u' });
+    // Nom alphabétiquement APRÈS l'app : sans rang, il l'emporterait.
+    registerComposition('z-defaut', { regions: { page: { layout: { direction: 'column' } } } }, -10);
+    registerComposition('a-app', { regions: { page: { layout: { direction: 'row' } } } });
+    render(
+      <RegionsProvider system={system} elementSlot={null}>
+        <Region id="page" />
+      </RegionsProvider>,
+    );
+    expect(system.document().regions.page.layout?.direction).toBe('row');
+  });
 });

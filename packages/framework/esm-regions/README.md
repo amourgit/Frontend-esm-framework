@@ -46,6 +46,9 @@ l'arbre global de régions, à toute profondeur.
   contribuer un élément, un conteneur, une région, des régions imbriquées ou une interface complète.
 - Une extension **sans `slot`** qui déclare `meta.region` ou `meta.regions` est posée d'office dans l'arbre
   (`COMPOSITION_SLOT`). Un `slot` nommé reste honoré.
+- `registerComposition(source, document, rank)` : le rang (défaut 0) départage les réglages contradictoires, le plus haut
+  l'emporte. Une disposition par défaut se pose à un rang négatif : toute app, tout déploiement et tout utilisateur
+  peut la surcharger, quel que soit l'ordre alphabétique des noms.
 - Une app peut aussi contribuer dans les régions d'une autre app : les propositions se composent, l'ordre d'arrivée
   n'y change rien, et les couches organisation, dimension et utilisateur ont toujours le dernier mot.
 

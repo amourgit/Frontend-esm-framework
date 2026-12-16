@@ -2,9 +2,6 @@ import { useEffect } from 'react';
 import { getCompositionStore } from '@egen-civitas/esm-extensions';
 import type { RegionSystem } from '../system.js';
 
-/** Rang des sous-arborescences déclarées par les apps (`regions` de `routes.json`) : au niveau des apps. */
-const RANK = 0;
-
 /**
  * Branche le registre de compositions sur le système : la sous-arborescence de chaque app enrichit l'arbre global,
  * à toute profondeur, et suit ses ajouts et retraits. Un seul abonnement par système, quel que soit le nombre de
@@ -18,7 +15,7 @@ export function useCompositions(system: RegionSystem): void {
     if (!entry) {
       const store = getCompositionStore();
       const proposed = new Map<string, () => void>();
-      const sync = (sources: Record<string, unknown>) => {
+      const sync = (sources: Record<string, unknown>, ranks: Record<string, number>) => {
         for (const [source, remove] of proposed) {
           if (!(source in sources)) {
             remove();
@@ -27,12 +24,12 @@ export function useCompositions(system: RegionSystem): void {
         }
         for (const [source, document] of Object.entries(sources)) {
           proposed.get(source)?.();
-          proposed.set(source, system.propose(`composition:${source}`, document, RANK));
+          proposed.set(source, system.propose(`composition:${source}`, document, ranks[source] ?? 0));
         }
       };
-      sync(store.getState().sources);
+      sync(store.getState().sources, store.getState().ranks);
       const unsubscribe = store.subscribe((state, previous) => {
-        if (state.sources !== previous.sources) sync(state.sources);
+        if (state.sources !== previous.sources || state.ranks !== previous.ranks) sync(state.sources, state.ranks);
       });
       entry = {
         count: 0,

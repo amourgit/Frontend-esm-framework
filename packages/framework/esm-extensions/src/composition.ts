@@ -10,22 +10,29 @@ export const COMPOSITION_SLOT = 'region-slot';
 /** Fragments de composition bruts, par source (app). Le moteur de régions les nettoie et les applique. */
 export interface CompositionStore {
   sources: Record<string, unknown>;
+  /** Rang de chaque source : le plus haut l'emporte en cas de réglage contradictoire (défaut 0, au niveau des apps). */
+  ranks: Record<string, number>;
 }
 
-createGlobalStore<CompositionStore>('compositions', { sources: {} });
-const store = () => getGlobalStore<CompositionStore>('compositions', { sources: {} });
+const initial = (): CompositionStore => ({ sources: {}, ranks: {} });
+createGlobalStore<CompositionStore>('compositions', initial());
+const store = () => getGlobalStore<CompositionStore>('compositions', initial());
 
 export const getCompositionStore = store;
 
 /**
  * Enregistre la sous-arborescence proposée par une source (document de régions : `screens`, `regions`, `elements`).
- * Rend la fonction qui la retire. Une source qui se ré-enregistre remplace sa proposition.
+ * Rend la fonction qui la retire. Une source qui se ré-enregistre remplace sa proposition. `rank` : une disposition par
+ * défaut se pose à un rang négatif pour que toute app, déploiement ou utilisateur puisse la surcharger.
  */
-export function registerComposition(source: string, document: unknown): () => void {
-  store().setState({ sources: { ...store().getState().sources, [source]: document } });
+export function registerComposition(source: string, document: unknown, rank = 0): () => void {
+  const state = store().getState();
+  store().setState({ sources: { ...state.sources, [source]: document }, ranks: { ...state.ranks, [source]: rank } });
   return () => {
-    const { [source]: _removed, ...rest } = store().getState().sources;
-    store().setState({ sources: rest });
+    const { sources, ranks } = store().getState();
+    const { [source]: _removed, ...rest } = sources;
+    const { [source]: _rank, ...restRanks } = ranks;
+    store().setState({ sources: rest, ranks: restRanks });
   };
 }
 

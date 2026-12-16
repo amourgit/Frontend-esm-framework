@@ -1,3 +1,4 @@
+/* eslint-disable jest-dom/prefer-to-have-style, jest-dom/prefer-to-have-attribute */
 import { describe, expect, it } from 'vitest';
 import { applyPageVisibility, createKeepAlive } from './keep-alive';
 
@@ -40,12 +41,12 @@ describe('masquage d’une page gardée', () => {
     node.addEventListener('egen:page-suspend', () => events.push('suspend'));
     node.addEventListener('egen:page-resume', () => events.push('resume'));
     applyPageVisibility(node, false);
-    expect(node).toHaveStyle({ display: 'none' });
-    expect(node).toHaveAttribute('inert');
+    expect(node.style.display).toBe('none');
+    expect(node.hasAttribute('inert')).toBe(true);
     applyPageVisibility(node, false);
     applyPageVisibility(node, true);
-    expect(node).not.toHaveStyle({ display: 'none' });
-    expect(node).not.toHaveAttribute('inert');
+    expect(node.style.display).toBe('');
+    expect(node.hasAttribute('inert')).toBe(false);
     expect(events).toEqual(['suspend', 'resume']);
   });
 });

@@ -53,3 +53,24 @@ export function openPage(html: string, options: Partial<PerceptionOptions> = {},
     },
   };
 }
+
+export interface Layout {
+  /** Boîte de chaque élément, par sélecteur ; les autres reçoivent une boîte par défaut. */
+  boxes?: Record<string, { x: number; y: number; width: number; height: number }>;
+  /** Élément touché par `elementFromPoint`, ou `undefined` pour « l'élément visé lui-même ». */
+  top?: (x: number, y: number) => Element | null | undefined;
+}
+
+/** Donne une mise en page simulée à la page (le faux navigateur n'en calcule pas). */
+export function applyLayout(page: Page, layout: Layout = {}): void {
+  const fallback = { x: 10, y: 10, width: 100, height: 30 };
+  page.document.querySelectorAll('*').forEach((el) => {
+    (el as HTMLElement).getBoundingClientRect = (() => ({ ...fallback })) as never;
+  });
+  for (const [selector, box] of Object.entries(layout.boxes ?? {})) {
+    page.document.querySelectorAll(selector).forEach((el) => {
+      (el as HTMLElement).getBoundingClientRect = (() => ({ ...box })) as never;
+    });
+  }
+  page.document.elementFromPoint = ((x: number, y: number) => layout.top?.(x, y) ?? null) as never;
+}

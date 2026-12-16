@@ -11,6 +11,7 @@
  */
 import { computeAccessibleName } from 'dom-accessibility-api';
 import type { UiElement, UiElementState, UiRiskHint, UiSnapshot } from '@egen-civitas/esm-agent-protocol';
+import { SKIPPED_TAGS, childrenOf, clean, isDisabled } from './dom.js';
 import { GENERIC_ROLE, TEXT_AS_NAME_ROLES, isField, isInteractiveRole, roleOf } from './roles.js';
 import { SnapshotStore } from './snapshot-store.js';
 import type { RefResolution, SnapshotEntry } from './snapshot-store.js';
@@ -45,37 +46,35 @@ export interface Perception {
   describe(params?: DescribeParams): UiSnapshot;
   /** Retrouve l'élément d'une `ref`, ou `STALE_REF` si l'écran a trop changé. */
   resolveRef(snapshotId: string, ref: string): RefResolution;
+  /**
+   * Rôle, nom accessible et masquage d'un élément, comme `describe` les calcule. `sensitive` : vrai
+   * si l'élément est dans une zone `data-agent-sensitive` ; `hidden` : vrai s'il est caché (son nom
+   * se calcule alors tout de même, pour pouvoir dire « présent mais masqué »).
+   */
+  inspect(element: Element, context?: { sensitive?: boolean; hidden?: boolean }): ElementIdentity;
+  /** Identifiant du dernier instantané lu, s'il y en a un. */
+  lastSnapshotId(): string | undefined;
+  /** `ref` d'un élément dans un instantané mémorisé. */
+  refFor(snapshotId: string, element: Element): string | undefined;
 }
 
-const SKIPPED_TAGS = new Set(['script', 'style', 'template', 'noscript', 'head', 'meta', 'link', 'title']);
+export interface ElementIdentity {
+  /** `null` si l'élément n'est ni interactif ni un repère. */
+  role: string | null;
+  /** `null` si masqué ou sans rôle. */
+  name: string | null;
+  masked: boolean;
+}
+
 const RISK_HINTS: readonly UiRiskHint[] = ['reversible', 'irreversible', 'sensitive'];
 const MAX_NAME = 200;
 const MAX_VALUE = 500;
 const ELEMENT_NODE = 1;
 
-const clean = (text: string | null | undefined, max: number): string =>
-  (text ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-
-function children(element: Element): Element[] {
-  const host = (element as Element & { shadowRoot: ShadowRoot | null }).shadowRoot;
-  return [...Array.from(host ? host.children : []), ...Array.from(element.children)];
-}
-
 function ariaBoolean(element: Element, attribute: string): boolean | undefined {
   const value = element.getAttribute(attribute);
   if (value === null) return undefined;
   return value === 'true';
-}
-
-function isDisabled(element: Element): boolean {
-  if ((element as HTMLButtonElement).disabled === true) return true;
-  if (element.getAttribute('aria-disabled') === 'true') return true;
-  try {
-    if (element.matches(':disabled')) return true;
-  } catch {
-    // sélecteur non pris en charge : les cas ci-dessus et le fieldset suffisent
-  }
-  return Boolean(element.closest('fieldset[disabled]'));
 }
 
 function stateOf(element: Element, role: string): UiElementState {
@@ -140,6 +139,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
   const useLayout = options.useLayout ?? true;
   const store = new SnapshotStore(options.keepSnapshots ?? 5);
   let counter = 0;
+  let lastId: string | undefined;
 
   const win = (): Window => {
     const view = doc.defaultView;
@@ -153,10 +153,18 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
   };
 
   /** Nom accessible, normalisé et borné. */
-  const nameOf = (element: Element, role: string): string => {
-    const computed = computeAccessibleName(element);
+  const nameOf = (element: Element, role: string, hidden = false): string => {
+    const computed = computeAccessibleName(element, hidden ? { hidden: true } : {});
     if (computed || !TEXT_AS_NAME_ROLES.has(role)) return clean(computed, MAX_NAME);
     return clean(element.textContent, MAX_NAME); // message d'état ou élément focalisable sans rôle
+  };
+
+  const identityOf = (element: Element, role: string, sensitiveZone: boolean, hidden = false): ElementIdentity => {
+    const password =
+      element.tagName.toLowerCase() === 'input' && (element.getAttribute('type') ?? '').toLowerCase() === 'password';
+    // Une zone sensible : le texte qui s'y trouve ne se lit pas ; l'étiquette d'un champ si.
+    const name = sensitiveZone && !isField(element, role) ? null : nameOf(element, role, hidden);
+    return { role, name, masked: sensitiveZone || password };
   };
 
   const isDialog = (element: Element): boolean => {
@@ -194,15 +202,12 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
         return;
       }
       const field = isField(element, role);
-      const password =
-        element.tagName.toLowerCase() === 'input' && (element.getAttribute('type') ?? '').toLowerCase() === 'password';
-      const masked = sensitiveZone || password;
+      const { name, masked } = identityOf(element, role, sensitiveZone);
       const ref = `ref_${elements.length + 1}`;
       const item: UiElement = {
         ref,
         role,
-        // Une zone sensible : le texte qui s'y trouve ne se lit pas ; l'étiquette d'un champ si.
-        name: sensitiveZone && !field ? null : nameOf(element, role),
+        name,
         state: stateOf(element, role),
         visible: true,
         bounds: rectOf(element),
@@ -239,7 +244,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
       if (rendered) retain(element, sensitive);
 
       const closedDetails = tag === 'details' && !element.hasAttribute('open');
-      for (const child of children(element)) {
+      for (const child of childrenOf(element)) {
         if (closedDetails && child.tagName.toLowerCase() !== 'summary') continue;
         visit(child, sensitive);
       }
@@ -248,6 +253,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
     visit(root, false);
 
     store.remember(snapshotId, entries);
+    lastId = snapshotId;
     const route = `${doc.location.pathname}${doc.location.search}${doc.location.hash}`;
     return {
       snapshotId,
@@ -267,7 +273,13 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
     });
   }
 
-  return { describe, resolveRef };
+  function inspect(element: Element, context: { sensitive?: boolean; hidden?: boolean } = {}): ElementIdentity {
+    const role = roleOf(element);
+    if (!role) return { role: null, name: null, masked: false };
+    return identityOf(element, role, context.sensitive === true, context.hidden === true);
+  }
+
+  return { describe, resolveRef, inspect, lastSnapshotId: () => lastId, refFor: (id, el) => store.refFor(id, el) };
 }
 
 /** Élément qui a le focus, y compris au fond d'un arbre d'ombre. */

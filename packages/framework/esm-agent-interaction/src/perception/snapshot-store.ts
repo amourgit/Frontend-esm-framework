@@ -26,6 +26,13 @@ export class SnapshotStore {
     }
   }
 
+  refFor(snapshotId: string, element: Element): string | undefined {
+    for (const [ref, entry] of this.snapshots.get(snapshotId) ?? []) {
+      if (entry.element.deref() === element) return ref;
+    }
+    return undefined;
+  }
+
   resolve(
     snapshotId: string,
     ref: string,

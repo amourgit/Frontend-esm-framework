@@ -1,6 +1,6 @@
 # @egen-civitas/esm-agent-interaction
 
-**État : phase F3 en cours.** F3.1 (perception) est faite ; les étapes suivantes sont décrites plus bas.
+**État : phase F3 en cours.** F3.1 (perception) et F3.2 (cibles) sont faites ; les étapes suivantes sont décrites plus bas.
 
 Spécification : document d'architecture « L'agent qui agit dans l'interface » et document de suivi « Agent : phases et étapes du développement frontend », dans le dossier `docs/` du dépôt Core.
 
@@ -35,11 +35,30 @@ perception.resolveRef(snapshot.snapshotId, 'ref_12');         // { ok: true, ele
 | Références | valables pour leur instantané (les 5 derniers) ; élément disparu, ou de rôle ou de nom différent : `STALE_REF` ; le DOM n'est pas retenu en mémoire |
 | Mise en page | `useLayout` (vrai par défaut) exige une boîte à l'écran ; à couper seulement dans un DOM de test, qui n'en a pas |
 
+## Cibles (étape F3.2)
+
+```ts
+const targets = createTargetResolver({ perception, document, locale: 'fr' });
+targets.locate({ role: 'button', name: 'Enregistrer', within: { declaredId: 'register' } });
+targets.resolve({ label: 'Nom' });   // locate, puis visible / activé / non recouvert
+```
+
+| Sujet | Comportement |
+| --- | --- |
+| Ordre des critères | `declaredId`, `ref` (dernier instantané), `role`+`name`, `label`, `text` ; le premier qui trouve un élément **visible** décide, les suivants servent de repli |
+| Unicité | un seul élément, sinon `AMBIGUOUS_TARGET` avec les candidats (et `ref` valables dans `snapshotId`) ; jamais « le premier » ; `nth` (à partir de 0) départage |
+| Recherche incomplète | si la page dépasse `maxNodes`, l'unicité n'est pas prouvée : pas de résultat unique |
+| Comparaison | insensible à la casse, aux accents et aux espaces ; selon la langue (`locale`, sinon `<html lang>`) ; `name` et `label` en égalité, `text` par inclusion |
+| Où chercher | `within` (une cible, résolue de même), `appId` (`#single-spa-application:<nom>` ou `data-agent-app`), `frameId`, `route` (`*` final admis) |
+| Cachés | un élément caché n'est retenu que s'il n'y a **aucun** homonyme visible : `NOT_INTERACTABLE` (`hidden`) |
+| Actionnabilité | `resolve` : `detached`, `hidden`, `disabled`, `covered` (avec `coveredBy` et `dialog`) ; hors fenêtre : `needsScroll` |
+| Protections | zone `data-agent-forbidden` jamais explorée ; texte d'une zone sensible jamais lu (on ne le devine pas par son nom) |
+| Aide à la correction | introuvable : `suggestions` (noms voisins), jamais utilisées d'office ; `ref` périmée : `STALE_REF` |
+
 ## API publique prévue
 
 | Étape | Élément |
 | --- | --- |
-| F3.2 | Résolution d'une `Target` selon l'algorithme du §13.4 : résultat unique ou `AMBIGUOUS_TARGET`, jamais « le premier » ; sinon `NOT_INTERACTABLE` |
 | F3.3 | Actionneurs `ui.click`, `ui.hover`, `ui.type`, `ui.select_option`, `ui.toggle`, `ui.press_key`, `ui.scroll`, `ui.drag`, `ui.upload`, `ui.focus`, `ui.wait_for` : séquences d'événements réels |
 | F3.4 | Observateur : stabilité de l'écran, intervention de l'utilisateur (`USER_INTERRUPTED`), marquage des événements produits par le moteur |
 | F3.5 | Garde locale : `SENSITIVE_FIELD`, `FORBIDDEN_ZONE`, `NAVIGATION_BLOCKED`, `FILE_NOT_ALLOWED`, `RATE_LIMITED` |

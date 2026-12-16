@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-regions",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "license": "MPL-2.0",
   "description": "Moteur générique de régions : contenants imbriqués décrits en JSON, couches de surcharge, droits, brouillon et rendu React",
   "type": "module",
@@ -56,7 +56,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@egen-civitas/esm-extensions": "^3.3.0",
+    "@egen-civitas/esm-extensions": "^3.4.0",
     "@egen-civitas/esm-react-utils": "^3.3.0",
     "@egen-civitas/esm-runtime-config": ">=0.5.0 <1.0.0",
     "@egen-civitas/esm-state": "^1.1.0",
@@ -64,7 +64,7 @@
     "react-dom": "18.x"
   },
   "devDependencies": {
-    "@egen-civitas/esm-extensions": "^3.3.0",
+    "@egen-civitas/esm-extensions": "^3.4.0",
     "@egen-civitas/esm-globals": "^4.3.0",
     "@egen-civitas/esm-react-utils": "^3.3.0",
     "@egen-civitas/esm-runtime-config": "^0.5.0",

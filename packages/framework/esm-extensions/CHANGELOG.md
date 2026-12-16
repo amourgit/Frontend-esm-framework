@@ -1,5 +1,11 @@
 # @egen-civitas/esm-extensions
 
+## 3.4.0
+
+### Minor Changes
+
+- 82a7436: feat(extensions): `registerComposition(source, document, rank)` — un rang départage les compositions (une disposition par défaut se pose à un rang négatif)
+
 ## 3.3.0
 
 ### Minor Changes

@@ -53,7 +53,8 @@ describe('télémétrie étendue (B9)', () => {
     const c = await h(telemetry);
     await expect(c.telemetry.trace('charger', async () => 42)).resolves.toBe(42);
     await expect(c.telemetry.trace('echouer', () => Promise.reject(new Error('boum')))).rejects.toThrow('boum');
-    await tick();
+    // `trace` envoie sa mesure sans attendre l'hôte : on attend qu'elle arrive, sans durée devinée.
+    await vi.waitFor(() => expect(s.trace).toHaveLength(2));
     expect(s.trace[0].slice(0, 3)).toEqual(['charger', expect.any(Number), true]);
     expect(s.trace[1].slice(0, 3)).toEqual(['echouer', expect.any(Number), false]);
     expect(s.trace[0][1]).toBeGreaterThanOrEqual(0);
@@ -72,7 +73,7 @@ describe('télémétrie étendue (B9)', () => {
     await c.telemetry.error(new RangeError('hors limites'), { a: 1 });
     await c.telemetry.trace('op', () => 1);
     await c.telemetry.health('failing', 'base HS');
-    await tick();
+    await vi.waitFor(() => expect(s.metric).toHaveLength(1)); // la mesure de `trace` part sans attente
     expect(s.log[0].slice(0, 3)).toEqual(['error', 'RangeError: hors limites', expect.objectContaining({ errorType: 'RangeError', a: 1 })]);
     expect(s.metric[0].slice(0, 3)).toEqual(['trace.op', expect.any(Number), { ok: true }]);
     expect(s.log[1].slice(0, 3)).toEqual(['error', 'health: failing', { detail: 'base HS' }]);

@@ -18,7 +18,7 @@ import { type EditorUi, RegionsContext, useRegionState } from './context.js';
 import { EditorController } from './EditorController.js';
 import { LayoutMotion } from './motion.js';
 import { useCompositions } from './compositions.js';
-import { useLocationRules, usePageHosts } from './pages.js';
+import { useRouteRules, usePageHosts } from './pages.js';
 import { getPageHost } from '@egen-civitas/esm-extensions';
 import { ExtensionElements, REGION_SLOT } from './elements.js';
 
@@ -61,7 +61,7 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
   const raw = useRegionState(system);
   useCompositions(system);
   usePageHosts(system);
-  useLocationRules(system);
+  useRouteRules(system);
   const scope = useId();
   const editMode = useEditModeStore();
   // En édition, un brouillon est ouvert d'office. Hors édition, il est conservé mais pas appliqué.

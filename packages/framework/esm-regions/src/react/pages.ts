@@ -17,9 +17,9 @@ export function usePageHosts(system: RegionSystem): void {
 }
 
 /** L'adresse suit la navigation (single-spa et historique) : les règles de route se réévaluent. */
-export function useLocationRules(system: RegionSystem): void {
+export function useRouteRules(system: RegionSystem): void {
   useEffect(() => {
-    const update = () => system.setLocation(window.location.pathname);
+    const update = () => system.setPath(window.location.pathname);
     update();
     window.addEventListener('single-spa:routing-event', update);
     window.addEventListener('popstate', update);

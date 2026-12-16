@@ -54,7 +54,7 @@ export interface RegionSystemState {
   /** Mode sans échec : seules les propositions des apps sont appliquées. */
   safeMode: boolean;
   /** Adresse courante (sans la base de l'app) : évalue les règles `route` et `notRoute`. */
-  location: string;
+  path: string;
 }
 
 export type SystemError = CommandError | 'NO_DRAFT' | 'CONFLICT' | 'STORAGE';
@@ -82,7 +82,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     elements: [],
     draft: null,
     // Secours : `?regions=safe` n'applique que les propositions du code et des apps.
-    location: typeof window === 'undefined' ? '/' : normalizePath(window.location?.pathname ?? '/', spaBase()),
+    path: typeof window === 'undefined' ? '/' : normalizePath(window.location?.pathname ?? '/', spaBase()),
     safeMode: typeof window !== 'undefined' && /[?&]regions=safe\b/.test(window.location?.search ?? ''),
   });
   let loads = 0;
@@ -118,7 +118,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     return resolveTree(document(viewport, state), {
       elements: state.elements,
       defaultRegion: options.defaultRegion,
-      matches: (rule) => evaluateRouteRule(rule, state.location) ?? options.matches?.(rule) ?? true,
+      matches: (rule) => evaluateRouteRule(rule, state.path) ?? options.matches?.(rule) ?? true,
       dimension: state.context.dimension,
       includeHidden: false,
       keepHidden: true,
@@ -184,10 +184,10 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       store.setState({ sources, elements: Object.values(sources).flat() });
     },
 
-    /** Adresse courante : les règles `route` et `notRoute` suivent la navigation. */
-    setLocation(path: string): void {
-      const location = normalizePath(path, spaBase());
-      if (location !== get().location) store.setState({ location });
+    /** Chemin courant : les règles `route` et `notRoute` suivent la navigation. */
+    setPath(raw: string): void {
+      const path = normalizePath(raw, spaBase());
+      if (path !== get().path) store.setState({ path });
     },
 
     setSafeMode: (safeMode: boolean) => store.setState({ safeMode, draft: null }),

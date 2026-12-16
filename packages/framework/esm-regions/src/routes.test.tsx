@@ -31,9 +31,9 @@ describe('règles de route', () => {
     const system = createRegionSystem({ persistence: memoryPersistence() });
     system.propose('app', { regions: { chrome: { visibility: { rule: { notRoute: '/login*' } } } } });
     await system.setContext({ user: 'u' });
-    system.setLocation('/home');
+    system.setPath('/home');
     expect(system.resolve().roots.map((n) => n.id)).toEqual(['chrome']);
-    system.setLocation('/login');
+    system.setPath('/login');
     expect(system.resolve().roots).toEqual([]);
   });
 });

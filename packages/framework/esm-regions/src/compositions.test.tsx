@@ -1,4 +1,4 @@
-/* eslint-disable testing-library/no-container, testing-library/no-node-access, testing-library/no-manual-cleanup, testing-library/prefer-screen-queries */
+/* eslint-disable jest-dom/prefer-to-have-attribute, testing-library/no-container, testing-library/no-node-access, testing-library/no-manual-cleanup, testing-library/prefer-screen-queries */
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { registerComposition } from '@egen-civitas/esm-extensions';

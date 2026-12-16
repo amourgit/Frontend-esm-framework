@@ -1,5 +1,16 @@
 # @egen-civitas/esm-routes
 
+## 1.9.0
+
+### Minor Changes
+
+- 9c0cebd: feat(routes): clé `regionsRank` de `routes.json` — rang de la composition `regions` de l'app
+
+### Patch Changes
+
+- Updated dependencies [9c0cebd]
+  - @egen-civitas/esm-globals@4.4.0
+
 ## 1.8.0
 
 ### Minor Changes

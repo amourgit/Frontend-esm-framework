@@ -1,5 +1,22 @@
 # @egen-civitas/esm-framework
 
+## 9.12.0
+
+### Minor Changes
+
+- 070b18a: feat(regions): les pages se placent dans les régions (`region`), vivent à la navigation (`lifecycle` : route, kept, permanent), règles de visibilité par route, instantanés d'état liés à l'utilisateur (`useSnapshotState`)
+
+### Patch Changes
+
+- Updated dependencies [070b18a]
+  - @egen-civitas/esm-regions@0.10.0
+  - @egen-civitas/esm-extensions@3.3.0
+  - @egen-civitas/esm-routes@1.8.0
+  - @egen-civitas/esm-globals@4.3.0
+  - @egen-civitas/esm-state@1.1.0
+  - @egen-civitas/esm-react-utils@3.3.0
+  - @egen-civitas/esm-api@4.2.0
+
 ## 9.11.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # @egen-civitas/esm-routes
 
+## 1.8.0
+
+### Minor Changes
+
+- 070b18a: feat(regions): les pages se placent dans les régions (`region`), vivent à la navigation (`lifecycle` : route, kept, permanent), règles de visibilité par route, instantanés d'état liés à l'utilisateur (`useSnapshotState`)
+
+### Patch Changes
+
+- Updated dependencies [070b18a]
+  - @egen-civitas/esm-extensions@3.3.0
+  - @egen-civitas/esm-globals@4.3.0
+
 ## 1.7.0
 
 ### Minor Changes

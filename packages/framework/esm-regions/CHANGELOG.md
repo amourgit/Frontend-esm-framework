@@ -1,5 +1,11 @@
 # @egen-civitas/esm-regions
 
+## 0.8.0
+
+### Minor Changes
+
+- 9eaace4: feat(regions): régions en bloc (`rules.block`, `rules.lock`, règles fermes déclarées par les apps) ; masquer une région garde tout son contenu monté avec son état (`keepHidden`, `TreeNode.hidden`)
+
 ## 0.7.0
 
 ### Minor Changes

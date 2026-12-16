@@ -16,3 +16,4 @@ export * from './store.js';
 export * from './types.js';
 export * from './visibility.js';
 export * from './composition.js';
+export * from './page-hosts.js';

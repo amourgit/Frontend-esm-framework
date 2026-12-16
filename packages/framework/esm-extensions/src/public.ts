@@ -77,3 +77,4 @@ export {
   getCompositionStore,
   type CompositionStore,
 } from './composition.js';
+export { registerPageHost, getPageHost, getPageHostStore, type PageHost, type PageHostStore } from './page-hosts.js';

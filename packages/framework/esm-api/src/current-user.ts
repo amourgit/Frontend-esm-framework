@@ -1,6 +1,6 @@
 /** @module @category API */
 import { reportError } from '@egen-civitas/esm-error-handling';
-import { createGlobalStore } from '@egen-civitas/esm-state';
+import { createGlobalStore, setSnapshotScope } from '@egen-civitas/esm-state';
 import { getService } from '@egen-civitas/esm-runtime-config';
 import { Observable } from 'rxjs';
 import { authorizationService } from './access-policy.js';
@@ -25,6 +25,8 @@ export const sessionStore = createGlobalStore<SessionStore>('session', {
   loaded: false,
   session: null,
 });
+// Les instantanés d'état appartiennent à l'utilisateur connecté et disparaissent à sa déconnexion.
+sessionStore.subscribe((state) => setSnapshotScope(state.session?.authenticated ? (state.session.user?.uuid ?? null) : null));
 let lastFetchTimeMillis = 0;
 // Track consecutive network failures to apply backoff and avoid infinite retry loops
 let consecutiveSessionFetchFailures = 0;

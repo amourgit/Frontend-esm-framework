@@ -18,6 +18,8 @@ import { type EditorUi, RegionsContext, useRegionState } from './context.js';
 import { EditorController } from './EditorController.js';
 import { LayoutMotion } from './motion.js';
 import { useCompositions } from './compositions.js';
+import { useLocationRules, usePageHosts } from './pages.js';
+import { getPageHost } from '@egen-civitas/esm-extensions';
 import { ExtensionElements, REGION_SLOT } from './elements.js';
 
 const viewportNow = () => (typeof window === 'undefined' ? '1280x800' : `${window.innerWidth}x${window.innerHeight}`);
@@ -58,6 +60,8 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
 }) => {
   const raw = useRegionState(system);
   useCompositions(system);
+  usePageHosts(system);
+  useLocationRules(system);
   const scope = useId();
   const editMode = useEditModeStore();
   // En édition, un brouillon est ouvert d'office. Hors édition, il est conservé mais pas appliqué.
@@ -102,7 +106,9 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
 
   const hosts = useRef(new Map<string, HTMLElement>());
   const host = useCallback((id: string) => {
-    let node = hosts.current.get(id);
+    // Une page a déjà son nœud permanent : on l'adopte tel quel.
+    let node = hosts.current.get(id) ?? getPageHost(id)?.node;
+    if (node) hosts.current.set(id, node);
     if (!node) {
       node = document.createElement('div');
       node.style.display = 'contents';

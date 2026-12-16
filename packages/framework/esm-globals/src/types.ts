@@ -179,6 +179,19 @@ export type PageDefinition = {
    * If supplied, the page will be rendered within the DOM element with the specified ID. Defaults to "egen-apps-container" if not supplied.
    */
   containerDomId?: string;
+  /**
+   * Place la page dans l'arbre de régions (remplace `containerDomId`) : une chaîne désigne la région parente, un objet
+   * porte tous les réglages de placement (`parent`, `order`, `responsive`, `visibility`…).
+   */
+  region?: string | Record<string, unknown>;
+  /**
+   * Vie de la page à la navigation. `route` (défaut) : démontée quand on quitte sa route. `kept` : reste montée et
+   * masquée (dans la limite de `maxKept`), son état est conservé. `permanent` : montée dès le départ, jamais démontée.
+   * Une page masquée reçoit `egen:page-suspend` puis `egen:page-resume` sur son nœud racine.
+   */
+  lifecycle?: 'route' | 'kept' | 'permanent';
+  /** Nombre maximal de pages `kept` gardées montées (défaut 5) ; la moins récemment utilisée est démontée. */
+  maxKept?: number;
 } & (
   | {
       /**

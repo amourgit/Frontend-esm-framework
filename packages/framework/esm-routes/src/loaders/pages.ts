@@ -3,6 +3,7 @@ import {
   isContributionVisible,
   noteContribution,
   registerComposition,
+  registerPageHost,
   subscribeVisibility,
 } from '@egen-civitas/esm-extensions';
 import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
@@ -32,6 +33,7 @@ import {
   tryRegisterWorkspaceWindows2,
 } from './components.js';
 import { loadLifeCycles } from './load-lifecycles.js';
+import { applyPageVisibility, createKeepAlive, type PageLifecycle } from './keep-alive.js';
 
 // this is the global holder of all pages registered in the app
 const pages: Array<RegisteredPageDefinition> = [];
@@ -272,13 +274,20 @@ export function finishRegisteringAllApps() {
 
     const name = `${page.appName}-page-${index}`;
     const containerDomId = page.containerDomId ?? 'egen-apps-container';
-    const containerDiv = document.getElementById(containerDomId);
+    const placement = pageRegion(page);
+    const containerDiv = placement ? pageHostHolder() : document.getElementById(containerDomId);
     const appDomRootId = `single-spa-application:${name}`;
 
     if (containerDiv) {
       const div = document.createElement('div');
       div.id = appDomRootId;
       containerDiv?.appendChild(div);
+      if (placement) {
+        // Nœud permanent : il attend dans le registre jusqu'à ce qu'une région l'adopte.
+        const id = `page:${name}`;
+        registerPageHost({ id, node: div, app: page.appName, label: page.component });
+        registerComposition(`page:${name}`, { elements: { [id]: placement } });
+      }
     } else {
       throw new Error(
         `${page.appName} ${page.component} cannot be mounted to "${containerDomId}"; DOM element does not exist.`,
@@ -323,10 +332,47 @@ To fix this, ensure that you define the "component" field inside the page defini
   }
 
   const matches = wrapPageActivityFn(getActivityFn(route), page);
+  const lifecycle: PageLifecycle = page.lifecycle ?? 'route';
+  const visible = () => isContributionVisible({ kind: 'page', name: page.component, moduleName: page.appName, meta: page.meta });
   // Le pipeline de visibilité prime : une page refusée n'est pas montée, même si son adresse correspond.
-  const activityFn: ActivityFn = (url) =>
-    matches(url) &&
-    isContributionVisible({ kind: 'page', name: page.component, moduleName: page.appName, meta: page.meta });
+  const activityFn: ActivityFn =
+    lifecycle === 'route'
+      ? (url) => matches(url) && visible()
+      : (url) => {
+          const active = keepAlive.isActive(appName, matches(url) && visible(), lifecycle, page.maxKept);
+          // Le plafond a démonté d'autres pages : on le rend effectif au prochain tour.
+          if (keepAlive.takeEvicted().length) queueMicrotask(() => void triggerAppChange());
+          return active;
+        };
+  if (lifecycle !== 'route') followPageVisibility(appName);
   const loader = () => loadLifeCycles(page.appName, page.component);
   registerApplication(appName, loader, activityFn);
+}
+
+const keepAlive = createKeepAlive();
+let holder: HTMLElement | null = null;
+
+/** Réserve cachée des nœuds de pages en attente d'une région (ils doivent exister dans le document pour être montés). */
+function pageHostHolder(): HTMLElement {
+  if (!holder || !holder.isConnected) {
+    holder = document.createElement('div');
+    holder.id = 'egen-page-hosts';
+    holder.style.display = 'none';
+    document.body.appendChild(holder);
+  }
+  return holder;
+}
+
+function pageRegion(page: RegisteredPageDefinition): Record<string, unknown> | null {
+  if (typeof page.region === 'string') return page.region ? { parent: page.region } : null;
+  return page.region && typeof page.region === 'object' ? page.region : null;
+}
+
+/** Masque la page gardée montée quand sa route n'est plus celle de l'écran ; la réaffiche à son retour. */
+function followPageVisibility(appName: string) {
+  const update = () => {
+    const node = document.getElementById(`single-spa-application:${appName}`);
+    if (node) applyPageVisibility(node, keepAlive.isShown(appName));
+  };
+  window.addEventListener('single-spa:routing-event', update);
 }

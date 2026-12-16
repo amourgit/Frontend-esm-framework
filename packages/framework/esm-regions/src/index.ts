@@ -100,3 +100,4 @@ export {
   registerRegionPanel,
   type EditModeState,
 } from './edit-mode.js';
+export { evaluateRouteRule as evaluateRegionRouteRule, isRouteRule as isRegionRouteRule } from './routes.js';

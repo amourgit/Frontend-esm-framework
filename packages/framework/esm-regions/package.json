@@ -58,6 +58,7 @@
   "peerDependencies": {
     "@egen-civitas/esm-extensions": "^3.2.0",
     "@egen-civitas/esm-react-utils": "^3.2.2",
+    "@egen-civitas/esm-runtime-config": ">=0.5.0 <1.0.0",
     "@egen-civitas/esm-state": "^1.0.6",
     "react": "18.x",
     "react-dom": "18.x"
@@ -66,6 +67,7 @@
     "@egen-civitas/esm-extensions": "^3.2.0",
     "@egen-civitas/esm-globals": "^4.2.0",
     "@egen-civitas/esm-react-utils": "^3.2.2",
+    "@egen-civitas/esm-runtime-config": "^0.5.0",
     "@egen-civitas/esm-state": "^1.0.6",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.15.21",

@@ -13,6 +13,8 @@ import {
 } from './layers.js';
 import { browserPersistence, type LayerRecord, type PersistencePort, RegionConflictError } from './ports.js';
 import { emptyDocument, sanitizeDocument } from './schema.js';
+import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
+import { evaluateRouteRule, normalizePath } from './routes.js';
 import type { PresentElement, RegionsDocument, Viewport } from './types.js';
 import { type ResolvedTree, type ResolveOptions, resolveTree } from './tree.js';
 
@@ -51,12 +53,23 @@ export interface RegionSystemState {
   draft: Draft | null;
   /** Mode sans échec : seules les propositions des apps sont appliquées. */
   safeMode: boolean;
+  /** Adresse courante (sans la base de l'app) : évalue les règles `route` et `notRoute`. */
+  location: string;
 }
 
 export type SystemError = CommandError | 'NO_DRAFT' | 'CONFLICT' | 'STORAGE';
 export type SystemResult = { ok: true } | { ok: false; error: SystemError };
 
 let instances = 0;
+
+/** Base du SPA (`paths.spaBase`) ; vide si la configuration n'est pas encore prête. */
+function spaBase(): string {
+  try {
+    return getFrameworkConfig().paths.spaBase;
+  } catch {
+    return '';
+  }
+}
 
 export function createRegionSystem(options: RegionSystemOptions = {}) {
   const persistence = options.persistence ?? browserPersistence();
@@ -69,6 +82,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     elements: [],
     draft: null,
     // Secours : `?regions=safe` n'applique que les propositions du code et des apps.
+    location: typeof window === 'undefined' ? '/' : normalizePath(window.location?.pathname ?? '/', spaBase()),
     safeMode: typeof window !== 'undefined' && /[?&]regions=safe\b/.test(window.location?.search ?? ''),
   });
   let loads = 0;
@@ -104,7 +118,7 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     return resolveTree(document(viewport, state), {
       elements: state.elements,
       defaultRegion: options.defaultRegion,
-      matches: options.matches,
+      matches: (rule) => evaluateRouteRule(rule, state.location) ?? options.matches?.(rule) ?? true,
       dimension: state.context.dimension,
       includeHidden: false,
       keepHidden: true,
@@ -168,6 +182,12 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
       if (JSON.stringify(elements) === JSON.stringify(get().sources[source] ?? [])) return;
       const sources = { ...get().sources, [source]: elements };
       store.setState({ sources, elements: Object.values(sources).flat() });
+    },
+
+    /** Adresse courante : les règles `route` et `notRoute` suivent la navigation. */
+    setLocation(path: string): void {
+      const location = normalizePath(path, spaBase());
+      if (location !== get().location) store.setState({ location });
     },
 
     setSafeMode: (safeMode: boolean) => store.setState({ safeMode, draft: null }),

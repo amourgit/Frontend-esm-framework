@@ -52,7 +52,9 @@ describe('registerApp — filtrage plateforme / capacité (F2)', () => {
   it('propose la sous-arborescence `regions` de l’app, sans nommer de slot', () => {
     const regions = { regions: { 'app.page': {}, 'app.page.haut': { parent: 'app.page' } } };
     registerApp('@egen/app', { ...routesWithExtension, regions } as never);
-    expect(registerComposition).toHaveBeenCalledWith('@egen/app', regions);
+    expect(registerComposition).toHaveBeenCalledWith('@egen/app', regions, 0);
+    registerApp('@egen/frame', { ...routesWithExtension, regions, regionsRank: -10 } as never);
+    expect(registerComposition).toHaveBeenCalledWith('@egen/frame', regions, -10);
   });
 
   it("n'enregistre RIEN (ni config, ni extensions) pour une app d'une autre plateforme", () => {

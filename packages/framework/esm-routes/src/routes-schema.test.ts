@@ -29,6 +29,7 @@ describe('routes.schema.json', () => {
         'pages',
         'extensions',
         'regions',
+        'regionsRank',
         'featureFlags',
         'modals',
         'workspaces',

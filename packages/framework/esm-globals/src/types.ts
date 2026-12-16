@@ -471,6 +471,8 @@ export interface EgenAppRoutes {
    * peut en contenir d'autres sans limite de profondeur ; aucun slot n'est nommé.
    */
   regions?: Record<string, unknown>;
+  /** Rang de `regions` (défaut 0) : le plus haut l'emporte sur un réglage contradictoire. Une disposition par défaut se pose à un rang négatif. */
+  regionsRank?: number;
   /** An array of all feature flags for any beta-stage features this module provides. */
   featureFlags?: Array<FeatureFlagDefinition>;
   /** An array of all modals supported by this frontend module. Modals can be launched by name. */

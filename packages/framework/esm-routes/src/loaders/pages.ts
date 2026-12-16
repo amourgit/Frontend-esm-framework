@@ -170,7 +170,7 @@ export function registerApp(appName: string, routes: EgenAppRoutes, aliases: Rea
     });
 
     // Sous-arborescence de composition de l'app : proposée telle quelle, le moteur de régions la nettoie.
-    if (routes.regions && typeof routes.regions === 'object') registerComposition(appName, routes.regions);
+    if (routes.regions && typeof routes.regions === 'object') registerComposition(appName, routes.regions, typeof routes.regionsRank === 'number' ? routes.regionsRank : 0);
 
     availableExtensions.forEach((ext) => {
       if (ext && typeof ext === 'object' && Object.hasOwn(ext, 'name') && Object.hasOwn(ext, 'component')) {

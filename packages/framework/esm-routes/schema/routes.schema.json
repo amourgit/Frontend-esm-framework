@@ -52,6 +52,7 @@
     },
     "pages": { "type": "array", "items": { "$ref": "#/definitions/page" } },
     "extensions": { "type": "array", "items": { "$ref": "#/definitions/extension" } },
+    "regionsRank": { "type": "integer", "description": "Rang de `regions` (défaut 0). Une disposition par défaut se pose à un rang négatif pour rester surchargeable." },
     "regions": {
       "type": "object",
       "description": "Sous-arborescence de composition proposée par l'app : un document de régions (screens, regions, elements). Les elements désignent les extensions de l'app par leur nom ; aucune profondeur maximale.",

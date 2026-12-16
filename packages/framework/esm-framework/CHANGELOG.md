@@ -1,5 +1,14 @@
 # @egen-civitas/esm-framework
 
+## 9.12.2
+
+### Patch Changes
+
+- 82a7436: feat(extensions): `registerComposition(source, document, rank)` — un rang départage les compositions (une disposition par défaut se pose à un rang négatif)
+- Updated dependencies [82a7436]
+  - @egen-civitas/esm-regions@0.11.1
+  - @egen-civitas/esm-extensions@3.4.0
+
 ## 9.12.1
 
 ### Patch Changes

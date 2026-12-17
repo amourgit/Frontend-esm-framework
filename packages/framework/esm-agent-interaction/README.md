@@ -1,6 +1,6 @@
 # @egen-civitas/esm-agent-interaction
 
-**État : phase F3 en cours.** F3.1 (perception) et F3.2 (cibles) sont faites ; les étapes suivantes sont décrites plus bas.
+**État : phase F3 en cours.** F3.1 (perception), F3.2 (cibles) et F3.3 (actionneurs) sont faites ; les étapes suivantes sont décrites plus bas.
 
 Spécification : document d'architecture « L'agent qui agit dans l'interface » et document de suivi « Agent : phases et étapes du développement frontend », dans le dossier `docs/` du dépôt Core.
 
@@ -55,11 +55,34 @@ targets.resolve({ label: 'Nom' });   // locate, puis visible / activé / non rec
 | Protections | zone `data-agent-forbidden` jamais explorée ; texte d'une zone sensible jamais lu (on ne le devine pas par son nom) |
 | Aide à la correction | introuvable : `suggestions` (noms voisins), jamais utilisées d'office ; `ref` périmée : `STALE_REF` |
 
+## Actionneurs (étape F3.3)
+
+```ts
+const actuators = createActuators({ resolver, perception, guard, observer, presenter, files });
+await actuators.click({ target: { role: 'button', name: 'Enregistrer' } });
+await actuators.type({ target: { label: 'Nom' }, text: 'Obame', submit: true });
+```
+
+Chaque geste prend une `Target` **résolue par le résolveur de cibles** (jamais un sélecteur), est jugé par la **garde** (obligatoire) avant le premier événement, puis rend un `ActionResult`. Une interruption (`signal`) lève une `AbortError` : la page reste où le geste s'est arrêté.
+
+| Geste | Ce qui est joué |
+| --- | --- |
+| `click`, `hover`, `focus` | survol (sorties et entrées), pression, relâchement, clic ; le focus suit la pression ; bouton, double clic, touches de modification |
+| `type` | clic dans le champ, effacement (par défaut), puis par caractère : touche, `beforeinput`, valeur **native** (compatible React), `input`, touche ; `change` quand on quitte le champ ; `submit` = Entrée ; vérifie que le champ contient bien le texte |
+| `selectOption` | liste native (`input`, `change`) ou liste construite (ouvre, clique l'option) ; par valeur ou libellé |
+| `toggle` | case, radio, interrupteur ; sans effet si l'état est déjà le bon ; vérifie l'état obtenu |
+| `pressKey` | touche et raccourci sur l'élément qui a le focus ; rejoue les effets qu'un navigateur n'exécute pas pour un événement synthétique : Tab, Entrée et Espace sur un contrôle, envoi du formulaire, caractère, retour arrière |
+| `scroll` | roulette puis déplacement de la zone survolée ou ayant le focus (sinon la page), ou jusqu'à un élément ; dit où l'on en est |
+| `drag` | glisser natif (`dragstart`…`drop`, seulement si la zone accepte) ou au pointeur (déplacements progressifs) |
+| `upload` | seulement par `fileId` du stockage de la plateforme ; champ désigné par lui-même, son étiquette, `aria-controls` ou son contenu |
+| `waitFor` | une `Observation` (route, élément, texte, champ, fenêtre fermée) jusqu'à l'échéance (5 s par défaut, 120 s au plus) ; lecture seule |
+
+Règles : les événements du moteur sont **marqués** (`isEngineEvent`) et jamais « de confiance » ; un geste dont l'effet n'est pas observé n'est pas déclaré réussi ; un champ secret n'est ni écrit, ni lu, ni rendu dans un résultat ; la cible qui n'est pas encore actionnable est attendue (3 s par défaut), sauf ambiguïté ou référence périmée ; le curseur visible (`presenter`) s'affiche **avant** le geste réel, qui part ensuite sur l'élément.
+
 ## API publique prévue
 
 | Étape | Élément |
 | --- | --- |
-| F3.3 | Actionneurs `ui.click`, `ui.hover`, `ui.type`, `ui.select_option`, `ui.toggle`, `ui.press_key`, `ui.scroll`, `ui.drag`, `ui.upload`, `ui.focus`, `ui.wait_for` : séquences d'événements réels |
 | F3.4 | Observateur : stabilité de l'écran, intervention de l'utilisateur (`USER_INTERRUPTED`), marquage des événements produits par le moteur |
 | F3.5 | Garde locale : `SENSITIVE_FIELD`, `FORBIDDEN_ZONE`, `NAVIGATION_BLOCKED`, `FILE_NOT_ALLOWED`, `RATE_LIMITED` |
 | F3.6 | Rapporteur : chaque action renvoie un `ActionResult` avec observation et vérification |

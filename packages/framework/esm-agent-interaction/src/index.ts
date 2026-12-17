@@ -5,6 +5,7 @@ export { createTargetResolver } from './targets/resolver.js';
 export type {
   TargetCandidate,
   TargetFailure,
+  ResolveOptions,
   TargetFound,
   TargetResolver,
   TargetResolverOptions,
@@ -12,3 +13,7 @@ export type {
   TargetVia,
 } from './targets/resolver.js';
 export type { Actionability, Covering, NotInteractableReason } from './targets/actionability.js';
+export { createActuators, isEngineEvent } from './actuators/index.js';
+export type * from './actuators/index.js';
+export { evaluateObservation } from './observation/evaluate.js';
+export type { ObservationDeps, ObservationOutcome } from './observation/evaluate.js';

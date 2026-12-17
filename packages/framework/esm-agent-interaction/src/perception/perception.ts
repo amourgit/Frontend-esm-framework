@@ -11,7 +11,7 @@
  */
 import { computeAccessibleName } from 'dom-accessibility-api';
 import type { UiElement, UiElementState, UiRiskHint, UiSnapshot } from '@egen-civitas/esm-agent-protocol';
-import { SKIPPED_TAGS, childrenOf, clean, isDisabled } from './dom.js';
+import { SKIPPED_TAGS, childrenOf, clean, hidesBranch, isDisabled, isRenderedStyle } from './dom.js';
 import { GENERIC_ROLE, TEXT_AS_NAME_ROLES, isField, isInteractiveRole, roleOf } from './roles.js';
 import { SnapshotStore } from './snapshot-store.js';
 import type { RefResolution, SnapshotEntry } from './snapshot-store.js';
@@ -52,6 +52,8 @@ export interface Perception {
    * se calcule alors tout de même, pour pouvoir dire « présent mais masqué »).
    */
   inspect(element: Element, context?: { sensitive?: boolean; hidden?: boolean }): ElementIdentity;
+  /** Une fenêtre (dialog, modale) est-elle ouverte ? Sans mémoriser d'instantané. */
+  isDialogOpen(): boolean;
   /** Identifiant du dernier instantané lu, s'il y en a un. */
   lastSnapshotId(): string | undefined;
   /** `ref` d'un élément dans un instantané mémorisé. */
@@ -279,7 +281,26 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
     return identityOf(element, role, context.sensitive === true, context.hidden === true);
   }
 
-  return { describe, resolveRef, inspect, lastSnapshotId: () => lastId, refFor: (id, el) => store.refFor(id, el) };
+  function isDialogOpen(): boolean {
+    const view = win();
+    const shown = (element: Element): boolean => {
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        if (hidesBranch(node, view)) return false;
+      }
+      return isRenderedStyle(element, view);
+    };
+    const candidates = doc.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+    return Array.from(candidates).some(shown);
+  }
+
+  return {
+    describe,
+    resolveRef,
+    isDialogOpen,
+    inspect,
+    lastSnapshotId: () => lastId,
+    refFor: (id, el) => store.refFor(id, el),
+  };
 }
 
 /** Élément qui a le focus, y compris au fond d'un arbre d'ombre. */

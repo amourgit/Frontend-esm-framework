@@ -19,6 +19,7 @@ import { isInteractiveRole, roleOf } from '../perception/roles.js';
 import { checkActionable } from './actionability.js';
 import type { Actionability, Covering, NotInteractableReason } from './actionability.js';
 import { createNormalizer } from './normalize.js';
+import { routeMatches } from './route.js';
 import type { Normalizer } from './normalize.js';
 import { collectPool } from './pool.js';
 import type { Pool, PoolItem } from './pool.js';
@@ -78,12 +79,22 @@ export interface TargetFailure {
 
 export type TargetResult = TargetFound | TargetFailure;
 
+export interface ResolveOptions {
+  /** Impose le périmètre de recherche (par exemple une liste déroulante ouverte). */
+  scope?: Element;
+}
+
 export interface TargetResolver {
   /** Trouve l'élément unique, sans juger s'il est actionnable. */
-  locate(target: Target): TargetResult;
+  locate(target: Target, options?: ResolveOptions): TargetResult;
   /** `locate`, puis l'actionnabilité : visible, activé, non recouvert. */
-  resolve(target: Target): TargetResult;
+  resolve(target: Target, options?: ResolveOptions): TargetResult;
   check(element: Element): Actionability;
+  /**
+   * Le texte (visible, hors zones sensibles) est-il à l'écran ? `within` restreint la zone. Un
+   * texte absent n'est pas une erreur : `present: false`.
+   */
+  containsText(text: string, within?: Target): { ok: true; present: boolean } | TargetFailure;
 }
 
 const FIELD_ROLES: ReadonlySet<string> = new Set([
@@ -207,11 +218,6 @@ export function createTargetResolver(options: TargetResolverOptions): TargetReso
     return found ?? fail('TARGET_NOT_FOUND', `Application « ${target.appId} » absente de l’écran`);
   }
 
-  function routeMatches(route: string): boolean {
-    const here = `${doc.location.pathname}${route.includes('?') ? doc.location.search : ''}`;
-    return route.endsWith('*') ? here.startsWith(route.slice(0, -1)) : here === route;
-  }
-
   function validate(target: unknown): TargetFailure | undefined {
     const t = target as Record<string, unknown> | null;
     if (!t || typeof t !== 'object') return fail('INPUT_INVALID', 'Cible : objet attendu');
@@ -235,7 +241,7 @@ export function createTargetResolver(options: TargetResolverOptions): TargetReso
     if (target.frameId && target.frameId !== frameId) {
       return fail('TARGET_NOT_FOUND', `Cadre « ${target.frameId} » : ce moteur est celui du cadre « ${frameId} »`);
     }
-    if (target.route && !routeMatches(target.route)) {
+    if (target.route && !routeMatches(doc.location, target.route)) {
       return fail('TARGET_NOT_FOUND', `L’écran n’est pas à la route « ${target.route} »`);
     }
 
@@ -319,9 +325,9 @@ export function createTargetResolver(options: TargetResolverOptions): TargetReso
         () =>
           items.filter((item) => {
             const role = roleOf(item.element);
-            return (
-              role !== null && FIELD_ROLES.has(role) && labelsOf(item.element).some((l) => normalize(l) === wanted)
-            );
+            // Un champ de fichier se présente comme un bouton, mais s'étiquette comme un champ.
+            const labelable = role !== null && (FIELD_ROLES.has(role) || item.element.matches('input[type="file"]'));
+            return labelable && labelsOf(item.element).some((l) => normalize(l) === wanted);
           }),
       ]);
     }
@@ -385,12 +391,29 @@ export function createTargetResolver(options: TargetResolverOptions): TargetReso
       .map((item) => candidateOf(item));
   }
 
-  function locate(target: Target): TargetResult {
+  function locate(target: Target, options: ResolveOptions = {}): TargetResult {
     const invalid = validate(target);
     if (invalid) return invalid;
-    const root = baseRoot(target);
+    const root = options.scope ?? baseRoot(target);
     if (!('tagName' in root)) return root;
     return locateIn(target, root);
+  }
+
+  function containsText(text: string, within?: Target): { ok: true; present: boolean } | TargetFailure {
+    if (typeof text !== 'string' || text.trim() === '') return fail('INPUT_INVALID', 'Texte : non vide attendu');
+    let root: Element = doc.body;
+    if (within) {
+      const found = locate(within);
+      if (!found.ok) return found;
+      root = found.element;
+    }
+    const pool = collectPool(root, view(), maxNodes);
+    const index = textIndex(pool);
+    const wanted = normalizer()(text);
+    const present = pool.items.some(
+      (item) => !item.hidden && !item.sensitive && normalizer()(index.get(item.element) ?? '').includes(wanted),
+    );
+    return { ok: true, present };
   }
 
   function check(element: Element): Actionability {
@@ -407,8 +430,8 @@ export function createTargetResolver(options: TargetResolverOptions): TargetReso
     return !isRenderedStyle(element, view());
   }
 
-  function resolve(target: Target): TargetResult {
-    const found = locate(target);
+  function resolve(target: Target, options: ResolveOptions = {}): TargetResult {
+    const found = locate(target, options);
     if (!found.ok) return found;
     const verdict = check(found.element);
     if (!verdict.ok) {
@@ -420,5 +443,5 @@ export function createTargetResolver(options: TargetResolverOptions): TargetReso
     return { ...found, needsScroll: verdict.needsScroll };
   }
 
-  return { locate, resolve, check };
+  return { locate, resolve, check, containsText };
 }

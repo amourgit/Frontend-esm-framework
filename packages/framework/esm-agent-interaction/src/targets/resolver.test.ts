@@ -182,6 +182,11 @@ describe('étiquettes et textes', () => {
     }
   });
 
+  it('label : un champ de fichier est un champ', () => {
+    const resolver = setup('<label>Justificatif <input id="f" type="file" /></label>');
+    expect(ok(resolver.locate({ label: 'Justificatif' })).element).toBe(page.$('#f'));
+  });
+
   it('label ne vise que des champs', () => {
     const resolver = setup('<label for="b">Valider</label><button id="b">Valider</button>');
     expect(ko(resolver.locate({ label: 'Valider' })).code).toBe('TARGET_NOT_FOUND');

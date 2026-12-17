@@ -52,7 +52,7 @@ export interface GestureInfo {
 
 /**
  * Présentation (curseur, halo, F4). Appelée **avant** le geste réel, qui s'exécute ensuite sur
- * l'élément : le curseur ne simule jamais un geste qui n'a pas eu lieu.
+ * l'élément : le curseur ne simule jamais un geste qui n'a pas été fait.
  */
 export interface Presenter {
   beforeGesture(info: GestureInfo): void | Promise<void>;

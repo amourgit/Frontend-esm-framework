@@ -41,7 +41,7 @@ export interface ScrollParams {
   direction?: ScrollDirection;
   /** En pixels. Absent : 80 % de la hauteur (ou de la largeur) de la fenêtre. */
   amount?: number;
-  /** Fait défiler jusqu'à cet élément, au lieu d'une direction. */
+  /** Fait défiler jusqu'à cet élément, à la place d'une direction. */
   toTarget?: Target;
 }
 export interface DragParams {

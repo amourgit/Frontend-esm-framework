@@ -248,6 +248,17 @@ describe('où chercher', () => {
   });
 });
 
+describe('l’affichage du moteur', () => {
+  it('ne se cherche pas : ni par nom, ni par identifiant, ni par texte', () => {
+    const resolver = setup(
+      '<div data-agent-overlay><button data-agent-id="halo">Curseur</button><p>Je clique</p></div>',
+    );
+    expect(ko(resolver.locate({ name: 'Curseur' })).code).toBe('TARGET_NOT_FOUND');
+    expect(ko(resolver.locate({ declaredId: 'halo' })).code).toBe('TARGET_NOT_FOUND');
+    expect(ko(resolver.locate({ text: 'Je clique' })).code).toBe('TARGET_NOT_FOUND');
+  });
+});
+
 describe('cible invalide', () => {
   it.each<[string, unknown]>([
     ['vide', {}],
@@ -327,6 +338,19 @@ describe('recouvrement (avec mise en page simulée)', () => {
     expect(ok(resolver.resolve({ name: 'Enregistrer' })).ok).toBe(true);
     applyLayout(page, { top: () => page.$('#l') });
     expect(ok(resolver.resolve({ role: 'checkbox' })).ok).toBe(true);
+  });
+
+  it('l’affichage du moteur est transparent : on regarde ce qu’il y a dessous', () => {
+    const resolver = setup('<button id="b">Ok</button><div id="halo" data-agent-overlay></div><p id="p">Autre</p>', {
+      useLayout: true,
+    });
+    applyLayout(page, {});
+    const stack = (elements: () => Element[]) =>
+      ((page.document as unknown as { elementsFromPoint: () => Element[] }).elementsFromPoint = elements);
+    stack(() => [page.$('#halo'), page.$('#b')]);
+    expect(ok(resolver.resolve({ name: 'Ok' })).ok).toBe(true);
+    stack(() => [page.$('#halo'), page.$('#p'), page.$('#b')]);
+    expect(ko(resolver.resolve({ name: 'Ok' }))).toMatchObject({ reason: 'covered', coveredBy: { tag: 'p' } });
   });
 
   it('un autre élément au-dessus, même ancêtre de l’élément visé, le recouvre', () => {

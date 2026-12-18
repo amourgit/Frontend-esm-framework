@@ -257,3 +257,18 @@ describe('plafonds', () => {
     expect(page.perception.describe()).toMatchObject({ truncated: true, elements: [] });
   });
 });
+
+describe('l’affichage du moteur', () => {
+  it('n’est pas décrit : l’agent ne se lit pas lui-même', () => {
+    page = openPage(`
+      <button>Ok</button>
+      <div data-agent-overlay><button>Curseur</button><p role="status">Je clique sur Ok</p></div>`);
+    expect(page.perception.describe().elements.map((e) => e.name)).toEqual(['Ok']);
+  });
+
+  it('une fenêtre de l’affichage du moteur n’est pas une fenêtre de la page', () => {
+    page = openPage('<div data-agent-overlay role="dialog" aria-label="Panneau">x</div><button>Ok</button>');
+    expect(page.perception.describe().dialogOpen).toBe(false);
+    expect(page.perception.isDialogOpen()).toBe(false);
+  });
+});

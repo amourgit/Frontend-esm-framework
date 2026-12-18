@@ -1,6 +1,6 @@
 # @egen-civitas/esm-agent-interaction
 
-**État : phase F3 en cours.** F3.1 (perception), F3.2 (cibles) et F3.3 (actionneurs) sont faites ; les étapes suivantes sont décrites plus bas.
+**État : phase F3 en cours.** F3.1 (perception), F3.2 (cibles), F3.3 (actionneurs) et F3.4 (observateur) sont faites ; les étapes suivantes sont décrites plus bas.
 
 Spécification : document d'architecture « L'agent qui agit dans l'interface » et document de suivi « Agent : phases et étapes du développement frontend », dans le dossier `docs/` du dépôt Core.
 
@@ -79,11 +79,38 @@ Chaque geste prend une `Target` **résolue par le résolveur de cibles** (jamais
 
 Règles : les événements du moteur sont **marqués** (`isEngineEvent`) et jamais « de confiance » ; un geste dont l'effet n'est pas observé n'est pas déclaré réussi ; un champ secret n'est ni écrit, ni lu, ni rendu dans un résultat ; la cible qui n'est pas encore actionnable est attendue (3 s par défaut), sauf ambiguïté ou référence périmée ; le curseur visible (`presenter`) s'affiche **avant** le geste réel, qui part ensuite sur l'élément.
 
+## Observateur (étape F3.4)
+
+```ts
+const observer = createObserver({ busyProbes: [() => pendingRequests() > 0] });
+const actuators = createActuators({ resolver, perception, guard, observer });   // settle() avant et après chaque geste
+const outcome = await observer.guard((signal) => actuators.click({ target }, { signal }));
+if (outcome.interrupted) return interruptionResult(outcome.intervention, durationMs); // USER_INTERRUPTED
+```
+
+Aucune bibliothèque : ce sont les API standard du navigateur (`MutationObserver`, `isTrusted`, API d'animations, `aria-busy`).
+
+| Sujet | Comportement |
+| --- | --- |
+| Stabilité | rien n'a changé dans l'arbre (arbres d'ombre compris) depuis `quietMs` (100 ms), pas de `aria-busy="true"` ni de `data-agent-busy` visibles, pas d'animation **finie** en cours (une animation sans fin, comme un indicateur qui tourne, n'attend pas), pas de sonde d'application qui réponde « occupé » ; au plus `stabilizeTimeoutMs` (2 s) : à l'échéance il rend la main **en le disant** (`StabilityReport`) |
+| Reprise en main | un événement **de confiance** de pointeur, clavier, molette ou toucher, **pendant** `guard`, coupe l'action (`AbortSignal`) ; les gestes du moteur n'en déclenchent jamais (non fiables **et** marqués) ; une seule reprise par geste de l'utilisateur ; ni la touche ni la cible ne sont conservées |
+| Défilement | observé par ses causes (molette, toucher, touches), pas par `scroll`, que le navigateur produit aussi pour ses propres raisons |
+| Hors action | un geste réel ne coupe rien mais se sait : `needsRefresh()` dit qu'il faut relire l'écran avant de continuer |
+| Verrouillage (option) | `inputLock` : un voile transparent capte les pointeurs pendant l'action ; le clavier reprend la main ; invisible pour la perception et le recouvrement ; les commandes de l'utilisateur sur l'agent se posent au-dessus |
+
+Contrat pour les auteurs d'apps et du panneau :
+
+| Attribut | Effet |
+| --- | --- |
+| `data-agent-overlay` | ce que le moteur dessine (curseur, halos, commentaires, voile) : ni lu, ni cherché, ni recouvrant, ses changements ne comptent pas |
+| `data-agent-controls` | les commandes de l'utilisateur sur l'agent (Arrêter, Approuver) : un geste dessus n'est pas une reprise en main |
+| `data-agent-volatile` | une zone qui change toujours (horloge, flux) : ses changements et ses animations n'empêchent pas la stabilité |
+| `data-agent-busy` | l'écran charge (déjà documenté) ; `data-agent-busy="false"` pour le retirer |
+
 ## API publique prévue
 
 | Étape | Élément |
 | --- | --- |
-| F3.4 | Observateur : stabilité de l'écran, intervention de l'utilisateur (`USER_INTERRUPTED`), marquage des événements produits par le moteur |
 | F3.5 | Garde locale : `SENSITIVE_FIELD`, `FORBIDDEN_ZONE`, `NAVIGATION_BLOCKED`, `FILE_NOT_ALLOWED`, `RATE_LIMITED` |
 | F3.6 | Rapporteur : chaque action renvoie un `ActionResult` avec observation et vérification |
 | F3.7 | `declareAgentAction` et `useAgentAction` ; attributs `data-agent-id`, `data-agent-risk`, `data-agent-sensitive`, `data-agent-forbidden`, `data-agent-busy` |

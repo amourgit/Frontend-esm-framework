@@ -2,7 +2,7 @@
  * Un élément trouvé doit être **actionnable** : visible, activé, non recouvert (§13.4). Sinon
  * `NOT_INTERACTABLE`, avec la raison.
  */
-import { isDisabled } from '../perception/dom.js';
+import { OVERLAY_SELECTOR, isDisabled } from '../perception/dom.js';
 
 export type NotInteractableReason = 'detached' | 'hidden' | 'disabled' | 'covered';
 
@@ -18,9 +18,15 @@ export type Actionability =
 
 const DIALOG = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]';
 
-/** Élément réellement touché en un point, y compris au fond d'un arbre d'ombre. */
+/**
+ * Élément réellement touché en un point, y compris au fond d'un arbre d'ombre. L'affichage du
+ * moteur (curseur, voile) est transparent : on regarde ce qu'il y a dessous.
+ */
 function deepElementFromPoint(doc: Document, x: number, y: number): Element | null {
-  let top = doc.elementFromPoint(x, y);
+  const stack = typeof doc.elementsFromPoint === 'function' ? doc.elementsFromPoint(x, y) : [];
+  const own = (el: Element): boolean => el.closest(OVERLAY_SELECTOR) !== null;
+  let top = stack.length ? (stack.find((el) => !own(el)) ?? null) : doc.elementFromPoint(x, y);
+  if (top && own(top)) return null; // pas de pile à consulter : on ne peut rien affirmer sous le voile
   while (top) {
     const inner = (top as Element & { shadowRoot: ShadowRoot | null }).shadowRoot?.elementFromPoint(x, y);
     if (!inner || inner === top) break;

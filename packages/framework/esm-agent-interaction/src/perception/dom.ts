@@ -11,6 +11,12 @@ export const SKIPPED_TAGS: ReadonlySet<string> = new Set([
   'title',
 ]);
 
+/**
+ * Ce que le moteur dessine lui-même (curseur, halos, commentaires, voile de verrouillage). Il est
+ * invisible pour la perception, la recherche de cibles, la stabilité et le recouvrement.
+ */
+export const OVERLAY_SELECTOR = '[data-agent-overlay]';
+
 export const clean = (text: string | null | undefined, max: number): string =>
   (text ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 

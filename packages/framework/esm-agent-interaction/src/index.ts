@@ -17,3 +17,5 @@ export { createActuators, isEngineEvent } from './actuators/index.js';
 export type * from './actuators/index.js';
 export { evaluateObservation } from './observation/evaluate.js';
 export type { ObservationDeps, ObservationOutcome } from './observation/evaluate.js';
+export { createObserver, interruptionResult, lockInput } from './observer/index.js';
+export type * from './observer/index.js';

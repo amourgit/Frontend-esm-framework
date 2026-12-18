@@ -11,7 +11,7 @@
  */
 import { computeAccessibleName } from 'dom-accessibility-api';
 import type { UiElement, UiElementState, UiRiskHint, UiSnapshot } from '@egen-civitas/esm-agent-protocol';
-import { SKIPPED_TAGS, childrenOf, clean, hidesBranch, isDisabled, isRenderedStyle } from './dom.js';
+import { OVERLAY_SELECTOR, SKIPPED_TAGS, childrenOf, clean, hidesBranch, isDisabled, isRenderedStyle } from './dom.js';
 import { GENERIC_ROLE, TEXT_AS_NAME_ROLES, isField, isInteractiveRole, roleOf } from './roles.js';
 import { SnapshotStore } from './snapshot-store.js';
 import type { RefResolution, SnapshotEntry } from './snapshot-store.js';
@@ -232,6 +232,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
       }
       const tag = element.tagName.toLowerCase();
       if (SKIPPED_TAGS.has(tag)) return;
+      if (element.hasAttribute('data-agent-overlay')) return;
       if ((element as HTMLElement).hidden || element.getAttribute('aria-hidden') === 'true') return;
       if (element.hasAttribute('inert')) return;
       const style = view.getComputedStyle(element);
@@ -290,7 +291,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
       return isRenderedStyle(element, view);
     };
     const candidates = doc.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]');
-    return Array.from(candidates).some(shown);
+    return Array.from(candidates).some((el) => !el.closest(OVERLAY_SELECTOR) && shown(el));
   }
 
   return {

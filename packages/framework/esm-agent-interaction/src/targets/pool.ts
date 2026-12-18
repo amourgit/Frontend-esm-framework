@@ -31,7 +31,7 @@ export function collectPool(root: Element, view: Window, maxNodes: number): Pool
       return;
     }
     if (SKIPPED_TAGS.has(element.tagName.toLowerCase())) return;
-    if (element.hasAttribute('data-agent-forbidden')) return;
+    if (element.hasAttribute('data-agent-forbidden') || element.hasAttribute('data-agent-overlay')) return;
     const hidden = hiddenAbove || hidesBranch(element, view) || !isRenderedStyle(element, view);
     const sensitive = sensitiveAbove || element.hasAttribute('data-agent-sensitive');
     items.push({ element, hidden, sensitive });

@@ -4,7 +4,7 @@ import { createPerception } from '../perception/perception.js';
 import { createTargetResolver } from '../targets/resolver.js';
 import { interruptionResult } from './observer.js';
 import type { UserIntervention } from './observer.js';
-import { openObserver, userEvent, wait } from './__tests__/bench.js';
+import { hold, openObserver, userEvent, wait } from './__tests__/bench.js';
 import type { ObserverBench } from './__tests__/bench.js';
 
 let bench: ObserverBench;
@@ -13,23 +13,11 @@ afterEach(async () => bench?.close());
 const PAGE =
   '<button id="b">Ok</button><input id="i" aria-label="Nom" /><div data-agent-controls><button id="stop">Arrêter</button></div><div data-agent-overlay id="cursor"></div>';
 
-/** Une action qui dure, que l'on peut interrompre. */
-const longAction =
-  (ms = 500) =>
-  (signal: AbortSignal) =>
-    new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => resolve('fini'), ms);
-      signal.addEventListener('abort', () => {
-        clearTimeout(timer);
-        reject(Object.assign(new Error('interrompu'), { name: 'AbortError' }));
-      });
-    });
-
 describe('reprise en main par l’utilisateur', () => {
   it('un clic réel pendant une action la coupe ; la page n’est pas touchée', async () => {
     bench = openObserver(PAGE);
-    const pending = bench.observer.guard(longAction());
-    await wait(10);
+    const action = hold();
+    const pending = bench.observer.guard(action.run);
     userEvent(bench.$('#b'), 'click');
     const outcome = await pending;
     expect(outcome).toMatchObject({ interrupted: true, intervention: { kind: 'pointer', at: expect.any(Number) } });
@@ -46,8 +34,7 @@ describe('reprise en main par l’utilisateur', () => {
     ['touchmove', 'touch'],
   ])('%s réel : reprise en main de genre %s', async (type, kind) => {
     bench = openObserver(PAGE);
-    const pending = bench.observer.guard(longAction());
-    await wait(5);
+    const pending = bench.observer.guard(hold().run);
     userEvent(bench.$('#i'), type);
     expect(await pending).toMatchObject({ interrupted: true, intervention: { kind } });
   });
@@ -56,8 +43,7 @@ describe('reprise en main par l’utilisateur', () => {
     bench = openObserver(PAGE);
     const heard: UserIntervention[] = [];
     bench.observer.onIntervention((i) => heard.push(i));
-    const pending = bench.observer.guard(longAction());
-    await wait(5);
+    const pending = bench.observer.guard(hold().run);
     for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) userEvent(bench.$('#b'), type);
     await pending;
     expect(heard).toHaveLength(1);
@@ -69,9 +55,8 @@ describe('reprise en main par l’utilisateur', () => {
     let aborted = false;
     const pending = bench.observer.guard((signal) => {
       signal.addEventListener('abort', () => (aborted = true));
-      return longAction()(signal);
+      return hold().run(signal);
     });
-    await wait(5);
     userEvent(bench.doc.body, 'keydown');
     await pending;
     expect(aborted).toBe(true);
@@ -95,15 +80,14 @@ describe('reprise en main par l’utilisateur', () => {
     bench = openObserver(PAGE);
     await expect(bench.observer.guard(async () => Promise.reject(new TypeError('boum')))).rejects.toThrow('boum');
     const controller = new AbortController();
-    const pending = bench.observer.guard((signal) => longAction()(signal), { signal: controller.signal });
-    setTimeout(() => controller.abort(), 10);
+    const pending = bench.observer.guard(hold().run, { signal: controller.signal });
+    controller.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' }); // abandon demandé, pas une reprise en main
   });
 
   it('plusieurs actions en même temps : toutes sont coupées', async () => {
     bench = openObserver(PAGE);
-    const both = Promise.all([bench.observer.guard(longAction()), bench.observer.guard(longAction())]);
-    await wait(5);
+    const both = Promise.all([bench.observer.guard(hold().run), bench.observer.guard(hold().run)]);
     userEvent(bench.$('#b'), 'click');
     expect((await both).map((o) => o.interrupted)).toEqual([true, true]);
   });
@@ -121,10 +105,12 @@ describe('reprise en main par l’utilisateur', () => {
 });
 
 describe('ce qui n’est pas une reprise en main', () => {
+  /** Envoie un événement pendant une action, puis la laisse finir : a-t-elle été coupée ? */
   const notInterrupted = async (fire: () => void) => {
-    const pending = bench.observer.guard(longAction(60));
-    await wait(5);
+    const action = hold();
+    const pending = bench.observer.guard(action.run);
     fire();
+    action.release();
     return pending;
   };
 
@@ -185,8 +171,7 @@ describe('ce qui n’est pas une reprise en main', () => {
     const heard = vi.fn();
     const off = bench.observer.onIntervention(heard);
     off();
-    const pending = bench.observer.guard(longAction());
-    await wait(5);
+    const pending = bench.observer.guard(hold().run);
     userEvent(bench.$('#b'), 'click');
     await pending;
     expect(heard).not.toHaveBeenCalled();
@@ -194,8 +179,7 @@ describe('ce qui n’est pas une reprise en main', () => {
 
   it('la touche frappée et la cible ne sont jamais conservées (confidentialité)', async () => {
     bench = openObserver(PAGE);
-    const pending = bench.observer.guard(longAction());
-    await wait(5);
+    const pending = bench.observer.guard(hold().run);
     userEvent(bench.$('#i'), 'keydown', { key: 'M0tDeP4sse' });
     const outcome = await pending;
     expect(JSON.stringify(outcome)).not.toContain('M0tDeP4sse');
@@ -251,18 +235,20 @@ describe('avec les actionneurs', () => {
     expect(outcome.interrupted).toBe(false);
   });
 
-  it('l’utilisateur qui tape pendant que l’agent tape : la saisie s’arrête là, la page est laissée en l’état', async () => {
+  it('l’utilisateur qui agit pendant que l’agent tape : la saisie s’arrête là, la page est laissée en l’état', async () => {
     bench = openObserver(PAGE);
     const actuators = actuate();
-    const pending = bench.observer.guard((signal) =>
+    const input = bench.$('#i') as HTMLInputElement;
+    let typed = 0;
+    // L'utilisateur clique juste après le troisième caractère : aucun délai à deviner.
+    input.addEventListener('input', () => {
+      if (++typed === 3) userEvent(bench.$('#b'), 'click');
+    });
+    const outcome = await bench.observer.guard((signal) =>
       actuators.type({ target: { name: 'Nom' }, text: 'abcdefghijklmnop' }, { signal }),
     );
-    setTimeout(() => userEvent(bench.$('#b'), 'click'), 40);
-    const outcome = await pending;
     expect(outcome).toMatchObject({ interrupted: true, intervention: { kind: 'pointer' } });
-    const typed = (bench.$('#i') as HTMLInputElement).value;
-    expect(typed.length).toBeGreaterThan(0);
-    expect(typed.length).toBeLessThan(16);
+    expect(input.value).toBe('abc');
   });
 
   it('les actionneurs attendent la stabilité de l’observateur avant d’agir', async () => {

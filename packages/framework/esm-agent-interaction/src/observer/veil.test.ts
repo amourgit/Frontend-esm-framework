@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createActuators } from '../actuators/index.js';
 import { createPerception } from '../perception/perception.js';
 import { createTargetResolver } from '../targets/resolver.js';
-import { openObserver, userEvent, wait } from './__tests__/bench.js';
+import { hold, openObserver, userEvent } from './__tests__/bench.js';
 import type { ObserverBench } from './__tests__/bench.js';
 
 let bench: ObserverBench;
@@ -53,17 +53,10 @@ describe('verrouillage de la saisie (option)', () => {
     bench = openObserver(PAGE, { inputLock: true });
     let swallowed = false;
     bench.doc.addEventListener('click', () => (swallowed = true));
-    const outcome = await bench.observer.guard(async (signal) => {
-      await idle(signal);
-      return 'fini';
-    });
-    expect(outcome.interrupted).toBe(false);
-    const pending = bench.observer.guard(async (signal) => {
-      await idle(signal);
-      return 'fini';
-    });
-    await wait(5);
+    const action = hold();
+    const pending = bench.observer.guard(action.run);
     const event = userEvent(veilOf(bench) as HTMLElement, 'click');
+    action.release();
     expect(event.defaultPrevented).toBe(true);
     expect(swallowed).toBe(false);
     expect(await pending).toMatchObject({ interrupted: false });
@@ -71,11 +64,7 @@ describe('verrouillage de la saisie (option)', () => {
 
   it('le clavier, lui, reprend la main', async () => {
     bench = openObserver(PAGE, { inputLock: true });
-    const pending = bench.observer.guard(async (signal) => {
-      await idle(signal);
-      return 'fini';
-    });
-    await wait(5);
+    const pending = bench.observer.guard(hold().run);
     userEvent(bench.doc.body, 'keydown');
     expect(await pending).toMatchObject({ interrupted: true, intervention: { kind: 'keyboard' } });
   });

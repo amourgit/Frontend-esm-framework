@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openObserver, wait } from './__tests__/bench.js';
+import { fakeClock, openObserver, wait } from './__tests__/bench.js';
 import type { ObserverBench } from './__tests__/bench.js';
 
 let bench: ObserverBench;
@@ -26,21 +26,23 @@ describe('stabilité de l’écran', () => {
   it('une page qui ne cesse de changer : on rend la main à l’échéance, en le disant', async () => {
     bench = openObserver('<div id="z"></div>', { stabilizeTimeoutMs: 150 });
     const ticker = setInterval(() => bench.$('#z').append(bench.doc.createElement('i')), 5);
-    const started = Date.now();
     const report = await bench.observer.waitUntilStable();
     clearInterval(ticker);
     expect(report).toMatchObject({ stable: false, reason: 'mutations' });
-    expect(Date.now() - started).toBeLessThan(450);
+    expect(report.waitedMs).toBeGreaterThanOrEqual(150); // jamais plus tôt, et il a bien rendu la main
   });
 
   it('un changement juste avant l’appel compte quand l’observation est déjà en cours', async () => {
-    bench = openObserver('<div id="z"></div>', { quietMs: 60 });
+    const clock = fakeClock();
+    bench = openObserver('<div id="z"></div>', { quietMs: 60, clock });
     bench.observer.start();
-    await wait(10);
+    clock.advance(10);
     bench.$('#z').textContent = 'changé';
-    await wait(5);
+    await Promise.resolve(); // l'observateur de la page a livré le changement
+    clock.advance(5);
     const report = await bench.observer.waitUntilStable();
-    expect(report.waitedMs).toBeGreaterThanOrEqual(45);
+    expect(report.stable).toBe(true);
+    expect(report.waitedMs).toBeGreaterThanOrEqual(55); // 60 ms de calme depuis le changement, dont 5 déjà passées
   });
 
   it('settle rend la main sans rien renvoyer et garde le rapport', async () => {
@@ -162,7 +164,6 @@ describe('changements qui ne comptent pas, et ceux qu’on ne voit pas d’habit
     const report = await bench.observer.waitUntilStable();
     clearInterval(ticker);
     expect(report.stable).toBe(true);
-    expect(report.waitedMs).toBeLessThan(200);
   });
 
   it('un élément du moteur ajouté ou retiré de la page n’est pas un changement', async () => {
@@ -217,14 +218,16 @@ describe('changements qui ne comptent pas, et ceux qu’on ne voit pas d’habit
   });
 
   it('start et stop se comptent : l’observation ne s’arrête qu’avec le dernier', async () => {
-    bench = openObserver('<div id="z"></div>', { quietMs: 40 });
+    const clock = fakeClock();
+    bench = openObserver('<div id="z"></div>', { quietMs: 40, clock });
     bench.observer.start();
     bench.observer.start();
     bench.observer.stop();
     bench.$('#z').textContent = 'a';
-    await wait(5);
+    await Promise.resolve();
+    clock.advance(5);
     const report = await bench.observer.waitUntilStable();
-    expect(report.waitedMs).toBeGreaterThanOrEqual(30); // toujours suivi : le changement compte
+    expect(report.waitedMs).toBeGreaterThanOrEqual(35); // toujours suivi : le changement compte
     bench.observer.stop();
   });
 

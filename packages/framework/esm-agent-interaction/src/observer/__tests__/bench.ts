@@ -56,3 +56,40 @@ export function userEvent(target: EventTarget, type: string, init: Record<string
 }
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Horloge simulée : le temps n'avance que quand l'observateur attend, jamais à cause de la charge. */
+export function fakeClock() {
+  let time = 0;
+  const abort = () => Object.assign(new Error('Geste interrompu'), { name: 'AbortError' });
+  return {
+    now: () => time,
+    advance: (ms: number) => {
+      time += ms;
+    },
+    sleep: async (ms: number, signal?: AbortSignal) => {
+      if (signal?.aborted) throw abort();
+      time += ms;
+      await Promise.resolve();
+    },
+    nextFrame: async () => {
+      time += 16;
+      await Promise.resolve();
+    },
+  };
+}
+
+/**
+ * Une action qui dure jusqu'à ce qu'on la libère ou qu'on la coupe : aucune durée à deviner.
+ * `guard` appelle l'action dès son appel, donc un événement envoyé juste après est bien « pendant ».
+ */
+export function hold() {
+  let finish: () => void = () => undefined;
+  return {
+    run: (signal: AbortSignal) =>
+      new Promise<string>((resolve, reject) => {
+        finish = () => resolve('fini');
+        signal.addEventListener('abort', () => reject(Object.assign(new Error('interrompu'), { name: 'AbortError' })));
+      }),
+    release: () => finish(),
+  };
+}

@@ -4,21 +4,21 @@ Moteur de régions : un seul contenant, imbriquable sans limite, décrit en JSON
 
 ```ts
 // Shell, une fois, avant le rendu
-const system = configureRegionSystem({ persistence, defaultRegion: 'topbar.tools' });
+const system = configureRegionSystem({ persistence, defaultRegion: 'page.principal' });
 system.propose('@egen/esm-navigation-app', document); // { regions, elements }
 await system.setContext({ organization, dimension, user });
 ```
 
 ```tsx
 <RegionsProvider>
-  <header>
-    <RegionGroup prefix="topbar." />
-  </header>
+  <Region id="page" /> {/* la région `page` EST la page : tout le reste est dans l'arbre */}
 </RegionsProvider>
 ```
 
+`RegionGroup prefix="…"` reste disponible pour afficher les régions sans parent d'un préfixe dans un conteneur classique.
+
 Une app déclare un élément dans son `routes.json` :
-`{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "topbar.tools", "order": 10 } } }`
+`{ "slot": "region-slot", "component": "…", "meta": { "region": { "parent": "page.haut", "order": 10 } } }`
 
 ## Les apps contribuent des sous-arborescences
 
@@ -29,7 +29,7 @@ l'arbre global de régions, à toute profondeur.
 {
   "regions": {
     "regions": {
-      "notes.carte": { "parent": "page.centre", "rules": { "block": true } },
+      "notes.carte": { "parent": "page.principal", "rules": { "block": true } },
       "notes.carte.corps": { "parent": "notes.carte", "order": 10 },
       "notes.carte.actions": { "parent": "notes.carte", "order": 20, "rules": { "block": true } }
     },
@@ -151,7 +151,7 @@ Tout réglage, placement compris, se surcharge par écran. Un écran est un inte
 {
   "screens": { "phone": { "maxWidth": 639 }, "kiosk": { "width": 1080, "height": 1920 } },
   "regions": {
-    "topbar.tools": {
+    "page.haut": {
       "layout": { "direction": "row" },
       "responsive": { "phone": { "layout": { "direction": "column" }, "order": 5 } }
     }
@@ -181,3 +181,23 @@ Le panneau de réglages est fourni par l'application (`useRegions`, `REGION_FIEL
 Le moteur ne connaît **aucun rôle** : qui peut configurer quoi relève d'un service métier. **Masquer n'est pas
 sécuriser** : le serveur vérifie l'accès aux données et à la publication (en implémentant `PersistencePort`).
 `browserPersistence` est provisoire.
+
+## Ossature par défaut de la page
+
+Proposée par l'app `esm-layout-app` au rang `-10` (toute app ou couche passe par-dessus). Chaque région du squelette est `keep` :
+elle ne change pas de parent et ne se supprime pas (ni une région qui en contient une).
+
+```
+page                        colonne, couvre le viewport
+├── page.fond        (5)    fond fixe derrière (niveaux page.fond.app, page.fond.page)
+├── page.haut        (10)   barre du haut (topbar.*)
+├── page.corps       (20)   ligne, occupe l'espace restant
+│   ├── page.rail-gauche (10)
+│   ├── page.zone        (20)  colonne
+│   │   ├── page.zone.ligne (10)  ligne : page.zone-gauche (10), page.principal (20, les pages), page.zone-droite (30)
+│   │   └── page.zone-bas   (20)
+│   ├── page.rail-droite (30)
+│   └── page.espace-travail (40)
+└── page.bas         (30)   colonne, ne se comprime pas
+    └── page.pied    (10)   footer
+```

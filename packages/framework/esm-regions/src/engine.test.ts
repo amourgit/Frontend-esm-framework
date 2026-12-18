@@ -227,3 +227,33 @@ describe('registre', () => {
     expect(system.resolve().index.has('region:tmp')).toBe(false);
   });
 });
+
+describe('règle keep', () => {
+  it('une région `keep`, ou qui en contient une, ne se supprime pas', async () => {
+    const system = createRegionSystem({ persistence: memoryPersistence() });
+    system.propose('app', {
+      regions: {
+        page: {},
+        'page.principal': { parent: 'page', rules: { keep: true } },
+        wrapper: { parent: 'page' },
+        inner: { parent: 'wrapper', rules: { keep: true } },
+      },
+    });
+    await system.setContext({ user: 'u1' });
+    await system.edit('user');
+    expect(system.execute({ type: 'remove', id: 'page.principal' })).toEqual({ ok: false, error: 'KEPT' });
+    expect(system.execute({ type: 'remove', id: 'wrapper' })).toEqual({ ok: false, error: 'KEPT' });
+  });
+
+  it('le changement de contexte garde les couches encore valables', async () => {
+    const system = createRegionSystem({ persistence: memoryPersistence() });
+    await system.setContext({ user: 'u1', dimension: 'a' });
+    await system.edit('user');
+    system.execute({ type: 'create', id: 'mine', parent: null });
+    await system.publish();
+    const before = system.store.getState().records['user:u1'];
+    const pending = system.setContext({ user: 'u1', dimension: 'b' });
+    expect(system.store.getState().records['user:u1']).toEqual(before);
+    await pending;
+  });
+});

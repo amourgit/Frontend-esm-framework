@@ -179,7 +179,10 @@ export function createRegionSystem(options: RegionSystemOptions = {}) {
     async setContext(context: LayerContext): Promise<void> {
       const keys = layerKeys(context, order);
       const draft = get().draft;
-      store.setState({ context, records: {}, draft: draft && keys.includes(draft.key) ? draft : null });
+      // Les couches qui restent dans le contexte gardent leur dernier état lu : pas de retour fugitif à la
+      // disposition par défaut le temps du rechargement.
+      const records = Object.fromEntries(Object.entries(get().records).filter(([key]) => keys.includes(key)));
+      store.setState({ context, records, draft: draft && keys.includes(draft.key) ? draft : null });
       await load(keys);
     },
 

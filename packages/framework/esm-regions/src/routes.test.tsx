@@ -25,6 +25,9 @@ describe('règles de route', () => {
     expect(evaluateRouteRule({ route: 3 }, '/x')).toBe(false);
     expect(evaluateRouteRule({ other: true }, '/x')).toBeUndefined();
     expect(normalizePath('/spa/notes', '/spa')).toBe('/notes');
+    expect(normalizePath('/spa/notes', '/spa/')).toBe('/notes');
+    expect(normalizePath('/spa', '/spa/')).toBe('/');
+    expect(normalizePath('/spaghetti', '/spa')).toBe('/spaghetti');
   });
 
   it('une région à règle de route suit la navigation', async () => {

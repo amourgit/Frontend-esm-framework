@@ -28,7 +28,11 @@ export const isRouteRule = (rule: unknown): boolean =>
 
 /** Adresse sans la base de l'application (`window.spaBase`), toujours précédée d'une barre oblique. */
 export function normalizePath(path: string, base = ''): string {
-  const trimmed = base && base !== '/' && path.startsWith(base) ? path.slice(base.length) : path;
+  // La base peut se terminer par `/` (`getEgenSpaBase()`) : on la compare sans, et sur une frontière de segment
+  // (`/spa` ne retire rien de `/spaghetti`).
+  const root = base.replace(/\/+$/, '');
+  const inside = root && (path === root || path.startsWith(`${root}/`));
+  const trimmed = inside ? path.slice(root.length) : path;
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 }
 

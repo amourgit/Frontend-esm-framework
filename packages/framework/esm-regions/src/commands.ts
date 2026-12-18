@@ -143,6 +143,8 @@ export function applyCommand(command: Command, context: CommandContext): Command
     const node = find('region', command.id);
     if (!node) return fail('NOT_FOUND');
     if (above('region', node.id).some((a) => a.settings.rules?.lock)) return fail('LOCKED');
+    // `keep` : la région ne disparaît pas, et ne fait pas sortir de sa région ce qu'elle contient (le contenu remonte).
+    if (node.settings.rules?.keep || node.children.some((child) => child.settings.rules?.keep)) return fail('KEPT');
     const siblings = childrenOf(node.parent);
     const at = siblings.indexOf(node);
     // Définie plus bas (app, couche inférieure) : on la marque retirée ; sinon on l'efface.

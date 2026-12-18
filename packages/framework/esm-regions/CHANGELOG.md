@@ -1,5 +1,12 @@
 # @egen-civitas/esm-regions
 
+## 0.11.2
+
+### Patch Changes
+
+- c639b32: Les règles de route (`route`, `notRoute`) sont évaluées relativement à la base de la dimension courante
+  (`getEgenSpaBase()`) : une règle `/home` vaut dans toutes les dimensions, plus seulement dans celle par défaut.
+
 ## 0.11.1
 
 ### Patch Changes

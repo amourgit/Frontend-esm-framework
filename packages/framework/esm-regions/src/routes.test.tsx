@@ -38,6 +38,24 @@ describe('règles de route', () => {
   });
 });
 
+describe('règles de route et dimension', () => {
+  it('la règle vaut dans toute dimension : le préfixe de la dimension n’entre pas dans le chemin', async () => {
+    const win = window as { getEgenSpaBase?: () => string };
+    win.getEgenSpaBase = () => '/spa/espace/bibliotheque/';
+    try {
+      const system = createRegionSystem({ persistence: memoryPersistence() });
+      system.propose('app', { regions: { chrome: { visibility: { rule: { notRoute: '/login*' } } } } });
+      await system.setContext({ user: 'u' });
+      system.setPath('/spa/espace/bibliotheque/home');
+      expect(system.resolve().roots.map((n) => n.id)).toEqual(['chrome']);
+      system.setPath('/spa/espace/bibliotheque/login');
+      expect(system.resolve().roots).toEqual([]);
+    } finally {
+      delete win.getEgenSpaBase;
+    }
+  });
+});
+
 describe('pages dans les régions', () => {
   it('le nœud permanent d’une page est adopté par sa région et suit ses déplacements', async () => {
     const system = createRegionSystem({ persistence: memoryPersistence() });

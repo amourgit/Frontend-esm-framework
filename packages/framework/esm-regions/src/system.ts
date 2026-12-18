@@ -62,9 +62,14 @@ export type SystemResult = { ok: true } | { ok: false; error: SystemError };
 
 let instances = 0;
 
-/** Base du SPA (`paths.spaBase`) ; vide si la configuration n'est pas encore prête. */
+/**
+ * Base de l'adresse des règles de route : celle de la dimension courante (`window.getEgenSpaBase()`, racine du SPA
+ * plus la dimension active), de sorte qu'une règle `/home` vaille dans toutes les dimensions. À défaut, la racine du
+ * SPA (`paths.spaBase`) ; vide si la configuration n'est pas encore prête.
+ */
 function spaBase(): string {
   try {
+    if (typeof window !== 'undefined' && typeof window.getEgenSpaBase === 'function') return window.getEgenSpaBase();
     return getFrameworkConfig().paths.spaBase;
   } catch {
     return '';

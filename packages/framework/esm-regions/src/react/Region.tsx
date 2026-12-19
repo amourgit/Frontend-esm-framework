@@ -90,6 +90,17 @@ export const RegionView: React.FC<{ id: string; fallback?: React.ReactNode }> = 
 };
 
 /**
+ * Région déclarée à l'endroit où le code l'écrit (un composant enveloppé dans son conteneur) : elle s'affiche ICI tant
+ * qu'elle n'a pas de parent dans l'arbre. Dès qu'elle est rangée sous un parent (réglage, interface), c'est le parent
+ * qui l'affiche : jamais deux fois, et l'endroit d'origine se libère.
+ */
+export const RegionAnchor: React.FC<{ id: string; fallback?: React.ReactNode }> = ({ id, fallback = null }) => {
+  const node = useRegions().tree.index.get(`region:${id}`);
+  if (!node) return <>{fallback}</>;
+  return node.parent ? null : <Node node={node} />;
+};
+
+/**
  * Les régions sans parent d'un préfixe (ex. les niveaux d'une barre posée dans un conteneur classique).
  * Une vue, pas un type : une région créée ou éphémère y apparaît d'elle-même.
  */

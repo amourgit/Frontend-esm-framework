@@ -133,6 +133,9 @@ d'actions peut être un bloc elle aussi. Refus : `BLOCKED`, `LOCKED`, `KEPT`, `R
 `block` et `lock` déclarés par une **app** (proposition) sont fermes : aucune couche (organisation, dimension,
 utilisateur) ne peut les désactiver (`PROTECTED`).
 
+Supprimer une région (par une couche) ou la laisser expirer ne supprime pas son contenu : il remonte chez son plus proche
+ancêtre encore présent, de grand-parent en grand-parent. Un parent jamais déclaré laisse la région sans parent.
+
 Déplacer une région déplace tout son contenu. La **masquer** (`visibility.hidden`) garde tout monté (état,
 enfants) : le contenu est seulement non affiché (estompé en édition pour rester atteignable). Une dimension ou
 une règle qui ne correspond pas retire en revanche le nœud.

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { RegionsNode } from '../types.js';
 import { useRegions } from './context.js';
-import { RegionView } from './Region.js';
+import { RegionAnchor, RegionView } from './Region.js';
 
 // Comme un gestionnaire de dossiers : une région est un dossier, tout ce qu'on y écrit est un sous-dossier
 // (`<Region>`) ou un fichier (n'importe quelle balise ou composant). Le code PROPOSE ce rangement ; chaque nœud
@@ -96,7 +96,8 @@ export const Region: React.FC<RegionProps> = ({ id, parent, settings, fallback, 
 
   return (
     <>
-      {!folder && <RegionView id={id} fallback={fallback} />}
+      {!folder &&
+        (declares ? <RegionAnchor id={id} fallback={fallback} /> : <RegionView id={id} fallback={fallback} />)}
       {content}
     </>
   );

@@ -51,6 +51,18 @@ export function isVisible(settings: Settings, options: ResolveOptions): boolean 
 export function resolveTree(document: RegionsDocument, options: ResolveOptions = {}): ResolvedTree {
   const { now = Date.now() } = options;
   const index = new Map<string, TreeNode>();
+  // Régions retirées (supprimées par une couche, expirées) -> leur parent : leur contenu remonte chez le plus proche
+  // ancêtre qui existe encore, de grand-parent en grand-parent (et non à la racine).
+  const removed = new Map<string, string | null>();
+  const alive = (id: string | null | undefined): string | null => {
+    const seen = new Set<string>();
+    let current = id ?? null;
+    while (current && !index.has(nodeKey('region', current)) && removed.has(current) && !seen.has(current)) {
+      seen.add(current);
+      current = removed.get(current) ?? null;
+    }
+    return current && index.has(nodeKey('region', current)) ? current : (id ?? null);
+  };
   let nextExpiry: number | undefined;
 
   const toNode = (kind: TreeNode['kind'], id: string, order: number, parent: string | null): TreeNode => {
@@ -60,16 +72,25 @@ export function resolveTree(document: RegionsDocument, options: ResolveOptions =
   };
 
   for (const [id, region] of Object.entries(document.regions)) {
-    if (region.deleted) continue;
+    if (region.deleted) {
+      removed.set(id, region.parent ?? null);
+      continue;
+    }
     const expiry = region.lifetime?.expiresAt ? Date.parse(region.lifetime.expiresAt) : undefined;
     if (expiry !== undefined) {
-      if (expiry <= now) continue;
+      if (expiry <= now) {
+        removed.set(id, region.parent ?? null);
+        continue;
+      }
       nextExpiry = Math.min(nextExpiry ?? expiry, expiry);
     }
     index.set(nodeKey('region', id), toNode('region', id, 0, region.parent ?? null));
   }
 
-  // Parent disparu ou boucle : la région est détachée.
+  // Parent retiré : on remonte à l'ancêtre vivant. Parent inconnu ou boucle : la région est détachée.
+  for (const node of index.values()) {
+    if (node.parent && !index.has(nodeKey('region', node.parent))) node.parent = alive(node.parent);
+  }
   for (const node of index.values()) {
     const seen = new Set([node.id]);
     let current: string | null = node.parent;
@@ -89,7 +110,7 @@ export function resolveTree(document: RegionsDocument, options: ResolveOptions =
     const placed = document.elements[element.id]?.parent;
     // `null` explicite : renvoyé au registre, la proposition de l'app ne s'applique plus.
     const wanted = placed === null ? [] : [placed, element.region, options.defaultRegion];
-    const parent = wanted.find((id) => !!id && index.has(nodeKey('region', id)));
+    const parent = wanted.map(alive).find((id) => !!id && index.has(nodeKey('region', id)));
     if (!parent) {
       orphans.push(element.id);
       continue;

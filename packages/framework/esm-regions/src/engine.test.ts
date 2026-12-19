@@ -290,3 +290,38 @@ describe('identité des nœuds', () => {
     expect(get(second, 'page')!.children[0]).toBe(get(first, 'a'));
   });
 });
+
+describe('région retirée', () => {
+  it('son contenu remonte chez le plus proche ancêtre vivant, de grand-parent en grand-parent', async () => {
+    const system = createRegionSystem({ persistence: memoryPersistence() });
+    system.propose('app', {
+      regions: {
+        page: {},
+        a: { parent: 'page' },
+        b: { parent: 'a' },
+        c: { parent: 'b' },
+        orphan: { parent: 'gone' },
+      },
+    });
+    system.propose('org', { regions: { a: { deleted: true }, b: { deleted: true } } }, 5);
+    await system.setContext({ user: 'u1' });
+    const tree = system.resolve();
+    expect(tree.index.get('region:c')!.parent).toBe('page');
+    expect(tree.index.get('region:page')!.children.map((n) => n.id)).toEqual(['c']);
+    // Un parent jamais déclaré reste une région sans parent.
+    expect(tree.roots.map((n) => n.id).sort()).toEqual(['orphan', 'page']);
+  });
+
+  it('une région éphémère expirée rend son contenu à son parent', async () => {
+    const system = createRegionSystem({ persistence: memoryPersistence() });
+    system.propose('app', {
+      regions: {
+        page: {},
+        flash: { parent: 'page', lifetime: { expiresAt: '2000-01-01T00:00:00Z' } },
+        inner: { parent: 'flash' },
+      },
+    });
+    await system.setContext({ user: 'u1' });
+    expect(system.resolve().index.get('region:inner')!.parent).toBe('page');
+  });
+});

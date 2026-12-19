@@ -1,5 +1,11 @@
 # @egen-civitas/esm-extensions
 
+## 3.5.0
+
+### Minor Changes
+
+- 60fd3b0: `ToolWindowMeta.opening` : zone ouverte par une option de rail (`left`, `right` ou `bottom`, mode `default` ou `separate`), indépendante du rail qui la porte. Validée par `getToolWindowMetaProblems`.
+
 ## 3.4.0
 
 ### Minor Changes

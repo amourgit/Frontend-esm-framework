@@ -82,8 +82,8 @@ export const Region: React.FC<RegionProps> = ({ id, parent, settings, fallback, 
     if (node) return system.propose(`jsx:region:${id}`, { regions: { [id]: JSON.parse(node) } }, RANK);
   }, [system, id, node]);
 
-  const content = (Array.isArray(children) ? children : [children]).map((child, index) => {
-    if (child === null || child === undefined || typeof child === 'boolean') return null;
+  // `Children.toArray` aplatit les tableaux : des enfants fixes mêlés à un `.map()` restent des enfants du dossier.
+  const content = React.Children.toArray(children).map((child, index) => {
     const props = React.isValidElement<{ id?: string }>(child) ? child.props : undefined;
     const own = React.isValidElement(child) && (child.type === Region || child.type === RegionItem);
     const key = props?.id ?? `${id}.${index}`;

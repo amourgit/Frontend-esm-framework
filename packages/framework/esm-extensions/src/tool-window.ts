@@ -106,6 +106,22 @@ export interface ToolWindowMeta {
    * Sans effet sur la zone basse.
    */
   compartment?: 'default' | ToolWindowCompartment;
+  /**
+   * Zone ouverte par le clic sur l'option, **indépendante du rail qui la porte** : une option du rail gauche peut
+   * ouvrir la zone droite ou la zone basse. Absente : la zone qui correspond à la position dans le rail.
+   *
+   * C'est une proposition : l'utilisateur la remplace par un clic droit sur l'option, ou sur son groupe. Une option
+   * qui ne fait que naviguer vers une page n'a pas de zone à ouvrir et n'en déclare pas.
+   */
+  opening?: ToolWindowOpening;
+}
+
+/** Configuration d'ouverture d'une option (`ToolWindowMeta.opening`). */
+export interface ToolWindowOpening {
+  /** Zone à ouvrir. */
+  zone: ToolWindowAnchor;
+  /** Zones latérales : compartiment `default` de la zone ou compartiment `separate` (empilé). */
+  mode?: 'default' | 'separate';
 }
 
 const COMPARTMENT_KEYS = ['height', 'minHeight', 'maxHeight'] as const;
@@ -151,6 +167,17 @@ export function getToolWindowMetaProblems(meta: unknown): string[] {
     problems.push('`order` doit être un nombre fini');
   if (m.global !== undefined && typeof m.global !== 'boolean') problems.push('`global` doit être un booléen');
   if (m.rail !== undefined && m.rail !== 'left' && m.rail !== 'right') problems.push('`rail` vaut "left" ou "right"');
+  if (m.opening !== undefined) {
+    const o = m.opening as Record<string, unknown> | null;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) {
+      problems.push('`opening` doit être un objet { zone, mode? }');
+    } else {
+      if (o.zone !== 'left' && o.zone !== 'right' && o.zone !== 'bottom')
+        problems.push('`opening.zone` vaut \"left\", \"right\" ou \"bottom\"');
+      if (o.mode !== undefined && o.mode !== 'default' && o.mode !== 'separate')
+        problems.push('`opening.mode` vaut \"default\" ou \"separate\"');
+    }
+  }
   if (m.compartment !== undefined && m.compartment !== 'default') {
     const c = m.compartment as Record<string, unknown> | null;
     if (!c || typeof c !== 'object' || Array.isArray(c)) {

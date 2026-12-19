@@ -61,6 +61,21 @@ minimum et maximum). Le fond sombre est porté par les compartiments, la zone es
 respectivement 40, 15 et 100 (`DEFAULT_COMPARTMENT_HEIGHTS`). Sans effet dans la zone basse (avertissement à l'enregistrement).
 `closeToolWindow(anchor)` replie toute la zone, `closeToolWindow(anchor, name)` ne ferme que cette fenêtre.
 
+## Zone ouverte : `meta.opening` (indépendante du rail)
+
+Le rail qui porte l'option et la zone qu'elle ouvre sont deux choses distinctes. Par défaut la zone suit la position
+(rail gauche → zone gauche, rail droit → zone droite, groupe du bas → zone basse). `meta.opening` la fixe librement,
+sans croisement interdit :
+
+```json
+"meta": { "title": "Annuaire", "opening": { "zone": "right", "mode": "separate" } }
+```
+
+- `zone` : `left` | `right` | `bottom` ; `mode` (zones latérales) : `default` | `separate`.
+- Proposition seulement : l'utilisateur la remplace par un clic droit sur l'option ou sur son groupe (« S'ouvre dans »).
+- Une option qui navigue simplement vers une page ne déclare aucune zone.
+- Ordre de résolution : choix de l'utilisateur pour l'option, puis pour son groupe, puis `meta.opening`, puis la position.
+
 ## Sans `routes.json` (par le code)
 
 ```ts

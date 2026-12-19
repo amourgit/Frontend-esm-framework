@@ -44,6 +44,7 @@ export {
   getToolWindowCompartment,
   DEFAULT_COMPARTMENT_HEIGHTS,
   type ToolWindowCompartment,
+  type ToolWindowOpening,
   type ResolvedToolWindowCompartment,
 } from './tool-window.js';
 export { registerToolWindow, type ToolWindowRegistration } from './tool-window-registration.js';

@@ -44,6 +44,21 @@ describe('isToolWindowMeta', () => {
   });
 });
 
+describe('opening (zone ouverte, indépendante du rail)', () => {
+  it('accepte une zone seule ou avec un mode', () => {
+    expect(isToolWindowMeta({ title: 'A', opening: { zone: 'right' } })).toBe(true);
+    expect(isToolWindowMeta({ title: 'A', opening: { zone: 'bottom', mode: 'separate' } })).toBe(true);
+  });
+
+  it('refuse une zone ou un mode inconnu et nomme le problème', () => {
+    expect(getToolWindowMetaProblems({ title: 'A', opening: { zone: 'haut' } })).toEqual([
+      '`opening.zone` vaut "left", "right" ou "bottom"',
+    ]);
+    expect(getToolWindowMetaProblems({ title: 'A', opening: { zone: 'left', mode: 'x' } })).toHaveLength(1);
+    expect(getToolWindowMetaProblems({ title: 'A', opening: 'right' })).toHaveLength(1);
+  });
+});
+
 describe('iconUrl et diagnostic', () => {
   it.each(['https://cdn.example.org/a.svg', '/assets/a.svg', 'data:image/svg+xml;base64,PHN2Zz4='])(
     'accepte %s',

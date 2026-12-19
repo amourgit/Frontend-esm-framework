@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-regions",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "license": "MPL-2.0",
   "description": "Moteur générique de régions : contenants imbriqués décrits en JSON, couches de surcharge, droits, brouillon et rendu React",
   "type": "module",

@@ -1,5 +1,11 @@
 # @egen-civitas/esm-regions
 
+## 0.13.1
+
+### Patch Changes
+
+- 3852d82: `<Region>` aplatit ses enfants : des enfants fixes mêlés à un tableau issu d'un `.map()` restent des enfants de la région (le tableau devenait auparavant un seul élément rangé dans un dossier automatique).
+
 ## 0.13.0
 
 ### Minor Changes

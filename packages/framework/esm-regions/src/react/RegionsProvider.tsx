@@ -13,8 +13,9 @@ import { getRegionSystem, type RegionSystem } from '../system.js';
 import { editModeStore, useEditModeStore } from '../edit-mode.js';
 import { PanelHost } from './PanelHost.js';
 import { screenRange, screenViewport } from '../screens.js';
+import type { ResolvedTree } from '../tree.js';
 import type { Settings, Viewport } from '../types.js';
-import { type EditorUi, RegionsContext, useRegionState } from './context.js';
+import { type EditorUi, IDLE_UI, NodeContext, RegionsContext, useRegionState } from './context.js';
 import { EditorController } from './EditorController.js';
 import { LayoutMotion } from './motion.js';
 import { useCompositions } from './compositions.js';
@@ -79,10 +80,16 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
     return range ? screenViewport(range, measured) : measured;
   }, [size, preview, editedScreen, system, state]);
   const [now, expire] = useReducer(() => Date.now(), Date.now());
-  const tree = useMemo(
-    () => system.resolve({ viewport, now: Date.now(), includeHidden: false, keepHidden: true }, state),
-    [system, state, viewport, now],
-  );
+  // Chaque arbre repart du précédent : les nœuds inchangés gardent leur identité (voir `ResolveOptions.previous`).
+  const lastTree = useRef<ResolvedTree | undefined>(undefined);
+  const tree = useMemo(() => {
+    const next = system.resolve(
+      { viewport, now: Date.now(), includeHidden: false, keepHidden: true, previous: lastTree.current },
+      state,
+    );
+    lastTree.current = next;
+    return next;
+  }, [system, state, viewport, now]);
 
   // Régions éphémères : un seul minuteur, sur la prochaine expiration.
   useEffect(() => {
@@ -121,9 +128,15 @@ export const RegionsProvider: React.FC<RegionsProviderProps> = ({
     () => ({ system, state, tree, viewport, ui, setUi, host, scope, closePanel: clearSelection }),
     [system, state, tree, viewport, ui, host, scope, clearSelection],
   );
+  const editing = !!state.draft;
+  const nodeUi = editing ? ui : IDLE_UI;
+  const nodeValue = useMemo(
+    () => ({ scope, editing, ui: nodeUi, host, elements: state.elements }),
+    [scope, editing, nodeUi, host, state.elements],
+  );
   return (
     <RegionsContext.Provider value={value}>
-      {children}
+      <NodeContext.Provider value={nodeValue}>{children}</NodeContext.Provider>
       {elementSlot && <ExtensionElements slot={elementSlot} state={elementState} isAvailable={isElementAvailable} />}
       <EditorController sortChord={sortChord} newRegionPrefix={newRegionPrefix} />
       {(panel ?? editMode.panel) && <PanelHost panel={(panel ?? editMode.panel)!} />}

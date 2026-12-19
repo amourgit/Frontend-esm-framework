@@ -289,9 +289,11 @@ export function finishRegisteringAllApps() {
         registerComposition(`page:${name}`, { elements: { [id]: placement } });
       }
     } else {
-      throw new Error(
-        `${page.appName} ${page.component} cannot be mounted to "${containerDomId}"; DOM element does not exist.`,
+      // Une page mal placée ne doit pas empêcher les autres de s'enregistrer.
+      console.error(
+        `${page.appName} ${page.component} cannot be mounted to "${containerDomId}"; DOM element does not exist. Declare a \`region\` in routes.json.`,
       );
+      continue;
     }
     tryRegisterPage(name, page);
   }
@@ -363,9 +365,39 @@ function pageHostHolder(): HTMLElement {
   return holder;
 }
 
-function pageRegion(page: RegisteredPageDefinition): Record<string, unknown> | null {
+/**
+ * Anciens conteneurs d'`index.ejs` → région de l'ossature. Une page qui ne déclare pas de `region` mais vise l'un d'eux
+ * (ou le conteneur par défaut) est placée dans la région correspondante, tant qu'aucun élément du DOM n'a cet
+ * identifiant : les apps non migrées continuent de s'afficher.
+ */
+export const LEGACY_CONTAINER_REGIONS: Readonly<Record<string, string>> = {
+  'egen-apps-container': 'page.principal',
+  'egen-scroll-region': 'page.principal',
+  'egen-top-nav-app-container': 'page.haut',
+  'egen-footer-app-container': 'page.pied',
+  'egen-page-background-container': 'page.fond.page',
+  'egen-rail-left-container': 'page.rail-gauche',
+  'egen-rail-right-container': 'page.rail-droite',
+  'egen-zone-left-container': 'page.zone-gauche',
+  'egen-zone-right-container': 'page.zone-droite',
+  'egen-zone-bottom-container': 'page.zone-bas',
+};
+
+const warnedContainers = new Set<string>();
+
+export function pageRegion(page: RegisteredPageDefinition): Record<string, unknown> | null {
   if (typeof page.region === 'string') return page.region ? { parent: page.region } : null;
-  return page.region && typeof page.region === 'object' ? page.region : null;
+  if (page.region && typeof page.region === 'object') return page.region;
+  const containerId = page.containerDomId ?? 'egen-apps-container';
+  const region = LEGACY_CONTAINER_REGIONS[containerId];
+  if (!region || document.getElementById(containerId)) return null;
+  if (page.containerDomId && !warnedContainers.has(containerId)) {
+    warnedContainers.add(containerId);
+    console.warn(
+      `[egen] \`containerDomId: "${containerId}"\` est déprécié : déclarez \`"region": "${region}"\` dans routes.json.`,
+    );
+  }
+  return { parent: region };
 }
 
 /** Masque la page gardée montée quand sa route n'est plus celle de l'écran ; la réaffiche à son retour. */

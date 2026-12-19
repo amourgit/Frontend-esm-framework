@@ -16,6 +16,11 @@ export interface ResolveOptions {
    * état et leurs enfants. Une dimension ou une règle qui ne correspond pas retire toujours le nœud.
    */
   keepHidden?: boolean;
+  /**
+   * Arbre précédent : un nœud inchangé (mêmes réglages, même place, mêmes enfants) en garde l'identité. Les composants
+   * mémoïsés par nœud ne se redessinent alors que pour ce qui a réellement changé.
+   */
+  previous?: ResolvedTree;
 }
 
 export interface ResolvedTree {
@@ -107,7 +112,41 @@ export function resolveTree(document: RegionsDocument, options: ResolveOptions =
   sort(roots);
   index.forEach((node) => sort(node.children));
 
-  return { roots, index, orphans, nextExpiry };
+  const { previous } = options;
+  if (!previous) return { roots, index, orphans, nextExpiry };
+  // Du bas vers le haut : un parent n'est identique que si ses enfants le sont déjà.
+  const settle = (node: TreeNode): TreeNode => {
+    node.children = node.children.map(settle);
+    const before = previous.index.get(nodeKey(node.kind, node.id));
+    const kept = before && sameNode(node, before) ? before : node;
+    index.set(nodeKey(node.kind, node.id), kept);
+    return kept;
+  };
+  const settled = roots.map(settle);
+  const sameRoots = settled.length === previous.roots.length && settled.every((node, i) => node === previous.roots[i]);
+  return { roots: sameRoots ? previous.roots : settled, index, orphans, nextExpiry };
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = Object.entries(a);
+  return (
+    left.length === Object.keys(b).length &&
+    left.every(([key, value]) => key in b && sameValue(value, (b as Record<string, unknown>)[key]))
+  );
+}
+
+function sameNode(a: TreeNode, b: TreeNode): boolean {
+  return (
+    a.kind === b.kind &&
+    a.parent === b.parent &&
+    a.order === b.order &&
+    !!a.hidden === !!b.hidden &&
+    a.children.length === b.children.length &&
+    a.children.every((child, i) => child === b.children[i]) &&
+    sameValue(a.settings, b.settings)
+  );
 }
 
 /** Chemin des parents, du plus haut jusqu'au nœud. */

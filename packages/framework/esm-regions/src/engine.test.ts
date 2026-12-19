@@ -257,3 +257,36 @@ describe('règle keep', () => {
     await pending;
   });
 });
+
+describe('identité des nœuds', () => {
+  it('un nœud inchangé garde son identité, seul le chemin des nœuds modifiés change', async () => {
+    const system = createRegionSystem({ persistence: memoryPersistence() });
+    system.propose('app', {
+      regions: {
+        page: {},
+        a: { parent: 'page', order: 1 },
+        b: { parent: 'page', order: 2 },
+        'b.inner': { parent: 'b' },
+      },
+    });
+    await system.setContext({ user: 'u1' });
+    const first = system.resolve();
+    expect(system.resolve({ previous: first }).roots).toBe(first.roots);
+
+    system.propose('app', {
+      regions: {
+        page: {},
+        a: { parent: 'page', order: 1 },
+        b: { parent: 'page', order: 2 },
+        'b.inner': { parent: 'b', layout: { gap: 8 } },
+      },
+    });
+    const second = system.resolve({ previous: first });
+    const get = (tree: typeof first, id: string) => tree.index.get(`region:${id}`);
+    expect(get(second, 'a')).toBe(get(first, 'a'));
+    expect(get(second, 'b.inner')).not.toBe(get(first, 'b.inner'));
+    expect(get(second, 'b')).not.toBe(get(first, 'b'));
+    expect(get(second, 'page')).not.toBe(get(first, 'page'));
+    expect(get(second, 'page')!.children[0]).toBe(get(first, 'a'));
+  });
+});

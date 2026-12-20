@@ -1,5 +1,11 @@
 # @egen-civitas/esm-extensions
 
+## 3.7.0
+
+### Minor Changes
+
+- 2d3da87: `ToolWindowMeta.visibility` : visibilité d'une option de rail avec la syntaxe des régions (`rule`, `dimensions`, `hidden`, `requiresActiveApp`), validée par `getToolWindowMetaProblems`.
+
 ## 3.6.0
 
 ### Minor Changes

@@ -67,6 +67,27 @@ describe('group (groupe libre du rail)', () => {
   });
 });
 
+describe('visibility (règle d’affichage, syntaxe des régions)', () => {
+  it('accepte règle, dimensions, hidden et requiresActiveApp', () => {
+    expect(
+      isToolWindowMeta({
+        title: 'A',
+        visibility: { rule: { route: ['/rh/*'] }, dimensions: ['site'], hidden: false, requiresActiveApp: false },
+      }),
+    ).toBe(true);
+    expect(isToolWindowMeta({ title: 'A', visibility: {} })).toBe(true);
+  });
+
+  it('nomme chaque champ invalide', () => {
+    expect(getToolWindowMetaProblems({ title: 'A', visibility: 'oui' })).toHaveLength(1);
+    expect(getToolWindowMetaProblems({ title: 'A', visibility: { rule: 3 } })).toHaveLength(1);
+    expect(getToolWindowMetaProblems({ title: 'A', visibility: { dimensions: [1] } })).toHaveLength(1);
+    expect(getToolWindowMetaProblems({ title: 'A', visibility: { hidden: 'x', requiresActiveApp: 1 } })).toHaveLength(
+      2,
+    );
+  });
+});
+
 describe('iconUrl et diagnostic', () => {
   it.each(['https://cdn.example.org/a.svg', '/assets/a.svg', 'data:image/svg+xml;base64,PHN2Zz4='])(
     'accepte %s',

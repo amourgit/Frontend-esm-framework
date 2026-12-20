@@ -84,6 +84,23 @@ contient `groupe.<nom>`. `haut` et `bas` existent par défaut. `meta.group` rang
 aussi déclarer ses groupes dans la clé `regions` de son `routes.json`. Le placement et le déplacement (glisser-déposer) sont ceux
 du moteur de régions, jamais ceux du rail. Le groupe est indépendant de la zone ouverte (`meta.opening`).
 
+## Visibilité : `meta.visibility` (règles des régions)
+
+Une option de rail se montre ou se cache avec la **même syntaxe que les régions** (`visibility` d'un élément ou d'une région) :
+
+```json
+"meta": {
+  "title": "Paie",
+  "visibility": { "rule": { "route": ["/rh/*"] }, "dimensions": ["site"] }
+}
+```
+
+- `rule` : règle du moteur de régions (`route`, `notRoute`, rôles… selon ses ports). `dimensions` : visible dans ces dimensions.
+- `hidden` : masquée d'office (visible en mode édition, pour la réafficher). `requiresActiveApp` : seulement si l'app d'origine
+  est active (défaut : vrai, sauf `meta.global`).
+- Une option non visible n'ouvre plus sa zone. Proposition seulement : l'organisation la remplace par ses couches de
+  configuration, comme pour tout élément de région, sans toucher au code de l'app.
+
 ## Sans `routes.json` (par le code)
 
 ```ts

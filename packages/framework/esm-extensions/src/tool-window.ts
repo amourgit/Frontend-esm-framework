@@ -120,6 +120,25 @@ export interface ToolWindowMeta {
    * dès qu'une option s'y range, ou déclaré par une app dans ses `regions`. Son placement est celui du moteur de régions.
    */
   group?: string;
+  /**
+   * Quand l'option est visible, avec la même syntaxe que les régions (`visibility` d'un `routes.json`) : une règle
+   * (`rule`, évaluée par le moteur de régions : route, rôle…), des dimensions, un masquage explicite, ou l'exigence
+   * que l'app d'origine soit active. Une proposition : l'utilisateur et les couches de configuration la remplacent.
+   * Absente : l'option reste visible tant que son app est active (ou `global`).
+   */
+  visibility?: ToolWindowVisibility;
+}
+
+/** Visibilité d'une option de rail (`ToolWindowMeta.visibility`), identique à celle des régions. */
+export interface ToolWindowVisibility {
+  /** Règle du moteur de régions, par exemple `{ "route": ["/rh/*"] }` ou `{ "notRoute": ["/login*"] }`. */
+  rule?: unknown;
+  /** Visible seulement dans ces dimensions. */
+  dimensions?: string[];
+  /** Masquée d'office (visible en mode édition pour pouvoir la réafficher). */
+  hidden?: boolean;
+  /** N'afficher que si l'app d'origine est active. Défaut : vrai, sauf `meta.global`. */
+  requiresActiveApp?: boolean;
 }
 
 /** Configuration d'ouverture d'une option (`ToolWindowMeta.opening`). */
@@ -175,6 +194,23 @@ export function getToolWindowMetaProblems(meta: unknown): string[] {
   if (m.rail !== undefined && m.rail !== 'left' && m.rail !== 'right') problems.push('`rail` vaut "left" ou "right"');
   if (m.group !== undefined && (typeof m.group !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/i.test(m.group)))
     problems.push('`group` est un nom de lettres, chiffres et tirets (40 caractères au plus)');
+  if (m.visibility !== undefined) {
+    const v = m.visibility as Record<string, unknown> | null;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) {
+      problems.push('`visibility` doit être un objet { rule?, dimensions?, hidden?, requiresActiveApp? }');
+    } else {
+      if (v.rule !== undefined && (v.rule === null || typeof v.rule !== 'object'))
+        problems.push('`visibility.rule` est une règle du moteur de régions (objet ou liste)');
+      if (
+        v.dimensions !== undefined &&
+        (!Array.isArray(v.dimensions) || v.dimensions.some((d) => typeof d !== 'string'))
+      )
+        problems.push('`visibility.dimensions` est une liste de noms de dimensions');
+      for (const key of ['hidden', 'requiresActiveApp'] as const) {
+        if (v[key] !== undefined && typeof v[key] !== 'boolean') problems.push(`\`visibility.${key}\` est un booléen`);
+      }
+    }
+  }
   if (m.opening !== undefined) {
     const o = m.opening as Record<string, unknown> | null;
     if (!o || typeof o !== 'object' || Array.isArray(o)) {

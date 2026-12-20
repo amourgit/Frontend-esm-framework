@@ -1,5 +1,11 @@
 # @egen-civitas/esm-extensions
 
+## 3.6.0
+
+### Minor Changes
+
+- 6353fdc: `ToolWindowMeta.group` : groupe libre d'un rail (nom en lettres, chiffres et tirets), à la place des seuls groupes haut et bas. Validé par `getToolWindowMetaProblems`.
+
 ## 3.5.0
 
 ### Minor Changes

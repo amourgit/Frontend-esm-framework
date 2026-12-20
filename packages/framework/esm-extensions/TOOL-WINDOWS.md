@@ -76,6 +76,13 @@ sans croisement interdit :
 - Une option qui navigue simplement vers une page ne déclare aucune zone.
 - Ordre de résolution : choix de l'utilisateur pour l'option, puis pour son groupe, puis `meta.opening`, puis la position.
 
+## Groupe du rail : `meta.group`
+
+Plus de groupe « haut » et « bas » imposés : `meta.group` range l'option dans un groupe nommé du rail de son slot
+(`"meta": { "title": "Annuaire", "group": "outils" }`). Le groupe existe dès qu'une option s'y range. Pour le nommer et
+choisir sa place (début du rail, ou fin) sans option : `registerRailGroup({ rail: 'left', id: 'outils', label: 'Outils',
+anchor: 'end', order: 2 })` (plan de travail du `ui-kit`). Le groupe est indépendant de la zone ouverte (`meta.opening`).
+
 ## Sans `routes.json` (par le code)
 
 ```ts

@@ -114,6 +114,12 @@ export interface ToolWindowMeta {
    * qui ne fait que naviguer vers une page n'a pas de zone à ouvrir et n'en déclare pas.
    */
   opening?: ToolWindowOpening;
+  /**
+   * Groupe du rail où se range l'option : un nom libre (lettres, chiffres, tirets), par exemple `outils` ou `ia`. Absent :
+   * `top` (ou `bottom` pour un slot de zone basse). Le groupe est créé dès qu'une option s'y range ; son nom affiché et sa
+   * place dans le rail (début ou fin) se règlent avec `registerRailGroup` du plan de travail.
+   */
+  group?: string;
 }
 
 /** Configuration d'ouverture d'une option (`ToolWindowMeta.opening`). */
@@ -167,6 +173,8 @@ export function getToolWindowMetaProblems(meta: unknown): string[] {
     problems.push('`order` doit être un nombre fini');
   if (m.global !== undefined && typeof m.global !== 'boolean') problems.push('`global` doit être un booléen');
   if (m.rail !== undefined && m.rail !== 'left' && m.rail !== 'right') problems.push('`rail` vaut "left" ou "right"');
+  if (m.group !== undefined && (typeof m.group !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/i.test(m.group)))
+    problems.push('`group` est un nom de lettres, chiffres et tirets (40 caractères au plus)');
   if (m.opening !== undefined) {
     const o = m.opening as Record<string, unknown> | null;
     if (!o || typeof o !== 'object' || Array.isArray(o)) {

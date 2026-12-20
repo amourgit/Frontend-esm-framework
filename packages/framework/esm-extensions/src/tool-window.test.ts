@@ -59,6 +59,14 @@ describe('opening (zone ouverte, indépendante du rail)', () => {
   });
 });
 
+describe('group (groupe libre du rail)', () => {
+  it('accepte un nom simple, refuse le reste', () => {
+    expect(isToolWindowMeta({ title: 'A', group: 'outils-ia' })).toBe(true);
+    expect(getToolWindowMetaProblems({ title: 'A', group: 'a:b' })).toHaveLength(1);
+    expect(getToolWindowMetaProblems({ title: 'A', group: 3 })).toHaveLength(1);
+  });
+});
+
 describe('iconUrl et diagnostic', () => {
   it.each(['https://cdn.example.org/a.svg', '/assets/a.svg', 'data:image/svg+xml;base64,PHN2Zz4='])(
     'accepte %s',

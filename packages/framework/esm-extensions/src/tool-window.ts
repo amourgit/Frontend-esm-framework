@@ -116,8 +116,8 @@ export interface ToolWindowMeta {
   opening?: ToolWindowOpening;
   /**
    * Groupe du rail où se range l'option : un nom libre (lettres, chiffres, tirets), par exemple `outils` ou `ia`. Absent :
-   * `top` (ou `bottom` pour un slot de zone basse). Le groupe est créé dès qu'une option s'y range ; son nom affiché et sa
-   * place dans le rail (début ou fin) se règlent avec `registerRailGroup` du plan de travail.
+   * `top` (ou `bottom` pour un slot de zone basse). Le groupe est une région `groupe.<nom>` du rail (`page.rail-gauche.groupe.outils`) : il est créé
+   * dès qu'une option s'y range, ou déclaré par une app dans ses `regions`. Son placement est celui du moteur de régions.
    */
   group?: string;
 }

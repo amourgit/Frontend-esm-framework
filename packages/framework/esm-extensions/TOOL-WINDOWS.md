@@ -76,12 +76,13 @@ sans croisement interdit :
 - Une option qui navigue simplement vers une page ne déclare aucune zone.
 - Ordre de résolution : choix de l'utilisateur pour l'option, puis pour son groupe, puis `meta.opening`, puis la position.
 
-## Groupe du rail : `meta.group`
+## Groupe du rail : `meta.group` (région `groupe.*`)
 
-Plus de groupe « haut » et « bas » imposés : `meta.group` range l'option dans un groupe nommé du rail de son slot
-(`"meta": { "title": "Annuaire", "group": "outils" }`). Le groupe existe dès qu'une option s'y range. Pour le nommer et
-choisir sa place (début du rail, ou fin) sans option : `registerRailGroup({ rail: 'left', id: 'outils', label: 'Outils',
-anchor: 'end', order: 2 })` (plan de travail du `ui-kit`). Le groupe est indépendant de la zone ouverte (`meta.opening`).
+Les rails sont des régions (`page.rail-gauche`, `page.rail-droite`) et leurs groupes aussi : toute région d'un rail dont l'id
+contient `groupe.<nom>`. `haut` et `bas` existent par défaut. `meta.group` range l'option dans un groupe nommé
+(`"meta": { "title": "Annuaire", "group": "outils" }` → `page.rail-gauche.groupe.outils`, créé s'il n'existe pas). Une app peut
+aussi déclarer ses groupes dans la clé `regions` de son `routes.json`. Le placement et le déplacement (glisser-déposer) sont ceux
+du moteur de régions, jamais ceux du rail. Le groupe est indépendant de la zone ouverte (`meta.opening`).
 
 ## Sans `routes.json` (par le code)
 

@@ -220,10 +220,14 @@ describe('garde, focus et change', () => {
       { target: { label: 'Nom' }, text: 'abcdefghij' },
       { signal: controller.signal },
     );
-    setTimeout(() => controller.abort(), 22);
+    // On aborte dès qu'un caractère est posé : le délai fixe était flaky, la
+    // résolution de cible + la stabilisation peuvent dépasser les 22 ms.
+    const input = bench.$('#n') as HTMLInputElement;
+    const deadline = Date.now() + 2000;
+    while (input.value.length === 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 1));
+    controller.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
-    const value = (bench.$('#n') as HTMLInputElement).value;
-    expect(value.length).toBeGreaterThan(0);
-    expect(value.length).toBeLessThan(10);
+    expect(input.value.length).toBeGreaterThan(0);
+    expect(input.value.length).toBeLessThan(10);
   });
 });

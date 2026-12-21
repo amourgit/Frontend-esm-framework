@@ -1,5 +1,14 @@
 # @egen-civitas/sdk
 
+## 0.12.1
+
+### Patch Changes
+
+- Updated dependencies [4c85656]
+  - @egen-civitas/esm-embed-protocol@0.16.0
+  - @egen-civitas/esm-embed-client@0.14.1
+  - @egen-civitas/esm-embed-testing@0.11.1
+
 ## 0.12.0
 
 ### Minor Changes

@@ -134,6 +134,14 @@ export interface EmbedManifest {
   iframe?: IframeRights;
   /** Configuration publique de l'app servie par la capacité `config` (≤ 8 Ko, rien de secret). */
   config?: Record<string, unknown>;
+  /**
+   * Authentification de l'app (v2). Le Core ne transporte JAMAIS de jeton ni ne crée de session
+   * (règle d'or, doc 17 §2) : `silentSso` désigne seulement le chemin INTERNE de l'app qui démarre
+   * son propre flux OIDC silencieux (ex. `/oauth/openid/login?prompt=none`). Le Shell le charge dans
+   * une iframe cachée au montage, puis recharge l'app : si Keycloak a une session, l'app obtient la
+   * sienne sans UI ; sinon elle retombe sur sa page de login habituelle.
+   */
+  auth?: { silentSso?: string };
 
   /* ── Champs additifs de la v2 ── */
   /** Description courte (≤ 500). */

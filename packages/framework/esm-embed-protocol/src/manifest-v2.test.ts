@@ -35,6 +35,7 @@ describe('manifeste v2 (additif)', () => {
       provides: [{ intent: 'dossier-ouvrir', path: '/dossiers/:id' }],
       configSchema: { type: 'object', properties: { pageSize: { type: 'number' } } },
       locales: ['fr', 'en-GB'],
+      auth: { silentSso: '/oauth/openid/login?prompt=none' },
       technology: 'svelte',
     });
     expect(errs(m)).toEqual([]);
@@ -42,6 +43,7 @@ describe('manifeste v2 (additif)', () => {
   it('refuse les champs v2 dans un manifeste v1', () => {
     expect(errs({ ...base, description: 'x' })).toContain('description : champ réservé à manifestVersion 2');
     expect(errs({ ...base, provides: [] }).some((e) => e.startsWith('provides'))).toBe(true);
+    expect(errs({ ...base, auth: { silentSso: '/oauth/login?prompt=none' } }).some((e) => e.startsWith('auth'))).toBe(true);
   });
   it('rejette les valeurs invalides de la v2', () => {
     expect(errs(v2({ manifestVersion: 3 })).some((e) => e.startsWith('manifestVersion'))).toBe(true);
@@ -51,6 +53,13 @@ describe('manifeste v2 (additif)', () => {
     expect(errs(v2({ publisher: { name: 'A', url: 'http://x.example' } })).some((e) => e.startsWith('publisher.url'))).toBe(true);
     expect(errs(v2({ locales: ['fr_FR'] })).some((e) => e.startsWith('locales'))).toBe(true);
     expect(errs(v2({ configSchema: { big: 'x'.repeat(9000) } })).some((e) => e.startsWith('configSchema'))).toBe(true);
+  });
+  it('auth.silentSso : chemin interne avec query admise, jamais d’URL externe ni de champ inconnu', () => {
+    expect(errs(v2({ auth: 'x' })).some((e) => e.startsWith('auth'))).toBe(true);
+    expect(errs(v2({ auth: { silentSso: 'https://evil.example/x' } })).some((e) => e.startsWith('auth.silentSso'))).toBe(true);
+    expect(errs(v2({ auth: { silentSso: '//evil.example/x' } })).some((e) => e.startsWith('auth.silentSso'))).toBe(true);
+    expect(errs(v2({ auth: { silentSso: '/oauth/login?prompt=none', autre: 1 } })).some((e) => e.startsWith('auth.autre'))).toBe(true);
+    expect(errs(v2({ auth: {} }))).toEqual([]);
   });
   it('provides : intents au format objet-action, sans doublon, avec chemin interne', () => {
     expect(errs(v2({ provides: [{ intent: 'ouvrir', path: '/a' }] })).some((e) => e.includes('provides[0].intent'))).toBe(true);

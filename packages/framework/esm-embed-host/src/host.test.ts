@@ -430,3 +430,43 @@ describe('origine', () => {
     expect(posted).toHaveLength(0);
   });
 });
+
+describe('auth.silentSso', () => {
+  const probes = () => [...document.body.querySelectorAll('iframe')].filter((f) => f !== host?.iframe);
+
+  it('sonde OIDC silencieuse : iframe cachée sur l’origine de l’app, retirée au load', () => {
+    mount({ silentSso: '/oauth/openid/login?prompt=none' });
+    expect(probes()).toHaveLength(1);
+    const probe = probes()[0]!;
+    expect(probe.getAttribute('aria-hidden')).toBe('true');
+    expect(probe.src).toBe(`${APP}/oauth/openid/login?prompt=none`);
+    probe.dispatchEvent(new Event('load'));
+    expect(document.body.contains(probe)).toBe(false);
+  });
+
+  it('recharge l’app une seule fois après la sonde', () => {
+    const h = mount({ silentSso: '/oauth/login?prompt=none' });
+    const reloads: string[] = [];
+    const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src')!.set!;
+    const spy = vi.spyOn(HTMLIFrameElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLIFrameElement, v: string) {
+      if (this === h.iframe) reloads.push(v);
+      original.call(this, v);
+    });
+    const probe = probes()[0]!;
+    probe.dispatchEvent(new Event('load'));
+    probe.dispatchEvent(new Event('load'));
+    spy.mockRestore();
+    // un seul rechargement malgré deux événements load
+    expect(reloads).toHaveLength(1);
+  });
+
+  it('ignore une URL hors origine de l’app', () => {
+    mount({ silentSso: 'https://evil.example/x' });
+    expect(probes()).toHaveLength(0);
+  });
+
+  it('sans déclaration : aucune sonde', () => {
+    mount();
+    expect(probes()).toHaveLength(0);
+  });
+});

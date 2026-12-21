@@ -10,7 +10,7 @@ const ROUTE_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 const TECHS: EmbedTechnology[] = ['nextjs', 'react', 'vue', 'angular', 'svelte', 'vanilla', 'static', 'other'];
 const INTEGRATIONS = ['embedded', 'native', 'webcomponent'];
-const V2_ONLY = ['description', 'publisher', 'integration', 'entry', 'sdk', 'provides', 'configSchema', 'locales'] as const;
+const V2_ONLY = ['description', 'publisher', 'integration', 'entry', 'sdk', 'provides', 'configSchema', 'locales', 'auth'] as const;
 const INTENT_RE = /^[a-z0-9]+(-[a-z0-9]+)+$/;
 const LOCALE_RE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const SDK_RANGE_RE = /^(\^|~|>=|<=|>|<)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$|^\*$/;
@@ -115,6 +115,15 @@ function validateV2Fields(m: Record<string, unknown>, opts: ManifestOptions): st
     else if (JSON.stringify(m.configSchema).length > 8 * 1024) errors.push('configSchema : ≤ 8 Ko');
   }
   if (m.locales !== undefined && !(Array.isArray(m.locales) && m.locales.length <= 50 && m.locales.every((l) => typeof l === 'string' && LOCALE_RE.test(l)))) errors.push('locales : tableau de codes BCP 47');
+  if (m.auth !== undefined) {
+    const a = m.auth;
+    if (!isPlainObject(a)) errors.push('auth : objet attendu');
+    else {
+      for (const k of Object.keys(a)) if (k !== 'silentSso') errors.push(`auth.${k} : champ inconnu`);
+      // Chemin interne (query admise : `?prompt=none`) — jamais d'URL absolue ni d'autre origine.
+      if (a.silentSso !== undefined && !isInternalPath(a.silentSso)) errors.push('auth.silentSso : chemin interne attendu (ex. /oauth/openid/login?prompt=none)');
+    }
+  }
   return errors;
 }
 

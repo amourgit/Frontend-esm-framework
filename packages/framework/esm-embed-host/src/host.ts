@@ -28,6 +28,13 @@ export interface EmbedHostOptions {
   onNavigate?: (to: string, options?: NavigateOptions) => void;
   /** Langues gérées par l'app (`manifest.locales`) : restreignent `locale.fallbackChain`. */
   locales?: string[];
+  /**
+   * Chemin INTERNE de l'app qui démarre son propre flux OIDC silencieux (`manifest.auth.silentSso`,
+   * ex. `/oauth/openid/login?prompt=none`). Le Shell le charge dans une iframe cachée au montage puis
+   * recharge l'app une fois : session Keycloak existante → session app sans UI ; sinon rien ne change.
+   * Résolu sur l'origine de `src` ; toute autre origine est ignorée.
+   */
+  silentSso?: string;
   /** Langue de repli du Shell (défaut : `en`). */
   defaultLocale?: string;
   /** Table des routes du Shell : `navigation.exists` et `NOT_FOUND` sur `navigate`. Absente : `exists` non servie. */
@@ -276,6 +283,41 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
       });
 
       container.appendChild(iframe);
+
+      // SSO silencieux : une iframe cachée parcourt la chaîne OIDC de l'app (prompt=none côté
+      // fournisseur). Au `load`, la session éventuelle est posée → on recharge l'app UNE fois.
+      // Sans session, l'utilisateur retombe sur la page de login habituelle — aucun jeton ne
+      // transite par le Core (règle d'or : l'identité vient de Keycloak, jamais du Shell).
+      if (opts.silentSso) {
+        let silentUrl: string | undefined;
+        try {
+          const u = new URL(opts.silentSso, src);
+          if (u.origin === origin) silentUrl = u.href;
+        } catch {
+          /* chemin invalide : ignoré */
+        }
+        if (silentUrl) {
+          const probe = doc.createElement('iframe');
+          probe.setAttribute('aria-hidden', 'true');
+          probe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden;';
+          probe.src = silentUrl;
+          let settled = false;
+          const timer = setTimeout(() => probe.remove(), 30_000);
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            probe.remove();
+            iframe.src = src;
+          };
+          probe.addEventListener('load', finish);
+          doc.body.appendChild(probe);
+          stop.push(() => {
+            clearTimeout(timer);
+            probe.remove();
+          });
+        }
+      }
     },
     async canLeave(timeoutMs = 1500) {
       if (!connection.connected) return true;

@@ -1,6 +1,6 @@
 {
   "name": "@egen-civitas/esm-embed-testing",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "license": "MPL-2.0",
   "description": "Développer et tester une app embarquée sans le Core : hôte de test en mémoire, suite de conformité du protocole v2, simulateur de Shell (egen-embed-sim).",
   "type": "module",
@@ -77,8 +77,8 @@
   },
   "dependencies": {
     "@egen-civitas/esm-embed-client": "^0.14.1",
-    "@egen-civitas/esm-embed-host": "^0.14.0",
-    "@egen-civitas/esm-embed-protocol": "^0.16.0"
+    "@egen-civitas/esm-embed-host": "^0.15.0",
+    "@egen-civitas/esm-embed-protocol": "^0.16.1"
   },
   "bin": {
     "egen-embed-check": "bin/egen-embed-check.mjs",

@@ -432,56 +432,25 @@ describe('origine', () => {
 });
 
 describe('auth.silentSso', () => {
-  const probes = () => [...document.body.querySelectorAll('iframe')].filter((f) => f !== host?.iframe);
-
-  it('sonde OIDC silencieuse : iframe cachée sur l’origine de l’app', () => {
-    mount({ silentSso: '/oauth/openid/login?prompt=none' });
-    expect(probes()).toHaveLength(1);
-    const probe = probes()[0]!;
-    expect(probe.getAttribute('aria-hidden')).toBe('true');
-    expect(probe.src).toBe(`${APP}/oauth/openid/login?prompt=none`);
+  it('charge l’iframe par l’entrée SSO, une seule fois, sans iframe cachée', () => {
+    const h = mount({ silentSso: '/egen/sso' });
+    expect(h.iframe.src).toBe(`${APP}/egen/sso?egen_return=%2F`);
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
   });
 
-  it('recharge l’app trois fois après le silence de la chaîne, sans reload intermédiaire', () => {
-    vi.useFakeTimers();
-    try {
-      const h = mount({ silentSso: '/oauth/login?prompt=none' });
-      const reloads: string[] = [];
-      const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src')!.set!;
-      const spy = vi.spyOn(HTMLIFrameElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLIFrameElement, v: string) {
-        if (this === h.iframe) reloads.push(v);
-        original.call(this, v);
-      });
-      const probe = probes()[0]!;
-      // chaîne en deux documents : page relais puis fin OIDC
-      probe.dispatchEvent(new Event('load'));
-      vi.advanceTimersByTime(400);
-      probe.dispatchEvent(new Event('load'));
-      // aucun reload pendant la chaîne
-      expect(reloads).toHaveLength(0);
-      // 1 s après le dernier document : trois reloads espacés
-      vi.advanceTimersByTime(1_000);
-      expect(reloads).toHaveLength(1);
-      vi.advanceTimersByTime(700);
-      expect(reloads).toHaveLength(2);
-      vi.advanceTimersByTime(700);
-      expect(reloads).toHaveLength(3);
-      vi.advanceTimersByTime(5_000);
-      expect(reloads).toHaveLength(3);
-      expect(reloads.every((v) => v === APP)).toBe(true);
-      spy.mockRestore();
-    } finally {
-      vi.useRealTimers();
-    }
+  it('transmet la page demandée à l’entrée SSO (lien profond)', () => {
+    (window as any).happyDOM.setURL(`${SHELL}/egen/studio/projets/7?vue=liste`);
+    const h = mount({ silentSso: '/egen/sso?a=1' });
+    const url = new URL(h.iframe.src);
+    expect(url.searchParams.get('a')).toBe('1');
+    expect(url.searchParams.get('egen_return')).toBe('/projets/7?vue=liste');
   });
 
   it('ignore une URL hors origine de l’app', () => {
-    mount({ silentSso: 'https://evil.example/x' });
-    expect(probes()).toHaveLength(0);
+    expect(mount({ silentSso: 'https://evil.example/x' }).iframe).toHaveAttribute('src', APP);
   });
 
-  it('sans déclaration : aucune sonde', () => {
-    mount();
-    expect(probes()).toHaveLength(0);
+  it('sans déclaration : l’app est chargée directement', () => {
+    expect(mount().iframe).toHaveAttribute('src', APP);
   });
 });

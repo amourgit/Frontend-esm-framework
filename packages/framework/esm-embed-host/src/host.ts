@@ -5,6 +5,9 @@ import { buildCoreUrl, buildEmbedSrc, coreSubpath, createRateLimiter, stripSensi
 import type { HostProviders, Unsub } from './providers.js';
 import type { HostControls } from './table.js';
 
+/** Paramètre portant le chemin (relatif à l'origine de l'app) à afficher après l'entrée SSO. */
+export const SSO_RETURN_PARAM = 'egen_return';
+
 export interface EmbedHostOptions {
   /** Nom du module (= `name` de `egen-config.json`). */
   moduleName: string;
@@ -29,10 +32,8 @@ export interface EmbedHostOptions {
   /** Langues gérées par l'app (`manifest.locales`) : restreignent `locale.fallbackChain`. */
   locales?: string[];
   /**
-   * Chemin INTERNE de l'app qui démarre son propre flux OIDC silencieux (`manifest.auth.silentSso`,
-   * ex. `/oauth/openid/login?prompt=none`). Le Shell le charge dans une iframe cachée au montage puis
-   * recharge l'app une fois : session Keycloak existante → session app sans UI ; sinon rien ne change.
-   * Résolu sur l'origine de `src` ; toute autre origine est ignorée.
+   * Entrée SSO de l'app (`manifest.auth.silentSso`, ex. `/oauth/egen/sso`). Le premier chargement de l'iframe y passe
+   * avec `?egen_return=<chemin demandé>`. Résolue sur l'origine de `src` ; toute autre origine est ignorée.
    */
   silentSso?: string;
   /** Langue de repli du Shell (défaut : `en`). */
@@ -99,7 +100,24 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
   }
 
   const iframe = doc.createElement('iframe');
-  iframe.src = src;
+  /**
+   * Premier chargement d'une app qui déclare `silentSso` : l'iframe VISIBLE passe une seule fois par l'entrée SSO de
+   * l'app, qui redirige vers `egen_return` (session valide, ou obtenue par `prompt=none`, ou page de connexion).
+   * Aucune iframe cachée ni rechargement : un seul flux OIDC à la fois, donc aucun cookie state/nonce écrasé.
+   */
+  const entryFor = (target: string): string => {
+    if (!opts.silentSso) return target;
+    try {
+      const app = new URL(target, win.location.href);
+      const entry = new URL(opts.silentSso, app);
+      if (entry.origin !== app.origin) return target;
+      entry.searchParams.set(SSO_RETURN_PARAM, `${app.pathname}${app.search}${app.hash}`);
+      return entry.href;
+    } catch {
+      return target;
+    }
+  };
+  iframe.src = entryFor(src);
   iframe.title = opts.title ?? opts.moduleName;
   iframe.setAttribute('sandbox', sandbox);
   if (rights.allow.length) iframe.setAttribute('allow', rights.allow.join('; '));
@@ -260,7 +278,7 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
           const appPath = toAppPath(cur, nav);
           if (!appPath) return;
           if (connection.connected) channel.emit('goto', { path: appPath, seq: ++seq });
-          else iframe.src = buildEmbedSrc(opts.src, appPath, nav.mode);
+          else iframe.src = entryFor(buildEmbedSrc(opts.src, appPath, nav.mode));
         };
         win.addEventListener('single-spa:routing-event', onCoreLocation);
         win.addEventListener('popstate', onCoreLocation);
@@ -284,62 +302,6 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
 
       container.appendChild(iframe);
 
-      // SSO silencieux : une iframe cachée parcourt la chaîne OIDC de l'app (prompt=none côté
-      // fournisseur). Au `load`, la session éventuelle est posée → on recharge l'app UNE fois.
-      // Sans session, l'utilisateur retombe sur la page de login habituelle — aucun jeton ne
-      // transite par le Core (règle d'or : l'identité vient de Keycloak, jamais du Shell).
-      if (opts.silentSso) {
-        let silentUrl: string | undefined;
-        try {
-          const u = new URL(opts.silentSso, src);
-          if (u.origin === origin) silentUrl = u.href;
-        } catch {
-          /* chemin invalide : ignoré */
-        }
-        if (silentUrl) {
-          const probe = doc.createElement('iframe');
-          probe.setAttribute('aria-hidden', 'true');
-          probe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden;';
-          probe.src = silentUrl;
-          // La chaîne OIDC peut traverser plusieurs documents (page relais → Keycloak →
-          // callback) et `load` ne se déclenche que sur les documents rendus : la session
-          // n'est pas forcément posée au premier `load`, et certaines apps la fixent en JS
-          // après le document final. Chaque `load` rechargeait l'app en pleine chaîne et
-          // faisait clignoter l'iframe : on attend donc le silence (1 s sans document) puis
-          // on recharge trois fois — le dernier reload voit la session, les suivants
-          // couvrent une session posée en JS après le document final.
-          let pending: ReturnType<typeof setTimeout>[] = [];
-          const arm = (fn: () => void, ms: number) => {
-            const t = setTimeout(() => {
-              pending = pending.filter((p) => p !== t);
-              fn();
-            }, ms);
-            pending.push(t);
-          };
-          const disarm = () => {
-            for (const t of pending) clearTimeout(t);
-            pending = [];
-          };
-          const timer = setTimeout(() => {
-            disarm();
-            probe.remove();
-          }, 30_000);
-          probe.addEventListener('load', () => {
-            disarm();
-            arm(() => {
-              iframe.src = src;
-              arm(() => void (iframe.src = src), 700);
-              arm(() => void (iframe.src = src), 1_400);
-            }, 1_000);
-          });
-          doc.body.appendChild(probe);
-          stop.push(() => {
-            clearTimeout(timer);
-            disarm();
-            probe.remove();
-          });
-        }
-      }
     },
     async canLeave(timeoutMs = 1500) {
       if (!connection.connected) return true;

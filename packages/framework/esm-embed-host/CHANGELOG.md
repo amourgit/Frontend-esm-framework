@@ -1,5 +1,16 @@
 # @egen-civitas/esm-embed-host
 
+## 0.15.0
+
+### Minor Changes
+
+- 6e3d6cf: SSO silencieux : l'iframe visible passe une seule fois par l'entrée SSO de l'app (`?egen_return=`). Suppression de la sonde cachée et des trois rechargements (lenteur, clignotement, flux OIDC concurrents).
+
+### Patch Changes
+
+- Updated dependencies [6e3d6cf]
+  - @egen-civitas/esm-embed-protocol@0.16.1
+
 ## 0.14.2
 
 ### Patch Changes

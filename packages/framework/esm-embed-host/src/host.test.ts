@@ -442,24 +442,7 @@ describe('auth.silentSso', () => {
     expect(probe.src).toBe(`${APP}/oauth/openid/login?prompt=none`);
   });
 
-  it('recharge l’app à chaque document de la chaîne (page relais incluse)', () => {
-    const h = mount({ silentSso: '/oauth/login?prompt=none' });
-    const reloads: string[] = [];
-    const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src')!.set!;
-    const spy = vi.spyOn(HTMLIFrameElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLIFrameElement, v: string) {
-      if (this === h.iframe) reloads.push(v);
-      original.call(this, v);
-    });
-    const probe = probes()[0]!;
-    // chaîne en deux documents : page relais puis fin OIDC
-    probe.dispatchEvent(new Event('load'));
-    probe.dispatchEvent(new Event('load'));
-    spy.mockRestore();
-    expect(reloads).toHaveLength(2);
-    expect(reloads.every((v) => v === APP)).toBe(true);
-  });
-
-  it('rejoue deux reloads de rattrapage après la fin de chaîne', () => {
+  it('recharge l’app trois fois après le silence de la chaîne, sans reload intermédiaire', () => {
     vi.useFakeTimers();
     try {
       const h = mount({ silentSso: '/oauth/login?prompt=none' });
@@ -469,14 +452,23 @@ describe('auth.silentSso', () => {
         if (this === h.iframe) reloads.push(v);
         original.call(this, v);
       });
-      probes()[0]!.dispatchEvent(new Event('load'));
+      const probe = probes()[0]!;
+      // chaîne en deux documents : page relais puis fin OIDC
+      probe.dispatchEvent(new Event('load'));
+      vi.advanceTimersByTime(400);
+      probe.dispatchEvent(new Event('load'));
+      // aucun reload pendant la chaîne
+      expect(reloads).toHaveLength(0);
+      // 1 s après le dernier document : trois reloads espacés
+      vi.advanceTimersByTime(1_000);
       expect(reloads).toHaveLength(1);
-      vi.advanceTimersByTime(1_500);
+      vi.advanceTimersByTime(700);
       expect(reloads).toHaveLength(2);
       vi.advanceTimersByTime(700);
       expect(reloads).toHaveLength(3);
       vi.advanceTimersByTime(5_000);
       expect(reloads).toHaveLength(3);
+      expect(reloads.every((v) => v === APP)).toBe(true);
       spy.mockRestore();
     } finally {
       vi.useRealTimers();

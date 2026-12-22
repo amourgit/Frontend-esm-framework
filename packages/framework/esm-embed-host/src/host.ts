@@ -301,30 +301,41 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
           probe.setAttribute('aria-hidden', 'true');
           probe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden;';
           probe.src = silentUrl;
-          const timer = setTimeout(() => probe.remove(), 30_000);
           // La chaîne OIDC peut traverser plusieurs documents (page relais → Keycloak →
           // callback) et `load` ne se déclenche que sur les documents rendus : la session
           // n'est pas forcément posée au premier `load`, et certaines apps la fixent en JS
-          // après le document final. On recharge donc l'app à chaque `load`, puis deux fois
-          // de plus une fois la chaîne silencieuse — le dernier reload voit la session.
-          let settleTimer: ReturnType<typeof setTimeout> | undefined;
-          let extra = 0;
-          const settle = () => {
-            if (extra >= 2) return;
-            extra += 1;
-            iframe.src = src;
-            settleTimer = setTimeout(settle, 700);
+          // après le document final. Chaque `load` rechargeait l'app en pleine chaîne et
+          // faisait clignoter l'iframe : on attend donc le silence (1 s sans document) puis
+          // on recharge trois fois — le dernier reload voit la session, les suivants
+          // couvrent une session posée en JS après le document final.
+          let pending: ReturnType<typeof setTimeout>[] = [];
+          const arm = (fn: () => void, ms: number) => {
+            const t = setTimeout(() => {
+              pending = pending.filter((p) => p !== t);
+              fn();
+            }, ms);
+            pending.push(t);
           };
+          const disarm = () => {
+            for (const t of pending) clearTimeout(t);
+            pending = [];
+          };
+          const timer = setTimeout(() => {
+            disarm();
+            probe.remove();
+          }, 30_000);
           probe.addEventListener('load', () => {
-            iframe.src = src;
-            extra = 0;
-            clearTimeout(settleTimer);
-            settleTimer = setTimeout(settle, 1_500);
+            disarm();
+            arm(() => {
+              iframe.src = src;
+              arm(() => void (iframe.src = src), 700);
+              arm(() => void (iframe.src = src), 1_400);
+            }, 1_000);
           });
           doc.body.appendChild(probe);
           stop.push(() => {
             clearTimeout(timer);
-            clearTimeout(settleTimer);
+            disarm();
             probe.remove();
           });
         }

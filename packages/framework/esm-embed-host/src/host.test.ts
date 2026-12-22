@@ -434,17 +434,15 @@ describe('origine', () => {
 describe('auth.silentSso', () => {
   const probes = () => [...document.body.querySelectorAll('iframe')].filter((f) => f !== host?.iframe);
 
-  it('sonde OIDC silencieuse : iframe cachée sur l’origine de l’app, retirée au load', () => {
+  it('sonde OIDC silencieuse : iframe cachée sur l’origine de l’app', () => {
     mount({ silentSso: '/oauth/openid/login?prompt=none' });
     expect(probes()).toHaveLength(1);
     const probe = probes()[0]!;
     expect(probe.getAttribute('aria-hidden')).toBe('true');
     expect(probe.src).toBe(`${APP}/oauth/openid/login?prompt=none`);
-    probe.dispatchEvent(new Event('load'));
-    expect(document.body.contains(probe)).toBe(false);
   });
 
-  it('recharge l’app une seule fois après la sonde', () => {
+  it('recharge l’app à chaque document de la chaîne (page relais incluse)', () => {
     const h = mount({ silentSso: '/oauth/login?prompt=none' });
     const reloads: string[] = [];
     const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src')!.set!;
@@ -453,11 +451,36 @@ describe('auth.silentSso', () => {
       original.call(this, v);
     });
     const probe = probes()[0]!;
+    // chaîne en deux documents : page relais puis fin OIDC
     probe.dispatchEvent(new Event('load'));
     probe.dispatchEvent(new Event('load'));
     spy.mockRestore();
-    // un seul rechargement malgré deux événements load
-    expect(reloads).toHaveLength(1);
+    expect(reloads).toHaveLength(2);
+    expect(reloads.every((v) => v === APP)).toBe(true);
+  });
+
+  it('rejoue deux reloads de rattrapage après la fin de chaîne', () => {
+    vi.useFakeTimers();
+    try {
+      const h = mount({ silentSso: '/oauth/login?prompt=none' });
+      const reloads: string[] = [];
+      const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src')!.set!;
+      const spy = vi.spyOn(HTMLIFrameElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLIFrameElement, v: string) {
+        if (this === h.iframe) reloads.push(v);
+        original.call(this, v);
+      });
+      probes()[0]!.dispatchEvent(new Event('load'));
+      expect(reloads).toHaveLength(1);
+      vi.advanceTimersByTime(1_500);
+      expect(reloads).toHaveLength(2);
+      vi.advanceTimersByTime(700);
+      expect(reloads).toHaveLength(3);
+      vi.advanceTimersByTime(5_000);
+      expect(reloads).toHaveLength(3);
+      spy.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('ignore une URL hors origine de l’app', () => {

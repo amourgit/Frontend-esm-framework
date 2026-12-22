@@ -301,19 +301,30 @@ export function createEmbedHost(opts: EmbedHostOptions): EmbedHost {
           probe.setAttribute('aria-hidden', 'true');
           probe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden;';
           probe.src = silentUrl;
-          let settled = false;
           const timer = setTimeout(() => probe.remove(), 30_000);
-          const finish = () => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            probe.remove();
+          // La chaîne OIDC peut traverser plusieurs documents (page relais → Keycloak →
+          // callback) et `load` ne se déclenche que sur les documents rendus : la session
+          // n'est pas forcément posée au premier `load`, et certaines apps la fixent en JS
+          // après le document final. On recharge donc l'app à chaque `load`, puis deux fois
+          // de plus une fois la chaîne silencieuse — le dernier reload voit la session.
+          let settleTimer: ReturnType<typeof setTimeout> | undefined;
+          let extra = 0;
+          const settle = () => {
+            if (extra >= 2) return;
+            extra += 1;
             iframe.src = src;
+            settleTimer = setTimeout(settle, 700);
           };
-          probe.addEventListener('load', finish);
+          probe.addEventListener('load', () => {
+            iframe.src = src;
+            extra = 0;
+            clearTimeout(settleTimer);
+            settleTimer = setTimeout(settle, 1_500);
+          });
           doc.body.appendChild(probe);
           stop.push(() => {
             clearTimeout(timer);
+            clearTimeout(settleTimer);
             probe.remove();
           });
         }

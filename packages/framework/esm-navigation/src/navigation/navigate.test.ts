@@ -43,6 +43,15 @@ describe('navigate', () => {
     expect(navigateToUrl).not.toHaveBeenCalled();
   });
 
+  it('does not treat a sibling path sharing the SPA base prefix as a SPA path', () => {
+    const sibling = `${window.getEgenSpaBase().replace(/\/+$/, '')}-api/oauth2/authorization/x`;
+
+    navigate({ to: sibling });
+
+    expect(window.location.assign).toHaveBeenCalledWith(sibling);
+    expect(navigateToUrl).not.toHaveBeenCalled();
+  });
+
   it('uses single-spa navigateToUrl to navigate to SPA path literal', () => {
     navigate({ to: '/egen/foo/page' });
     expect(navigateToUrl).toHaveBeenCalledWith('/egen/foo/page');

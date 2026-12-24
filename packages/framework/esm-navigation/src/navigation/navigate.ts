@@ -50,7 +50,11 @@ export interface NavigateOptions {
 export function navigate({ to, templateParams }: NavigateOptions): void {
   const egenSpaBase = trimTrailingSlash(window.getEgenSpaBase());
   const target = interpolateUrl(to, templateParams).replace(window.location.origin, '');
-  const isSpaPath = target.startsWith(egenSpaBase);
+  // À la frontière d'un segment : avec une base `/egen`, `/egen-api/...` n'est PAS une page de l'application.
+  const isSpaPath =
+    egenSpaBase === '' ||
+    target === egenSpaBase ||
+    ['/', '?', '#'].some((separator) => target.startsWith(egenSpaBase + separator));
 
   if (isSpaPath) {
     navigateToUrl(target);

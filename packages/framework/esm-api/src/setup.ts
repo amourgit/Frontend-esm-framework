@@ -2,12 +2,21 @@ import { defineConfigSchema, getConfigStore } from '@egen-civitas/esm-config';
 import { refetchCurrentUser, startSessionAutoRefresh } from './current-user.js';
 import { configSchema, type EsmApiConfigObject } from './config-schema.js';
 import { isDevAuthBypassEnabled } from './dev-auth-bypass.js';
+import { setCsrfHeaderName } from './csrf.js';
 
 /**
  * @internal
  */
 export function setupApiModule() {
   defineConfigSchema('@egen-civitas/esm-api', configSchema);
+
+  const store = getConfigStore('@egen-civitas/esm-api');
+  const applyCsrf = () => {
+    const state = store.getState();
+    if (state.loaded) setCsrfHeaderName((state.config as EsmApiConfigObject | null)?.csrf?.headerName);
+  };
+  applyCsrf();
+  store.subscribe(applyCsrf);
 
   // Skipper l'appel réseau si le bypass d'authentification est activé
   if (!isDevAuthBypassEnabled()) {

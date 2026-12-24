@@ -114,7 +114,13 @@ export async function fetchTheme(options: ThemeClientOptions = {}): Promise<Fetc
  */
 export async function reportThemeApplied(
   theme: ResolvedTheme,
-  options: { app?: string; endpoint?: string; fetch?: typeof fetch } = {},
+  options: {
+    app?: string;
+    endpoint?: string;
+    fetch?: typeof fetch;
+    /** En-têtes exigés par le backend sur les écritures (ex. anti-CSRF). */
+    writeHeaders?: () => Record<string, string>;
+  } = {},
 ): Promise<boolean> {
   if (theme.checksum === 'fallback') return false;
   try {
@@ -127,7 +133,7 @@ export async function reportThemeApplied(
     if (options.app !== undefined) body.app = assertAppId(options.app);
     const res = await doFetch(assertSameOriginPath(options.endpoint ?? THEME_APPLIED_ENDPOINT), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...options.writeHeaders?.(), 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify(body),
     });

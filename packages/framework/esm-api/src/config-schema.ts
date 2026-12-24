@@ -37,6 +37,14 @@ export const configSchema: ConfigSchema = {
     _default: true,
     _description: 'Whether egenFetch should support redirects returned from the backend',
   },
+  csrf: {
+    headerName: {
+      _type: Type.String,
+      _default: '',
+      _description:
+        'Name of the anti-CSRF header the backend requires on write requests (e.g. `X-Csrf`). Empty: nothing is sent.',
+    },
+  },
   sessionSync: {
     enabled: {
       _type: Type.Boolean,
@@ -66,6 +74,9 @@ export interface EsmApiConfigObject {
     resolvePromise: boolean;
   };
   followRedirects: boolean;
+  csrf: {
+    headerName: string;
+  };
   sessionSync: {
     enabled: boolean;
     intervalMs: number;

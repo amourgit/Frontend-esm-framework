@@ -9,6 +9,7 @@ import { defaultRedirectAuthFailureUrl, type EsmApiConfigObject } from './config
 import { isProblemDetails, type ProblemDetails } from './problem-details.js';
 import { getAuthorizationProvider, refreshAuthorization } from './authorization.js';
 import { httpTransportService } from './http-transport.js';
+import { getCsrfHeaders } from './csrf.js';
 
 /** The base URL for the Egen REST API (e.g., '/ws/rest/v1'). */
 export const restBaseUrl = '/ws/rest/v1';
@@ -139,6 +140,13 @@ export function egenFetch<T = any>(path: string, fetchInit: FetchConfig = {}): P
    */
   if (path.startsWith(restBaseUrl) && typeof fetchInit.headers['Disable-WWW-Authenticate'] === 'undefined') {
     fetchInit.headers['Disable-WWW-Authenticate'] = 'true';
+  }
+
+  /* Jamais vers une autre origine ; un en-tête déjà posé par l'appelant est conservé. */
+  if (!/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) {
+    for (const [name, value] of Object.entries(getCsrfHeaders(fetchInit.method ?? 'GET'))) {
+      fetchInit.headers[name] ??= value;
+    }
   }
 
   /* We capture the stacktrace before making the request, so that if an error occurs we can

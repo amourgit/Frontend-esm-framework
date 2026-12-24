@@ -24,4 +24,5 @@ export * from './middleware.js';
 export * from './retry-middleware.js';
 export * from './problem-details.js';
 export { setAuthorizationProvider, type AuthorizationProvider } from './authorization.js';
+export { getCsrfHeaders } from './csrf.js';
 export * from './services.js';

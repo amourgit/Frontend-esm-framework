@@ -65,6 +65,8 @@ export interface SetupThemeOptions {
   reportApplied?: boolean;
   /** Options du runtime (élément racine, identifiant du `<style>`, format des couleurs, classe sombre, polices). */
   runtime?: ThemeStylesRuntimeOptions;
+  /** En-têtes ajoutés aux écritures du thème (ex. anti-CSRF) ; évalués au moment de l’envoi. */
+  writeHeaders?: () => Record<string, string>;
   /** Implémentation de `fetch` (tests). */
   fetch?: typeof fetch;
 }
@@ -166,7 +168,7 @@ function pull(a: Active): Promise<PullResult> {
       const styles = applyDocument(a, r.theme.styles, 'network', r.theme.checksum);
       a.etag = r.etag;
       persist(a, r.theme, styles, r.etag);
-      if (options.reportApplied !== false) void reportThemeApplied(r.theme, { app: options.app, fetch: options.fetch });
+      if (options.reportApplied !== false) void reportThemeApplied(r.theme, { app: options.app, fetch: options.fetch, writeHeaders: options.writeHeaders });
       return 'applied';
     } catch (e) {
       console.warn('[esm-theme] Thème du backend non appliqué, thème en place conservé :', (e as Error).message);
@@ -270,7 +272,7 @@ export async function setupTheme(options: SetupThemeOptions = {}): Promise<Theme
   if (fromCache && options.reportApplied !== false && a.origin === 'cache') {
     void confirmed.then((r) => {
       const entry = r === 'confirmed' && _active === a ? readThemeCache(options.app, storageOpt(options)) : null;
-      if (entry) void reportThemeApplied(entry.theme, { app: options.app, fetch: options.fetch });
+      if (entry) void reportThemeApplied(entry.theme, { app: options.app, fetch: options.fetch, writeHeaders: options.writeHeaders });
     });
   }
   return runtime;

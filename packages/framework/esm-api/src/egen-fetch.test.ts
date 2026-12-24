@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getConfig } from '@egen-civitas/esm-config';
 import { navigate } from '@egen-civitas/esm-navigation';
 import { egenFetch, egenObservableFetch } from './egen-fetch';
+import { setCsrfHeaderName } from './csrf';
 
 vi.mock('@egen-civitas/esm-navigation', () => ({
   clearHistory: vi.fn(),
@@ -38,6 +39,18 @@ describe('egenFetch', () => {
     delete window.egenBase;
     // @ts-expect-error Not normally deletable
     delete window.getEgenSpaBase;
+  });
+
+  it('envoie l’en-tête CSRF configuré sur les écritures de même origine seulement', () => {
+    // @ts-expect-error
+    window.fetch.mockReturnValue(new Promise(() => {}));
+    setCsrfHeaderName('X-Any-Csrf');
+    egenFetch('/ws/rest/v1/session', { method: 'DELETE' });
+    egenFetch('/ws/rest/v1/session');
+    egenFetch('https://autre.example/api', { method: 'POST' });
+    const sent = vi.mocked(window.fetch).mock.calls.map(([, init]) => (init?.headers as Record<string, string>)['X-Any-Csrf']);
+    expect(sent).toEqual(['1', undefined, undefined]);
+    setCsrfHeaderName('');
   });
 
   it(`throws an error if you don't pass in a url string`, () => {

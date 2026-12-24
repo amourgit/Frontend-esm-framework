@@ -1,5 +1,12 @@
 # @egen-civitas/esm-theme
 
+## 3.1.0
+
+### Minor Changes
+
+- 92248b8: En-tête anti-CSRF configurable (`csrf.headerName`, vide par défaut) ajouté par `egenFetch` aux écritures de même
+  origine ; `getCsrfHeaders()` pour les appels directs ; option `writeHeaders` du thème.
+
 ## 3.0.0
 
 ### Major Changes

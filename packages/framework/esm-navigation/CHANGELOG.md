@@ -1,5 +1,12 @@
 # @egen-civitas/esm-navigation
 
+## 1.1.4
+
+### Patch Changes
+
+- 623b3d9: `navigate()` : un chemin qui partage seulement le **préfixe** de la base du SPA (ex. `/egen-civitas/...` pour une base
+  `/egen`) n'est plus pris pour une page de l'application.
+
 ## 1.1.3
 
 ### Patch Changes

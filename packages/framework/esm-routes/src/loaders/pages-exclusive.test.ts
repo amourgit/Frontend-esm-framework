@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+// Imports statiques : le chargement du module (lent à froid en CI) n'est pas compté dans le délai du test.
+import { getPageHostStore } from '@egen-civitas/esm-extensions';
+import { finishRegisteringAllApps, registerApp } from './pages.js';
 
-const apps = new Map<string, { load: () => Promise<any>; active: (l: Location) => boolean }>();
+const apps = vi.hoisted(
+  () => new Map<string, { load: () => Promise<any>; active: (l: Location) => boolean }>(),
+);
 vi.mock('single-spa', () => ({
   registerApplication: (name: string, load: any, active: any) => apps.set(name, { load, active }),
   pathToActiveWhen: (path: string) => (l: Location) => l.pathname.startsWith(path),
@@ -13,8 +18,6 @@ vi.mock('./load-lifecycles.js', () => ({
 describe('une seule page de contenu montée', () => {
   it('exclusivité, pages de service et nœud présent seulement pendant le montage', async () => {
     window.getEgenSpaBase = () => '/spa/';
-    const { registerApp, finishRegisteringAllApps } = await import('./pages.js');
-    const { getPageHostStore } = await import('@egen-civitas/esm-extensions');
     const region = 'page.principal';
     registerApp('a-404', { pages: [{ component: 'root', routeRegex: '^(?!$)', region, fallback: true }] } as never);
     registerApp('b-home', { pages: [{ component: 'root', route: 'home', region, lifecycle: 'kept' }] } as never);

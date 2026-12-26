@@ -1,4 +1,6 @@
-import type { LifeCycles } from 'single-spa';
+import type { ActivityFn, LifeCycles } from 'single-spa';
+
+type Url = Parameters<ActivityFn>[0];
 
 /** Région de contenu : UNE seule page y est montée à la fois. */
 export const CONTENT_REGION = 'page.principal';
@@ -9,7 +11,7 @@ export interface ContentPage {
   specificity: number;
   /** Page de repli (ex. 404) : seulement si aucune autre ne répond. */
   fallback?: boolean;
-  matches: (location: Location) => boolean;
+  matches: (url: Url) => boolean;
 }
 
 export const routeSpecificity = (route: unknown): number =>
@@ -32,7 +34,7 @@ export function createContentArbiter() {
       pages.push(page);
       pages.sort(rank);
     },
-    isActive: (name: string, location: Location): boolean => pages.find((p) => p.matches(location))?.name === name,
+    isActive: (name: string, url: Url): boolean => pages.find((p) => p.matches(url))?.name === name,
   };
 }
 

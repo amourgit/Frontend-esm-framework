@@ -56,10 +56,15 @@ l'arbre global de régions, à toute profondeur.
 
 - **Placement** : une page de `routes.json` peut déclarer `"region": "page.principal"` (ou un objet de réglages)
   au lieu de `containerDomId`. Son nœud racine est créé une fois, hors de l'arbre React, puis **adopté** par la
-  région : déplacer ou masquer la région ne le démonte jamais.
-- **Vie à la navigation** (`lifecycle`) : `route` (défaut, démontée quand on quitte la route), `kept` (reste
-  montée et masquée, au plus `maxKept` pages, la moins récente est démontée), `permanent` (montée dès le départ). Une
-  page masquée est rendue inerte et reçoit `egen:page-suspend`, puis `egen:page-resume` à son retour, sur son nœud racine.
+  région **tant que la page est montée** ; démontée, il retourne en réserve et ne laisse rien dans la région.
+- **Une seule page de contenu** : `page.principal` monte une page à la fois. Si plusieurs répondent à l'adresse :
+  la route la plus précise (une chaîne l'emporte sur `routeRegex`), puis le nom. `"fallback": true` (404) ne monte
+  que si aucune autre ne répond.
+- **Pages de service** : une page sans contenu (surveillance, pastille, redirection, surcouche) déclare
+  `"region": false` : montée selon sa route, hors de l'arbre de régions, sans compter dans l'exclusivité.
+- **Vie à la navigation** (`lifecycle`) : `route` (défaut, démontée quand on quitte la route). `kept` (reste
+  montée et masquée, au plus `maxKept`) et `permanent` ne valent que **hors** de `page.principal`, où ils sont
+  ignorés. Une page masquée est rendue inerte et reçoit `egen:page-suspend`, puis `egen:page-resume`.
 - **Règles de route** : `visibility.rule` accepte `{ "route": "/notes*" }` et `{ "notRoute": ["/login*"] }`
   (motifs avec `*`, jamais d'expression régulière). Elles suivent la navigation.
 - **Rechargement** : une instance vivante ne survit pas à un rechargement, son **état** oui. `useSnapshotState(clé,

@@ -16,6 +16,10 @@ describe('placement des pages', () => {
     expect(pageRegion(page({ region: { parent: 'x', order: 2 } }))).toEqual({ parent: 'x', order: 2 });
   });
 
+  it('`region: false` : page de service, aucune région', () => {
+    expect(pageRegion(page({ region: false }))).toBeNull();
+  });
+
   it('sans région, le conteneur par défaut devient page.principal', () => {
     expect(pageRegion(page({}))).toEqual({ parent: 'page.principal' });
   });

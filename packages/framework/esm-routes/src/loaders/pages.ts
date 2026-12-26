@@ -5,6 +5,7 @@ import {
   registerComposition,
   registerPageHost,
   subscribeVisibility,
+  type PageHost,
 } from '@egen-civitas/esm-extensions';
 import { getFrameworkConfig } from '@egen-civitas/esm-runtime-config';
 import { registerModuleWithConfigSystem } from '@egen-civitas/esm-config';
@@ -33,6 +34,7 @@ import {
   tryRegisterWorkspaceWindows2,
 } from './components.js';
 import { loadLifeCycles } from './load-lifecycles.js';
+import { CONTENT_REGION, createContentArbiter, routeSpecificity, withPageHost } from './content-arbiter.js';
 import { applyPageVisibility, createKeepAlive, type PageLifecycle } from './keep-alive.js';
 
 // this is the global holder of all pages registered in the app
@@ -263,40 +265,66 @@ export function finishRegisteringAllApps() {
   // The div is put inside the DOM element specified by the page's containerDomId.
   // If we don't do this, Single-SPA 5 will create the DOM element only once
   // the page becomes active, at the end of <body>.
-  let appIndices = new Map();
+  const appIndices = new Map<string, number>();
+  const prepared: Array<() => void> = [];
   for (let page of pages) {
-    if (!appIndices.has(page.appName)) {
-      appIndices.set(page.appName, 0);
-    } else {
-      appIndices.set(page.appName, appIndices.get(page.appName) + 1);
-    }
-    const index = appIndices.get(page.appName);
+    const index = (appIndices.get(page.appName) ?? -1) + 1;
+    appIndices.set(page.appName, index);
 
     const name = `${page.appName}-page-${index}`;
     const containerDomId = page.containerDomId ?? 'egen-apps-container';
+    const service = page.region === false;
     const placement = pageRegion(page);
-    const containerDiv = placement ? pageHostHolder() : document.getElementById(containerDomId);
-    const appDomRootId = `single-spa-application:${name}`;
+    const containerDiv = service
+      ? serviceHostHolder()
+      : placement
+        ? pageHostHolder()
+        : document.getElementById(containerDomId);
 
-    if (containerDiv) {
-      const div = document.createElement('div');
-      div.id = appDomRootId;
-      containerDiv?.appendChild(div);
-      if (placement) {
-        // Nœud permanent : il attend dans le registre jusqu'à ce qu'une région l'adopte.
-        const id = `page:${name}`;
-        registerPageHost({ id, node: div, app: page.appName, label: page.component });
-        registerComposition(`page:${name}`, { elements: { [id]: placement } });
-      }
-    } else {
+    if (!containerDiv) {
       // Une page mal placée ne doit pas empêcher les autres de s'enregistrer.
       console.error(
-        `${page.appName} ${page.component} cannot be mounted to "${containerDomId}"; DOM element does not exist. Declare a \`region\` in routes.json.`,
+        `${page.appName} ${page.component} cannot be mounted to \"${containerDomId}\"; DOM element does not exist. Declare a \`region\` in routes.json.`,
       );
       continue;
     }
-    tryRegisterPage(name, page);
+    const div = document.createElement('div');
+    div.id = `single-spa-application:${name}`;
+    containerDiv.appendChild(div);
+
+    let host: PageHostHandle | undefined;
+    if (placement) {
+      // Le nœud n'entre dans l'arbre de régions que pendant que la page est montée.
+      const id = `page:${name}`;
+      registerComposition(id, { elements: { [id]: placement } });
+      host = pageHostHandle(div, { id, node: div, app: page.appName, label: page.component });
+    }
+    const content = placement?.parent === CONTENT_REGION;
+    const prepare = preparePage(name, page, content, host);
+    if (prepare) prepared.push(prepare);
   }
+  // Deux temps : l'arbitre connaît TOUTES les pages de contenu avant que la première ne soit activée.
+  prepared.forEach((register) => register());
+}
+
+interface PageHostHandle {
+  attach: () => void;
+  release: () => void;
+}
+
+/** Entrée et sortie d'un nœud de page dans l'arbre : sorti, il retourne en réserve (vide, hors des régions). */
+function pageHostHandle(div: HTMLElement, host: PageHost): PageHostHandle {
+  let unregister: (() => void) | undefined;
+  return {
+    attach: () => {
+      unregister ??= registerPageHost(host);
+    },
+    release: () => {
+      pageHostHolder().appendChild(div);
+      unregister?.();
+      unregister = undefined;
+    },
+  };
 }
 
 /**
@@ -307,7 +335,12 @@ export function finishRegisteringAllApps() {
  * @param appName The name of the app containing this page
  * @param page An object that describes the page, derived from `routes.json`
  */
-function tryRegisterPage(appName: string, page: RegisteredPageDefinition) {
+function preparePage(
+  appName: string,
+  page: RegisteredPageDefinition,
+  content: boolean,
+  host?: PageHostHandle,
+): (() => void) | undefined {
   const route =
     typeof page.route !== 'undefined'
       ? page.route
@@ -334,11 +367,24 @@ To fix this, ensure that you define the "component" field inside the page defini
   }
 
   const matches = wrapPageActivityFn(getActivityFn(route), page);
-  const lifecycle: PageLifecycle = page.lifecycle ?? 'route';
+  let lifecycle: PageLifecycle = page.lifecycle ?? 'route';
+  if (content && lifecycle !== 'route') {
+    console.warn(`[egen] ${appName} : \`lifecycle: "${lifecycle}"\` ignoré dans ${CONTENT_REGION} (une seule page montée).`);
+    lifecycle = 'route';
+  }
   const visible = () => isContributionVisible({ kind: 'page', name: page.component, moduleName: page.appName, meta: page.meta });
   // Le pipeline de visibilité prime : une page refusée n'est pas montée, même si son adresse correspond.
-  const activityFn: ActivityFn =
-    lifecycle === 'route'
+  if (content) {
+    contentArbiter.add({
+      name: appName,
+      specificity: routeSpecificity(page.route),
+      fallback: page.fallback,
+      matches: (url) => !!matches(url) && visible(),
+    });
+  }
+  const activityFn: ActivityFn = content
+    ? (url) => contentArbiter.isActive(appName, url)
+    : lifecycle === 'route'
       ? (url) => matches(url) && visible()
       : (url) => {
           const active = keepAlive.isActive(appName, matches(url) && visible(), lifecycle, page.maxKept);
@@ -347,11 +393,28 @@ To fix this, ensure that you define the "component" field inside the page defini
           return active;
         };
   if (lifecycle !== 'route') followPageVisibility(appName);
-  const loader = () => loadLifeCycles(page.appName, page.component);
-  registerApplication(appName, loader, activityFn);
+  const loader = async () => {
+    const lifecycles = await loadLifeCycles(page.appName, page.component);
+    return host ? withPageHost(lifecycles, host.attach, host.release) : lifecycles;
+  };
+  return () => registerApplication(appName, loader, activityFn);
 }
 
 const keepAlive = createKeepAlive();
+const contentArbiter = createContentArbiter();
+let services: HTMLElement | null = null;
+
+/** Pages de service (`"region": false`) : montées hors de l'arbre de régions, leurs surcouches restent visibles. */
+function serviceHostHolder(): HTMLElement {
+  if (!services || !services.isConnected) {
+    services = document.createElement('div');
+    services.id = 'egen-service-hosts';
+    services.style.display = 'contents';
+    document.body.appendChild(services);
+  }
+  return services;
+}
+
 let holder: HTMLElement | null = null;
 
 /** Réserve cachée des nœuds de pages en attente d'une région (ils doivent exister dans le document pour être montés). */
@@ -386,6 +449,7 @@ export const LEGACY_CONTAINER_REGIONS: Readonly<Record<string, string>> = {
 const warnedContainers = new Set<string>();
 
 export function pageRegion(page: RegisteredPageDefinition): Record<string, unknown> | null {
+  if (page.region === false) return null;
   if (typeof page.region === 'string') return page.region ? { parent: page.region } : null;
   if (page.region && typeof page.region === 'object') return page.region;
   const containerId = page.containerDomId ?? 'egen-apps-container';

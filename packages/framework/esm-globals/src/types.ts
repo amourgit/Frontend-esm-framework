@@ -183,7 +183,11 @@ export type PageDefinition = {
    * Place la page dans l'arbre de régions (remplace `containerDomId`) : une chaîne désigne la région parente, un objet
    * porte tous les réglages de placement (`parent`, `order`, `responsive`, `visibility`…).
    */
-  region?: string | Record<string, unknown>;
+  region?: string | false | Record<string, unknown>;
+  /**
+   * Page de repli dans la région de contenu (ex. 404) : montée seulement si aucune autre page ne répond à l'adresse.
+   */
+  fallback?: boolean;
   /**
    * Vie de la page à la navigation. `route` (défaut) : démontée quand on quitte sa route. `kept` : reste montée et
    * masquée (dans la limite de `maxKept`), son état est conservé. `permanent` : montée dès le départ, jamais démontée.

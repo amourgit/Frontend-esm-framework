@@ -28,6 +28,7 @@ const CSS = `
 [data-drop-target]{outline:2px dashed var(--ring,Highlight)!important;background-color:color-mix(in srgb,var(--ring,Highlight) 8%,transparent)!important}
 [data-element-id],[data-region-drag]{cursor:grab;touch-action:none;user-select:none}
 [data-element-id]:not([data-region-file])>*>*{pointer-events:none}
+[data-element-id]:not([data-region-file]) [data-region-id],[data-element-id]:not([data-region-file]) [data-element-id]{pointer-events:auto}
 ${DRAG_CSS}`;
 
 /**

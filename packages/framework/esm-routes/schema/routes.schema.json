@@ -84,7 +84,11 @@
         "featureFlag": { "type": "string" },
         "online": { "type": "boolean" },
         "offline": { "type": "boolean" },
-        "containerDomId": { "type": "string" }
+        "containerDomId": { "type": "string" },
+        "region": { "type": ["string", "object", "boolean"], "description": "Région parente, ou false : page de service, hors de l'arbre de régions." },
+        "fallback": { "type": "boolean", "description": "Page de repli de la région de contenu." },
+        "lifecycle": { "type": "string", "enum": ["route", "kept", "permanent"] },
+        "maxKept": { "type": "number" }
       },
       "oneOf": [{ "required": ["route"] }, { "required": ["routeRegex"] }]
     },

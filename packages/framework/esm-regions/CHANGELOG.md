@@ -1,5 +1,11 @@
 # @egen-civitas/esm-regions
 
+## 0.14.0
+
+### Minor Changes
+
+- 9839b8d: Une seule page montée dans `page.principal` ; pages de service (`region: false`) et de repli (`fallback`) ; les régions internes d'une page sont de nouveau atteignables en mode édition.
+
 ## 0.13.1
 
 ### Patch Changes

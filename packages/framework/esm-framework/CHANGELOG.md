@@ -1,5 +1,14 @@
 # @egen-civitas/esm-framework
 
+## 9.12.6
+
+### Patch Changes
+
+- Updated dependencies [9839b8d]
+  - @egen-civitas/esm-routes@1.10.0
+  - @egen-civitas/esm-regions@0.14.0
+  - @egen-civitas/esm-globals@4.5.0
+
 ## 9.12.5
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @egen-civitas/esm-routes
 
+## 1.10.0
+
+### Minor Changes
+
+- 9839b8d: Une seule page montée dans `page.principal` ; pages de service (`region: false`) et de repli (`fallback`) ; les régions internes d'une page sont de nouveau atteignables en mode édition.
+
+### Patch Changes
+
+- Updated dependencies [9839b8d]
+  - @egen-civitas/esm-globals@4.5.0
+
 ## 1.9.1
 
 ### Patch Changes

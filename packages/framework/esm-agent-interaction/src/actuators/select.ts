@@ -89,6 +89,9 @@ async function customSelect(
   }
   if (option.getAttribute('aria-disabled') === 'true')
     return fail('NOT_INTERACTABLE', 'L’option est désactivée', { reason: 'disabled' });
+  // L'option est un autre élément que le déclencheur : la garde la juge aussi.
+  const refusal = ctx.options.guard.check({ kind: 'click', element: option, sameGesture: true });
+  if (refusal) return fail(refusal.code, refusal.message);
   clickOn(ctx, option, { button: 'left', clicks: 1 });
   await settle(ctx, signal);
   // Sans lire l'état de la page, on ne peut que dire ce qu'on a vu : option cochée, ou liste refermée.

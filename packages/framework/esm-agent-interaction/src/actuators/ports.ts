@@ -17,6 +17,10 @@ export interface GuardRequest {
   text?: string;
   key?: string;
   fileId?: string;
+  /** `type` : la saisie sera validée par Entrée (envoi du formulaire). */
+  submit?: boolean;
+  /** Second élément touché par un geste déjà jugé : il ne compte pas dans le débit. */
+  sameGesture?: boolean;
 }
 
 export interface GuardRefusal {

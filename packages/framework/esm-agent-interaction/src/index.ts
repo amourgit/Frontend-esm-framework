@@ -19,3 +19,5 @@ export { evaluateObservation } from './observation/evaluate.js';
 export type { ObservationDeps, ObservationOutcome } from './observation/evaluate.js';
 export { createObserver, interruptionResult, lockInput } from './observer/index.js';
 export type * from './observer/index.js';
+export { createLocalGuard } from './guard/local-guard.js';
+export type { LocalGuard, LocalGuardOptions } from './guard/local-guard.js';

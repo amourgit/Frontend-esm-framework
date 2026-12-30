@@ -43,6 +43,16 @@ export async function upload(ctx: Context, params: UploadParams, options: Gestur
       if (!input) return fail('INPUT_INVALID', 'Aucun champ de fichier pour cet élément');
       if (isDisabled(input))
         return fail('NOT_INTERACTABLE', 'Le champ de fichier est désactivé', { reason: 'disabled' });
+      if (input !== element) {
+        // Le champ désigné peut être ailleurs que son déclencheur : la garde le juge aussi.
+        const refusal = ctx.options.guard.check({
+          kind: 'upload',
+          element: input,
+          fileId: params.fileId,
+          sameGesture: true,
+        });
+        if (refusal) return fail(refusal.code, refusal.message);
+      }
       const source = ctx.options.files;
       if (!source) return fail('FILE_NOT_ALLOWED', 'Aucun stockage de fichiers n’est branché');
       let file: File;
